@@ -202,16 +202,30 @@ def _render_health_report(data: Mapping[str, Any], produced_at: datetime) -> lis
     return lines + _footer(produced_at)
 
 
+def _alert_group(data: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    """Alerts in one message. Messages from before grouping (2026-12-08) carried a single alert inline."""
+    if "alerts" in data:
+        return list(data["alerts"])
+    return [data]
+
+
 def _alert_header(title: str, data: Mapping[str, Any]) -> list[str]:
-    metrics = data["metrics"]
+    """Title and market line. The message holds every pair that triggered on the same candle."""
+    alerts = _alert_group(data)
     severity = str(data["severity"])
     lines = [f"{SEVERITY_ICON.get(severity, '⚠')} <b>{esc(title)} · {esc(severity)}</b>"]
-    escalated = data.get("confirmation", {}).get("escalated_from")
-    if escalated:
-        lines.append(f"<b>UPDATE:</b> naik dari {esc(escalated)}")
-    exchange = str(metrics.get("exchange", "")).capitalize()
-    pair = metrics.get("pair", data["asset"])
-    lines.append(f"Aset: {esc(pair)} ({esc(exchange)}) · Timeframe {esc(data['timeframe'])}")
+    first = alerts[0]
+    exchange = str(first["metrics"].get("exchange", "")).capitalize()
+    if len(alerts) == 1:
+        escalated = first.get("confirmation", {}).get("escalated_from")
+        if escalated:
+            lines.append(f"<b>UPDATE:</b> naik dari {esc(escalated)}")
+        pair = first["metrics"].get("pair", first["asset"])
+        lines.append(f"Aset: {esc(pair)} ({esc(exchange)}) · Timeframe {esc(data['timeframe'])}")
+    else:
+        lines.append(
+            f"Timeframe {esc(data['timeframe'])} ({esc(exchange)}) · {len(alerts)} aset pada candle yang sama"
+        )
     return lines
 
 
@@ -225,48 +239,81 @@ def _alert_footer(data: Mapping[str, Any], produced_at: datetime) -> list[str]:
     ]
 
 
+def _bullet(alert: Mapping[str, Any]) -> str:
+    pair = alert["metrics"].get("pair", alert["asset"])
+    escalated = alert.get("confirmation", {}).get("escalated_from")
+    update = f" (naik dari {esc(escalated)})" if escalated else ""
+    return f"• <b>{esc(pair)}</b> · {esc(alert['severity'])}{update}: "
+
+
+def _price_confirmation(confirmation: Mapping[str, Any]) -> str | None:
+    if confirmation.get("by") != "higher_timeframe":
+        return None
+    how = "ditutup searah" if confirmation.get("same_direction") else "masih menahan sebagian besar gerakan"
+    return f"candle {esc(confirmation.get('timeframe'))} {how} ✅"
+
+
 def _render_price_movement(data: Mapping[str, Any], produced_at: datetime) -> list[str]:
-    metrics = data["metrics"]
-    confirmation = data.get("confirmation", {})
+    alerts = _alert_group(data)
     timeframe = str(data["timeframe"])
     lines = _alert_header("PERGERAKAN HARGA SIGNIFIKAN", data)
-    period = TIMEFRAME_TEXT.get(timeframe, timeframe)
-    lines += [
-        f"Pergerakan: {_signed_pct(float(metrics['move_pct']))} dalam {esc(period)} "
-        f"({format_number(abs(float(metrics['z'])), 1)}{SIGMA}; gerak tipikal per candle "
-        f"{format_number(float(metrics['sigma_pct']), 2)}%)",
-        f"Harga: {format_price(float(metrics['prev_close']))} → {format_price(float(metrics['close']))}",
-    ]
-    if confirmation.get("by") == "higher_timeframe":
-        how = (
-            "ditutup searah" if confirmation.get("same_direction") else "masih menahan sebagian besar gerakan"
-        )
-        lines.append(f"Konfirmasi: candle {esc(confirmation.get('timeframe'))} {how} ✅")
+    for alert in alerts:
+        metrics = alert["metrics"]
+        move = _signed_pct(float(metrics["move_pct"]))
+        sigma = f"{format_number(abs(float(metrics['z'])), 1)}{SIGMA}"
+        prices = f"{format_price(float(metrics['prev_close']))} → {format_price(float(metrics['close']))}"
+        confirmed = _price_confirmation(alert.get("confirmation", {}))
+        if len(alerts) == 1:
+            period = TIMEFRAME_TEXT.get(timeframe, timeframe)
+            lines += [
+                f"Pergerakan: {move} dalam {esc(period)} ({sigma}; gerak tipikal per candle "
+                f"{format_number(float(metrics['sigma_pct']), 2)}%)",
+                f"Harga: {prices}",
+            ]
+            if confirmed:
+                lines.append(f"Konfirmasi: {confirmed}")
+        else:
+            lines.append(
+                f"{_bullet(alert)}{move} ({sigma}), {prices}" + (f" · {confirmed}" if confirmed else "")
+            )
     return lines + _alert_footer(data, produced_at)
 
 
-def _render_volume_anomaly(data: Mapping[str, Any], produced_at: datetime) -> list[str]:
-    metrics = data["metrics"]
-    confirmation = data.get("confirmation", {})
-    lines = _alert_header("ANOMALI VOLUME", data)
-    ratio = metrics.get("ratio")
-    ratio_text = f"{format_number(float(ratio), 1)}{TIMES} median" if ratio else "di atas median"
-    lines.append(
-        f"Volume: {format_number(float(metrics['volume']), 2)} {esc(data['asset'])} = {ratio_text} "
-        f"pada jam yang sama 8 minggu terakhir (z = {format_number(float(metrics['z']), 1)}; "
-        f"{int(float(metrics['samples']))} sampel)"
-    )
-    if metrics.get("move_pct") is not None:
-        price_z = metrics.get("price_z")
-        sigma = f" ({format_number(abs(float(price_z)), 1)}{SIGMA})" if price_z is not None else ""
-        lines.append(f"Harga candle ini: {_signed_pct(float(metrics['move_pct']))}{sigma}")
+def _volume_confirmation(confirmation: Mapping[str, Any]) -> str | None:
     if confirmation.get("by") == "price":
-        lines.append("Konfirmasi: harga ikut bergerak signifikan ✅")
-    elif confirmation.get("by") == "persistence":
-        lines.append(
-            "Konfirmasi: volume tetap tinggi di candle berikutnya "
-            f"(z = {format_number(float(confirmation.get('next_z') or 0), 1)}) ✅"
-        )
+        return "harga ikut bergerak signifikan ✅"
+    if confirmation.get("by") == "persistence":
+        next_z = format_number(float(confirmation.get("next_z") or 0), 1)
+        return f"volume tetap tinggi di candle berikutnya (z = {next_z}) ✅"
+    return None
+
+
+def _render_volume_anomaly(data: Mapping[str, Any], produced_at: datetime) -> list[str]:
+    alerts = _alert_group(data)
+    lines = _alert_header("ANOMALI VOLUME", data)
+    for alert in alerts:
+        metrics = alert["metrics"]
+        ratio = metrics.get("ratio")
+        ratio_text = f"{format_number(float(ratio), 1)}{TIMES} median" if ratio else "di atas median"
+        z = format_number(float(metrics["z"]), 1)
+        move = _signed_pct(float(metrics["move_pct"])) if metrics.get("move_pct") is not None else None
+        confirmed = _volume_confirmation(alert.get("confirmation", {}))
+        if len(alerts) == 1:
+            lines.append(
+                f"Volume: {format_number(float(metrics['volume']), 2)} {esc(alert['asset'])} = {ratio_text} "
+                f"pada jam yang sama 8 minggu terakhir (z = {z}; {int(float(metrics['samples']))} sampel)"
+            )
+            if move is not None:
+                price_z = metrics.get("price_z")
+                sigma = f" ({format_number(abs(float(price_z)), 1)}{SIGMA})" if price_z is not None else ""
+                lines.append(f"Harga candle ini: {move}{sigma}")
+            if confirmed:
+                lines.append(f"Konfirmasi: {confirmed}")
+        else:
+            price = f", harga {move}" if move is not None else ""
+            lines.append(f"{_bullet(alert)}volume {ratio_text} (z = {z}){price}")
+    if len(alerts) > 1:
+        lines.append("Pembanding: candle pada jam yang sama dalam 8 minggu terakhir.")
     return lines + _alert_footer(data, produced_at)
 
 

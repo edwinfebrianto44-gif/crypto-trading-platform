@@ -142,14 +142,19 @@ async def last_push(session: AsyncSession, asset: str, kind: str) -> LastPush | 
     return LastPush(severity=row.severity, decided_at=row.decided_at)
 
 
-async def sent_count_since(session: AsyncSession, since: datetime) -> int:
-    return int(
-        (
-            await session.execute(
-                select(func.count()).where(Alert.status == "SENT", Alert.decided_at >= since)
-            )
-        ).scalar_one()
-    )
+MessageKey = tuple[str, str, datetime]
+
+
+async def sent_groups_since(session: AsyncSession, since: datetime) -> set[MessageKey]:
+    """(kind, timeframe, candle) of alerts sent since ``since``; alerts sharing one form one message."""
+    rows = (
+        await session.execute(
+            select(Alert.kind, Alert.timeframe, Alert.candle_open_time)
+            .where(Alert.status == "SENT", Alert.decided_at >= since)
+            .distinct()
+        )
+    ).all()
+    return {(r.kind, r.timeframe, r.candle_open_time) for r in rows}
 
 
 async def decide_alert(
@@ -185,11 +190,14 @@ async def expire_pending(session: AsyncSession, *, now: datetime, grace_s: float
     return int(getattr(result, "rowcount", 0) or 0)
 
 
-async def unpublished_alerts(session: AsyncSession, *, limit: int = 20) -> list[Alert]:
+async def unpublished_alerts(
+    session: AsyncSession, *, decided_before: datetime, limit: int = 100
+) -> list[Alert]:
+    """Sent alerts not yet on the outbox, decided before ``decided_before``, oldest first."""
     rows = await session.execute(
         select(Alert)
-        .where(Alert.status == "SENT", Alert.published_at.is_(None))
-        .order_by(Alert.decided_at)
+        .where(Alert.status == "SENT", Alert.published_at.is_(None), Alert.decided_at <= decided_before)
+        .order_by(Alert.decided_at, Alert.id)
         .limit(limit)
     )
     return list(rows.scalars().all())

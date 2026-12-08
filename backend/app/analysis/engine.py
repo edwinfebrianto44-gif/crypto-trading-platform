@@ -10,6 +10,10 @@ and the higher-timeframe candle that closes at the same moment can arrive in eit
 
 A ``SENT`` decision fixes the outbox event ID in the same transaction. ``publish_decided`` puts the message
 on ``alerts.outbox`` afterwards and is retried until it succeeds; the notifier deduplicates on the event ID.
+
+Market-wide moves hit several pairs on the same candle. Sent alerts of the same kind, timeframe and candle
+are published as one message once they have settled for ``SETTLE_S``; the hourly push budget counts
+messages, so the second pair of a group never exhausts it.
 """
 
 from __future__ import annotations
@@ -28,10 +32,11 @@ from app.analysis.detectors import (
     confirming_candle,
     detect_price_movement,
     detect_volume_anomaly,
+    log_volume_z,
     return_z,
-    robust_z,
 )
 from app.analysis.gate import (
+    SEVERITY_RANK,
     Confirmation,
     confirm_price,
     confirm_volume_by_persistence,
@@ -50,7 +55,7 @@ from app.repositories.alerts import (
     mark_published,
     pending_alerts,
     recent_bars,
-    sent_count_since,
+    sent_groups_since,
     unpublished_alerts,
     volume_baseline,
 )
@@ -68,6 +73,9 @@ if TYPE_CHECKING:
 log = structlog.get_logger(__name__)
 
 HISTORY_BARS = MIN_RETURNS + 100
+# Candles of all pairs close together and are evaluated within seconds; wait this long before publishing so
+# that alerts of the same candle share one message.
+SETTLE_S = 15.0
 NOTIFICATION_KIND = {
     "price_movement": NotificationKind.PRICE_MOVEMENT,
     "volume_anomaly": NotificationKind.VOLUME_ANOMALY,
@@ -181,7 +189,7 @@ class AlertEngine:
         if following is None:
             return None
         baseline = await volume_baseline(session, alert.market_id, timeframe, at_ms=following.open_time)
-        stats = robust_z(following.volume, baseline)
+        stats = log_volume_z(following.volume, baseline)
         return confirm_volume_by_persistence(stats["z"] if stats else None)
 
     async def _decide(self, session: AsyncSession, alert: Alert, confirmation: Confirmation) -> None:
@@ -193,11 +201,13 @@ class AlertEngine:
             status, reason = "SUPPRESSED", "not confirmed"
         else:
             last = await last_push(session, alert.asset, alert.kind)
+            messages = await sent_groups_since(session, now - timedelta(hours=1))
+            joins_message = (alert.kind, alert.timeframe, alert.candle_open_time) in messages
             gate = decide(
                 alert.severity,
                 now=now,
                 last=last,
-                sent_last_hour=await sent_count_since(session, now - timedelta(hours=1)),
+                sent_last_hour=0 if joins_message else len(messages),
                 max_push_per_hour=self.settings.max_push_per_hour,
                 shadow_mode=self.settings.shadow_mode,
             )
@@ -232,30 +242,39 @@ class AlertEngine:
             return await expire_pending(session, now=self.clock.now(), grace_s=self.settings.confirm_grace_s)
 
     async def publish_decided(self, publisher: StreamPublisher, *, producer: str) -> int:
+        """Publish settled sent alerts as one message per (kind, timeframe, candle); returns the count."""
+        settled = self.clock.now() - timedelta(seconds=SETTLE_S)
         async with self.sessions() as session:
-            alerts = await unpublished_alerts(session)
+            alerts = await unpublished_alerts(session, decided_before=settled)
+        groups: dict[tuple[str, str, Any], list[Alert]] = {}
         for alert in alerts:
-            if alert.notification_event_id is None or alert.decided_at is None:
+            if alert.notification_event_id is not None and alert.decided_at is not None:
+                groups.setdefault((alert.kind, alert.timeframe, alert.candle_open_time), []).append(alert)
+        for members in groups.values():
+            leader = members[0]  # oldest decision: the same leader, and event ID, on every retry
+            if leader.notification_event_id is None or leader.decided_at is None:
                 continue
+            severity = max((a.severity for a in members), key=SEVERITY_RANK.__getitem__)
             request = NotificationRequest(
-                kind=NOTIFICATION_KIND[alert.kind],
-                severity=NOTIFICATION_SEVERITY[alert.severity],
-                data=notification_data(alert),
+                kind=NOTIFICATION_KIND[leader.kind],
+                severity=NOTIFICATION_SEVERITY[severity],
+                data=notification_data(members),
             )
             # produced_at is the decision time, so a message stuck behind an outage expires in the notifier
             # instead of arriving as stale news.
             envelope = EventEnvelope(
-                event_id=alert.notification_event_id,
+                event_id=leader.notification_event_id,
                 type=EventTypes.NOTIFICATION_REQUESTED,
-                produced_at=alert.decided_at,
+                produced_at=leader.decided_at,
                 producer=producer,
-                correlation_id=alert.id,
+                correlation_id=leader.id,
                 payload=request.model_dump(mode="json"),
             )
             await publisher.publish(Streams.ALERTS_OUTBOX, envelope)
             async with self.sessions() as session, session.begin():
-                await mark_published(session, alert.id, at=self.clock.now())
-        return len(alerts)
+                for alert in members:
+                    await mark_published(session, alert.id, at=self.clock.now())
+        return len(groups)
 
 
 def _pair(market: MarketRef) -> str:
@@ -264,14 +283,23 @@ def _pair(market: MarketRef) -> str:
     return f"{market.asset}/{quote}" if quote else symbol
 
 
-def notification_data(alert: Alert) -> dict[str, Any]:
+def notification_data(alerts: list[Alert]) -> dict[str, Any]:
+    """Message data for alerts of one kind, timeframe and candle (strongest first)."""
+    ordered = sorted(alerts, key=lambda a: (-SEVERITY_RANK[a.severity], a.asset))
+    first = ordered[0]
     return {
-        "alert_id": str(alert.id),
-        "asset": alert.asset,
-        "timeframe": alert.timeframe,
-        "candle_open_time": alert.candle_open_time.isoformat(),
-        "direction": alert.direction,
-        "severity": alert.severity,
-        "metrics": alert.metrics,
-        "confirmation": alert.confirmation or {},
+        "timeframe": first.timeframe,
+        "candle_open_time": first.candle_open_time.isoformat(),
+        "severity": first.severity,
+        "alerts": [
+            {
+                "alert_id": str(a.id),
+                "asset": a.asset,
+                "direction": a.direction,
+                "severity": a.severity,
+                "metrics": a.metrics,
+                "confirmation": a.confirmation or {},
+            }
+            for a in ordered
+        ],
     }

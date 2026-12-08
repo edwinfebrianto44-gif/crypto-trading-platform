@@ -16,6 +16,7 @@ from app.analysis.detectors import (
     detect_price_movement,
     detect_volume_anomaly,
     ewma_sigma,
+    log_volume_z,
     return_z,
     robust_z,
     week_distance_ms,
@@ -65,6 +66,7 @@ def test_large_move_relative_to_volatility_and_above_the_floor_is_detected() -> 
     assert hit is not None
     assert (hit.kind, hit.direction, hit.severity) == ("price_movement", "up", "EXTREME")
     assert hit.metrics["move_pct"] == pytest.approx(1.2)
+    assert hit.metrics["detector_version"] == 2
     assert hit.metrics["z"] > 6
     down = detect_price_movement(with_last_move(walk(MIN_RETURNS + 50, sigma=0.001), -1.2), Timeframe.M5)
     assert down is not None
@@ -111,19 +113,55 @@ def test_price_confirmation(higher_open: float, higher_close: float, confirmed: 
 # --- volume anomaly ------------------------------------------------------------------------------------
 
 
-def test_robust_z_and_volume_detection() -> None:
+def test_robust_z() -> None:
     baseline = [10.0 + (i % 5) for i in range(40)]  # median 12, MAD 1
     stats = robust_z(30.0, baseline)
     assert stats is not None
     assert stats["z"] == pytest.approx((30 - 12) / 1.4826)
     assert stats["ratio"] == pytest.approx(2.5)
-    hit = detect_volume_anomaly(Bar(T0, 100, 101, 30.0), baseline, price_z=2.5, move_pct=1.0)
-    assert hit is not None
-    assert (hit.kind, hit.severity, hit.direction) == ("volume_anomaly", "HIGH", "up")
-    assert detect_volume_anomaly(Bar(T0, 100, 99, 18.0), baseline, price_z=None, move_pct=None) is not None
-    assert detect_volume_anomaly(Bar(T0, 100, 99, 14.0), baseline, price_z=None, move_pct=None) is None
-    # Far below normal is not an anomaly worth reporting.
-    assert detect_volume_anomaly(Bar(T0, 100, 99, 1.0), baseline, price_z=None, move_pct=None) is None
+
+
+def lognormal_baseline(n: int = 200, median: float = 100.0, spread: float = 0.5) -> list[float]:
+    """Volumes whose logs are spread evenly around ln(median): the log MAD is about ``spread / 2``."""
+    return [median * math.exp(spread * (2 * i / (n - 1) - 1)) for i in range(n)]
+
+
+def test_log_volume_z_measures_multiples_of_the_typical_volume() -> None:
+    baseline = lognormal_baseline()
+    stats = log_volume_z(300.0, baseline)
+    assert stats is not None
+    assert stats["median"] == pytest.approx(100.0, rel=0.01)
+    assert stats["ratio"] == pytest.approx(3.0, rel=0.01)
+    mad = float(stats["mad_log"] or 0)
+    assert stats["z"] == pytest.approx(math.log(3.0) / (1.4826 * mad), rel=0.01)
+    assert log_volume_z(0.0, baseline) is None
+    assert log_volume_z(300.0, [0.0] * 50) is None  # zero volumes are left out: no baseline
+
+
+def test_volume_detection_levels_and_ratio_floor() -> None:
+    baseline = lognormal_baseline(spread=0.5)  # log MAD 0.25: z 4 is about x4.4, z 7 about x13
+
+    def hit(volume: float, price_z: float | None = None) -> str | None:
+        found = detect_volume_anomaly(Bar(T0, 100, 101, volume), baseline, price_z=price_z, move_pct=0.4)
+        return found.severity if found else None
+
+    assert hit(300.0) is None  # x3: below MODERATE
+    assert hit(500.0) == "MODERATE"
+    assert hit(1500.0) == "HIGH"
+    assert hit(10.0) is None  # unusually quiet is not an anomaly
+    # A very tight baseline would make x2 look extreme in z terms; the ratio floor keeps it quiet.
+    tight = lognormal_baseline(spread=0.05)
+    assert detect_volume_anomaly(Bar(T0, 100, 101, 200.0), tight, price_z=None, move_pct=None) is None
+    assert detect_volume_anomaly(Bar(T0, 100, 101, 400.0), tight, price_z=None, move_pct=None) is not None
+
+
+def test_raw_volume_spikes_that_are_normal_for_crypto_do_not_alert() -> None:
+    """Regression: on raw volume, x5 candles scored "HIGH" several times per hour (2026-12-08)."""
+    baseline = lognormal_baseline(spread=1.2)  # heavy-tailed, as 5m crypto volume is
+    raw = robust_z(1000.0, baseline)  # ten times the median
+    assert raw is not None
+    assert float(raw["z"] or 0) >= 7  # HIGH under the old raw-volume rule
+    assert detect_volume_anomaly(Bar(T0, 100, 101, 1000.0), baseline, price_z=None, move_pct=None) is None
 
 
 def test_volume_needs_a_baseline_with_spread() -> None:
@@ -137,8 +175,8 @@ def test_week_distance() -> None:
 
 
 def test_volume_confirmation() -> None:
-    assert confirm_volume_by_price(-2.4) is not None
-    assert confirm_volume_by_price(1.0) is None
+    assert confirm_volume_by_price(-3.4) is not None
+    assert confirm_volume_by_price(2.5) is None
     assert confirm_volume_by_price(None) is None
     assert confirm_volume_by_persistence(3.5).confirmed
     assert not confirm_volume_by_persistence(1.0).confirmed
@@ -191,28 +229,36 @@ def test_number_formatting_is_indonesian() -> None:
     assert format_price(1455.5) == "1.455,50"
 
 
-def alert_data(kind: str, **metrics: object) -> dict[str, object]:
+def alert_data(*alerts: dict[str, object]) -> dict[str, object]:
     return {
-        "asset": "BTC",
         "timeframe": "15m",
         "candle_open_time": (NOW - timedelta(minutes=15)).isoformat(),
-        "direction": "down",
         "severity": "HIGH",
-        "metrics": {"pair": "BTC/USDT", "exchange": "binance", **metrics},
-        "confirmation": {},
+        "alerts": list(alerts),
     }
 
 
+def one(asset: str, confirmation: dict[str, object] | None = None, **metrics: object) -> dict[str, object]:
+    return {
+        "asset": asset,
+        "direction": "down",
+        "severity": "HIGH",
+        "metrics": {"pair": f"{asset}/USDT", "exchange": "binance", **metrics},
+        "confirmation": confirmation or {},
+    }
+
+
+PRICE = {"move_pct": -2.35, "z": -4.8, "sigma_pct": 0.49, "prev_close": 47_842.68, "close": 46_718.38}
+
+
 def test_price_movement_message() -> None:
-    data = alert_data(
-        "price_movement", move_pct=-2.35, z=-4.8, sigma_pct=0.49, prev_close=47_842.68, close=46_718.38
-    )
-    data["confirmation"] = {
+    confirmation = {
         "by": "higher_timeframe",
         "timeframe": "1h",
         "same_direction": True,
         "escalated_from": "MODERATE",
     }
+    data = alert_data(one("BTC", confirmation, **PRICE))
     text = render(NotificationRequest(kind=NotificationKind.PRICE_MOVEMENT, data=data), produced_at=NOW)
     assert "PERGERAKAN HARGA SIGNIFIKAN · HIGH" in text
     assert "UPDATE:</b> naik dari MODERATE" in text
@@ -224,14 +270,49 @@ def test_price_movement_message() -> None:
     assert "bukan instruksi transaksi" in text
 
 
-def test_volume_anomaly_message() -> None:
+def test_pairs_moving_on_the_same_candle_share_one_message() -> None:
+    confirmation = {"by": "higher_timeframe", "timeframe": "1h", "same_direction": True}
     data = alert_data(
-        "volume_anomaly", volume=1234.5, z=5.1, ratio=4.2, samples=200, move_pct=0.85, price_z=2.3
+        one("BTC", confirmation, **PRICE),
+        one("ETH", None, **{**PRICE, "prev_close": 1455.5, "close": 1420.0}),
     )
-    data["confirmation"] = {"by": "price", "price_z": 2.3}
+    text = render(NotificationRequest(kind=NotificationKind.PRICE_MOVEMENT, data=data), produced_at=NOW)
+    assert "Timeframe 15m (Binance) · 2 aset pada candle yang sama" in text
+    btc = "• <b>BTC/USDT</b> · HIGH: −2,35% (4,8σ), 47.842,68 → 46.718,38 · candle 1h ditutup searah ✅"  # noqa: RUF001
+    assert btc in text
+    assert "• <b>ETH/USDT</b> · HIGH: −2,35% (4,8σ), 1.455,50 → 1.420,00" in text  # noqa: RUF001
+
+
+def test_volume_anomaly_message() -> None:
+    metrics = {"volume": 1234.5, "z": 5.1, "ratio": 4.2, "samples": 200, "move_pct": 0.85, "price_z": 3.3}
+    data = alert_data(one("BTC", {"by": "price", "price_z": 3.3}, **metrics))
     text = render(NotificationRequest(kind=NotificationKind.VOLUME_ANOMALY, data=data), produced_at=NOW)
     assert "ANOMALI VOLUME · HIGH" in text
     assert "Volume: 1.234,50 BTC = 4,2× median pada jam yang sama 8 minggu terakhir" in text  # noqa: RUF001
     assert "(z = 5,1; 200 sampel)" in text
-    assert "Harga candle ini: +0,85% (2,3σ)" in text  # noqa: RUF001
+    assert "Harga candle ini: +0,85% (3,3σ)" in text  # noqa: RUF001
     assert "harga ikut bergerak signifikan" in text
+    grouped = alert_data(one("BTC", None, **metrics), one("SOL", None, **{**metrics, "ratio": 6.0}))
+    text = render(NotificationRequest(kind=NotificationKind.VOLUME_ANOMALY, data=grouped), produced_at=NOW)
+    assert "• <b>SOL/USDT</b> · HIGH: volume 6,0× median (z = 5,1), harga +0,85%" in text  # noqa: RUF001
+
+
+def test_messages_from_before_grouping_still_render() -> None:
+    legacy = {
+        "asset": "BTC",
+        "timeframe": "5m",
+        "candle_open_time": NOW.isoformat(),
+        "direction": "up",
+        "severity": "HIGH",
+        "metrics": {
+            "pair": "BTC/USDT",
+            "exchange": "binance",
+            "volume": 362.8,
+            "z": 7.0,
+            "ratio": 4.8,
+            "samples": 200,
+        },
+        "confirmation": {"by": "price"},
+    }
+    text = render(NotificationRequest(kind=NotificationKind.VOLUME_ANOMALY, data=legacy), produced_at=NOW)
+    assert "Aset: BTC/USDT (Binance) · Timeframe 5m" in text

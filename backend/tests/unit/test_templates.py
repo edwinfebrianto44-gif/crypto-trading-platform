@@ -101,18 +101,34 @@ def test_every_kind_renders_with_minimal_data() -> None:
             "sources": [{"name": "binance.ws", "up": False}],
         },
         NotificationKind.PRICE_MOVEMENT: {
-            "asset": "BTC",
             "timeframe": "15m",
             "candle_open_time": NOW.isoformat(),
             "severity": "HIGH",
-            "metrics": {"move_pct": 2.1, "z": 4.8, "sigma_pct": 0.44, "prev_close": 47_000, "close": 47_987},
+            "alerts": [
+                {
+                    "asset": "BTC",
+                    "severity": "HIGH",
+                    "metrics": {
+                        "move_pct": 2.1,
+                        "z": 4.8,
+                        "sigma_pct": 0.44,
+                        "prev_close": 47_000,
+                        "close": 47_987,
+                    },
+                }
+            ],
         },
         NotificationKind.VOLUME_ANOMALY: {
-            "asset": "ETH",
             "timeframe": "5m",
             "candle_open_time": NOW.isoformat(),
             "severity": "MODERATE",
-            "metrics": {"volume": 1200.5, "z": 4.2, "samples": 200},
+            "alerts": [
+                {
+                    "asset": "ETH",
+                    "severity": "MODERATE",
+                    "metrics": {"volume": 1200.5, "z": 4.2, "samples": 200},
+                }
+            ],
         },
         NotificationKind.TEST: {},
     }

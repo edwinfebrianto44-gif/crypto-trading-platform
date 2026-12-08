@@ -98,12 +98,14 @@ Semua perhitungan deterministik; tidak ada LLM. Angka di bawah adalah nilai awal
 | Langkah | #2 Pergerakan harga signifikan | #3 Anomali volume |
 |---|---|---|
 | Pemicu | candle 5m, 15m, 1h tertutup (event `md.kline.closed`) | sama |
-| Ukuran | log return dibagi volatilitas EWMA (λ 0,94) dari ≥ 200 candle sebelumnya | robust z `(v − median) / (1,4826 × MAD)` terhadap candle pada jam yang sama dalam minggu (±1 jam), 8 minggu terakhir |
-| Ambang | MODERATE 3σ, HIGH 4,5σ, EXTREME 6σ, dan gerak minimum 0,75% (5m), 1% (15m), 1,5% (1h) | MODERATE z ≥ 4, HIGH z ≥ 6; hanya volume tinggi |
-| Konfirmasi | candle 15m (untuk 5m) atau 1h (untuk 15m) yang memuatnya ditutup searah, atau ≥ 50% gerakan bertahan; untuk 1h dipakai candle 1h berikutnya | harga candle yang sama bergerak ≥ 2σ, atau volume candle berikutnya tetap z ≥ 3 |
+| Ukuran | log return dibagi volatilitas EWMA (λ 0,94) dari ≥ 200 candle sebelumnya | robust z dari **log** volume, `(ln v − median) / (1,4826 × MAD)`, terhadap candle pada jam yang sama dalam minggu (±1 jam), 8 minggu terakhir |
+| Ambang | MODERATE 3σ, HIGH 4,5σ, EXTREME 6σ, dan gerak minimum 0,75% (5m), 1% (15m), 1,5% (1h) | MODERATE z ≥ 4, HIGH z ≥ 7, dan minimal 3× median; hanya volume tinggi |
+| Konfirmasi | candle 15m (untuk 5m) atau 1h (untuk 15m) yang memuatnya ditutup searah, atau ≥ 50% gerakan bertahan; untuk 1h dipakai candle 1h berikutnya | harga candle yang sama bergerak ≥ 3σ, atau volume candle berikutnya tetap z ≥ 3 |
 
 Gate: tidak terkonfirmasi → `SUPPRESSED`; cooldown per (aset, jenis) MODERATE 2 jam, HIGH 30 menit, EXTREME
-10 menit, kecuali eskalasi severity (dikirim sebagai UPDATE); maksimal 6 push per jam. **Shadow mode** (default
+10 menit, kecuali eskalasi severity (dikirim sebagai UPDATE); maksimal 6 pesan per jam. Alert dengan jenis,
+timeframe, dan candle yang sama (gerakan seluruh pasar) digabung menjadi satu pesan setelah ditunggu 15 detik,
+dan budget per jam menghitung pesan, bukan pasangan. **Shadow mode** (default
 aktif, `ALERT_SHADOW_MODE`): semua alert disimpan di tabel `alerts`, hanya HIGH dan EXTREME yang dikirim;
 MODERATE yang lolos gate berstatus `SHADOW`. Kandidat yang candle konfirmasinya tidak datang dalam 10 menit
 setelah jatuh tempo ditandai `SUPPRESSED`. Candle yang ditutup lebih dari 15 menit lalu (backlog setelah

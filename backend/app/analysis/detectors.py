@@ -5,9 +5,11 @@ quiet market cannot alert on a small absolute change. All numbers are starting v
 from shadow mode data.
 
 Price movement: log return of the closed candle divided by the EWMA volatility (lambda 0.94) of the returns
-before it. Volume anomaly: robust z ``(v - median) / (1.4826 * MAD)`` against candles at the same time of
-the week (+-1 hour, or +-1 candle for 4h) over the previous 8 weeks, so normal weekly patterns (quiet
-weekends, busy US open) do not look anomalous.
+before it. Volume anomaly: robust z of the *log* volume, ``(ln v - median) / (1.4826 * MAD)``, against
+candles at the same time of the week (+-1 hour) over the previous 8 weeks, so normal weekly patterns (quiet
+weekends, busy US open) do not look anomalous, plus a minimum ratio to the median. Volume is heavy-tailed:
+on raw volume the same rule flagged several candles per hour as "HIGH" (a 30-day replay on 2026-12-08 gave
+about 43 pushes per day); on log volume it gives about 1.3.
 
 Every detector returns ``None`` when it has too little data; it never fills in defaults.
 """
@@ -22,6 +24,8 @@ from typing import Any
 
 from app.market.timeframes import HOUR_MS, WEEK_MS, Timeframe, floor_open_time
 
+# Stored in every alert's metrics. 1 (no field): raw-volume z, until 2026-12-09. 2: log-volume z.
+DETECTOR_VERSION = 2
 EWMA_LAMBDA = 0.94
 MIN_RETURNS = 200
 SEED_RETURNS = 30
@@ -51,9 +55,10 @@ def confirming_candle(timeframe: Timeframe, open_time_ms: int) -> tuple[Timefram
 # Minimum absolute move per base timeframe, in percent.
 PRICE_FLOOR_PCT: dict[Timeframe, float] = {Timeframe.M5: 0.75, Timeframe.M15: 1.0, Timeframe.H1: 1.5}
 PRICE_Z_LEVELS = (("EXTREME", 6.0), ("HIGH", 4.5), ("MODERATE", 3.0))
-VOLUME_Z_LEVELS = (("HIGH", 6.0), ("MODERATE", 4.0))
+VOLUME_Z_LEVELS = (("HIGH", 7.0), ("MODERATE", 4.0))
+VOLUME_MIN_RATIO = 3.0
 # A volume spike counts as confirmed by price when the same candle moved at least this many sigmas.
-PRICE_CONFIRMS_VOLUME_Z = 2.0
+PRICE_CONFIRMS_VOLUME_Z = 3.0
 VOLUME_PERSISTS_Z = 3.0
 RETAINED_SHARE = 0.5
 
@@ -127,7 +132,7 @@ def detect_price_movement(bars: list[Bar], timeframe: Timeframe) -> Detection | 
         kind="price_movement",
         direction="up" if stats["z"] > 0 else "down",
         severity=severity,
-        metrics={**stats, "floor_pct": PRICE_FLOOR_PCT[timeframe]},
+        metrics={**stats, "floor_pct": PRICE_FLOOR_PCT[timeframe], "detector_version": DETECTOR_VERSION},
     )
 
 
@@ -159,18 +164,45 @@ def robust_z(value: float, baseline: list[float]) -> dict[str, float | None] | N
     }
 
 
+def log_volume_z(value: float, baseline: list[float]) -> dict[str, float | None] | None:
+    """Robust z of ``ln(value)`` against the log of the baseline volumes (zero volumes are left out).
+
+    ``median`` is reported in volume units (the exponential of the median log volume).
+    """
+    logs = [math.log(v) for v in baseline if v > 0]
+    if value <= 0 or len(logs) < MIN_BASELINE:
+        return None
+    stats = robust_z(math.log(value), logs)
+    if stats is None:
+        return None
+    median = math.exp(float(stats["median"] or 0.0))
+    return {
+        "z": stats["z"],
+        "median": median,
+        "mad_log": stats["mad"],
+        "ratio": value / median,
+        "samples": stats["samples"],
+    }
+
+
 def detect_volume_anomaly(
     bar: Bar, baseline: list[float], *, price_z: float | None, move_pct: float | None
 ) -> Detection | None:
-    stats = robust_z(bar.volume, baseline)
+    stats = log_volume_z(bar.volume, baseline)
     if stats is None:
         return None
     z = float(stats["z"] or 0.0)
     severity = _level(z, VOLUME_Z_LEVELS)
     # Only unusually high volume is an anomaly worth reporting; a quiet candle is not.
-    if severity is None or z <= 0:
+    if severity is None or z <= 0 or float(stats["ratio"] or 0.0) < VOLUME_MIN_RATIO:
         return None
-    metrics: dict[str, Any] = {**stats, "volume": bar.volume, "open": bar.open, "close": bar.close}
+    metrics: dict[str, Any] = {
+        **stats,
+        "volume": bar.volume,
+        "open": bar.open,
+        "close": bar.close,
+        "detector_version": DETECTOR_VERSION,
+    }
     if price_z is not None:
         metrics["price_z"] = price_z
     if move_pct is not None:

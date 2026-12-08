@@ -132,3 +132,19 @@ Alert #2 (pergerakan harga) dan #3 (anomali volume), service `analysis`:
 
 Belum dikerjakan di Fase 1: exchange pembanding + CoinGecko (sekarang terjangkau dari jaringan ini), dan uji
 stabilitas 72 jam. Hitungan 72 jam di laptop ini dimulai dari deploy terakhir slice 2b.
+
+## Kalibrasi pertama alert #3 (2026-12-09)
+
+Malam pertama shadow mode (21:19 s.d. 02:45 WIB, sekitar 5,5 jam) menghasilkan 87 kandidat dan **16 pesan
+Telegram**, 14 di antaranya anomali volume. Itu terlalu banyak untuk "hari normal". Penyebab: volume kripto
+berekor tebal, jadi robust z pada volume mentah memberi z ≥ 6 ("HIGH") pada candle 5m yang hanya 5× median.
+Replay 30 hari candle 5m/15m/1h dari database (logika detektor dan gate yang sama, di memori):
+
+| Aturan volume | Pesan volume per hari (5 pasangan) |
+|---|---|
+| Lama: z volume mentah, HIGH z ≥ 6, konfirmasi harga ≥ 2σ | 43,5 |
+| Baru: z log volume, HIGH z ≥ 7, minimal 3× median, konfirmasi harga ≥ 3σ | 1,3 |
+
+Pesan harga (#2) pada replay yang sama: sekitar 7 per hari, turun menjadi sekitar 3,2 setelah alert pasangan yang
+bergerak pada candle yang sama digabung menjadi satu pesan. Jadi total sekitar 4–5 pesan pasar per hari dalam
+shadow mode. Baris `alerts` lama tetap disimpan; alert baru membawa `metrics.detector_version = 2`.
