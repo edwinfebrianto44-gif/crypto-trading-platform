@@ -11,8 +11,8 @@ makes notifier restarts visible.
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Protocol
 
@@ -43,6 +43,15 @@ class MonitorSpec:
     alive_window_s: float
     down_after_s: float
     store_prefix: str
+    # Per-subject window for subjects that report less often (both alive window and down delay).
+    overrides: Mapping[str, float] = field(default_factory=dict)
+
+    def windows(self, subject: str) -> tuple[float, float]:
+        """(alive window, down delay) in seconds for one subject."""
+        override = self.overrides.get(subject)
+        if override is None:
+            return self.alive_window_s, self.down_after_s
+        return override, override
 
 
 def service_spec(alive_window_s: float, down_after_s: float) -> MonitorSpec:
@@ -56,7 +65,9 @@ def service_spec(alive_window_s: float, down_after_s: float) -> MonitorSpec:
     )
 
 
-def source_spec(alive_window_s: float, down_after_s: float) -> MonitorSpec:
+def source_spec(
+    alive_window_s: float, down_after_s: float, overrides: Mapping[str, float] | None = None
+) -> MonitorSpec:
     return MonitorSpec(
         "source",
         NotificationKind.DATA_SOURCE_DOWN,
@@ -64,6 +75,7 @@ def source_spec(alive_window_s: float, down_after_s: float) -> MonitorSpec:
         alive_window_s,
         down_after_s,
         "health:src:",
+        dict(overrides or {}),
     )
 
 
@@ -199,12 +211,13 @@ class HealthMonitor:
 
     async def _alive(self, subject: str, now: float) -> bool:
         heartbeat = await self._read_heartbeat(subject)
-        return heartbeat is not None and now - heartbeat <= self._spec.alive_window_s
+        return heartbeat is not None and now - heartbeat <= self._spec.windows(subject)[0]
 
     async def _check(self, subject: str, now: float) -> None:
         spec = self._spec
+        alive_window_s, down_after_s = spec.windows(subject)
         heartbeat = await self._read_heartbeat(subject)
-        alive = heartbeat is not None and now - heartbeat <= spec.alive_window_s
+        alive = heartbeat is not None and now - heartbeat <= alive_window_s
         state = await self._store.load(subject)
 
         if state is None:
@@ -242,7 +255,7 @@ class HealthMonitor:
             state = SubjectHealth(up=False, since=down_since, last_seen=state.last_seen)
             await self._store.save(subject, state)
 
-        if not state.alerted and now - state.since >= spec.down_after_s:
+        if not state.alerted and now - state.since >= down_after_s:
             data: dict[str, Any] = {spec.subject: subject, "down_since": _iso(state.since)}
             if state.last_seen is not None:
                 data["last_seen"] = _iso(state.last_seen)

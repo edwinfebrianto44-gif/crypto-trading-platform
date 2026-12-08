@@ -19,10 +19,7 @@ from app.core.events import EventEnvelope, Streams
 from app.market.candles import Candle
 from app.market.timeframes import MINUTE_MS, WEEK_MS, Timeframe, close_time_for, floor_open_time
 from app.models import Alert
-from app.repositories.market import MarketRef, active_markets, ms_to_dt, upsert_candles
-from app.repositories.reference import seed_watchlist
-from app.schemas.watchlist import load_watchlist
-from tests.conftest import WATCHLIST_FILE
+from app.repositories.market import MarketRef, ms_to_dt, upsert_candles
 
 pytestmark = pytest.mark.integration
 
@@ -62,14 +59,6 @@ async def seed_spike(sessions: async_sessionmaker[AsyncSession], market: MarketR
     rows.append(candle(Timeframe.M5, EVENT_MS, price, price * 1.02, 400.0))  # +2%, about 16x volume
     async with sessions() as session, session.begin():
         await upsert_candles(session, market.market_id, rows, source="rest")
-
-
-@pytest.fixture
-async def markets(sessions: async_sessionmaker[AsyncSession]) -> list[MarketRef]:
-    async with sessions() as session, session.begin():
-        await seed_watchlist(session, load_watchlist(WATCHLIST_FILE))
-    async with sessions() as session:
-        return await active_markets(session, "binance")
 
 
 @pytest.fixture

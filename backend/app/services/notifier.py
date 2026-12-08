@@ -144,7 +144,9 @@ class NotifierService(Service):
     def _build_monitors(self, ctx: ServiceContext) -> Monitors:
         settings = self._settings
         services = service_spec(settings.alive_window_s, settings.service_down_after_s)
-        sources = source_spec(settings.source_alive_window_s, settings.source_down_after_s)
+        sources = source_spec(
+            settings.source_alive_window_s, settings.source_down_after_s, settings.source_window_overrides
+        )
         return Monitors(
             services=HealthMonitor(
                 subjects=settings.services,

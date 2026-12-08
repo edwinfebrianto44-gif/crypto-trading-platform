@@ -19,24 +19,13 @@ from app.core.resilience.watchdog import Watchdog
 from app.market.books import LatestBooks
 from app.market.orderbook import BookValidationError, OrderBook, book_metrics, parse_depth
 from app.models import orderbook_snapshots
-from app.repositories.market import BookSnapshot, MarketRef, active_markets, insert_book_snapshots
-from app.repositories.reference import seed_watchlist
-from app.schemas.watchlist import load_watchlist
+from app.repositories.market import BookSnapshot, MarketRef, insert_book_snapshots
 from app.services.ingestor import BOOK_SOURCE_KEY, IngestorService
-from tests.conftest import WATCHLIST_FILE
 from tests.unit.test_orderbook import WS_DEPTH, ladder
 
 pytestmark = pytest.mark.integration
 
 NOW = datetime(2026, 12, 8, 7, 20, 30, tzinfo=UTC)
-
-
-@pytest.fixture
-async def markets(sessions: async_sessionmaker[AsyncSession]) -> list[MarketRef]:
-    async with sessions() as session, session.begin():
-        await seed_watchlist(session, load_watchlist(WATCHLIST_FILE))
-    async with sessions() as session:
-        return await active_markets(session, "binance")
 
 
 def make_ctx(sessions: async_sessionmaker[AsyncSession], redis: Redis, clock: FakeClock) -> Any:

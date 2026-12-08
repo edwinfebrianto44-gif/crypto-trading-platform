@@ -128,7 +128,9 @@ class NotifierSettings(BaseSettings):
     max_message_age_s: float = Field(default=3600.0, gt=0)
     startup_notice_cooldown_s: int = Field(default=600, ge=0)
 
-    monitored_sources: str = "binance.ws,binance.book,indodax.rest"
+    monitored_sources: str = "binance.ws,binance.book,indodax.rest,okx.rest,coingecko"
+    # Sources polled less often than every two minutes need a longer window: "name=seconds,...".
+    source_windows: str = "coingecko=900"
     # Closed 1m candles normally arrive every minute. Outages are measured from the last data received,
     # so the failure alert goes out about max(window, down_after) = 2.5 minutes after the last candle.
     source_alive_window_s: float = Field(default=150.0, gt=0)
@@ -141,6 +143,19 @@ class NotifierSettings(BaseSettings):
     @property
     def sources(self) -> list[str]:
         return [name.strip() for name in self.monitored_sources.split(",") if name.strip()]
+
+    @property
+    def source_window_overrides(self) -> dict[str, float]:
+        overrides: dict[str, float] = {}
+        for item in self.source_windows.split(","):
+            name, sep, seconds = item.partition("=")
+            if not sep:
+                continue
+            try:
+                overrides[name.strip()] = float(seconds)
+            except ValueError:
+                raise ConfigError(f"NOTIFY_SOURCE_WINDOWS: {item.strip()!r} is not name=seconds") from None
+        return overrides
 
 
 class IngestorSettings(BaseSettings):
@@ -165,6 +180,11 @@ class IngestorSettings(BaseSettings):
     indodax_rest_base: str = "https://indodax.com"
     indodax_requests_per_minute: int = Field(default=90, ge=10, le=180)
     indodax_poll_interval_s: float = Field(default=60.0, ge=30)
+    # Cross-source price check: OKX ticker per pair, CoinGecko aggregate (keyless public API).
+    okx_rest_base: str = "https://www.okx.com"
+    coingecko_rest_base: str = "https://api.coingecko.com"
+    crosscheck_interval_s: float = Field(default=30.0, ge=10)
+    coingecko_interval_s: float = Field(default=300.0, ge=120)
 
 
 class AnalysisSettings(BaseSettings):

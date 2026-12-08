@@ -148,3 +148,16 @@ Replay 30 hari candle 5m/15m/1h dari database (logika detektor dan gate yang sam
 Pesan harga (#2) pada replay yang sama: sekitar 7 per hari, turun menjadi sekitar 3,2 setelah alert pasangan yang
 bergerak pada candle yang sama digabung menjadi satu pesan. Jadi total sekitar 4–5 pesan pasar per hari dalam
 shadow mode. Baris `alerts` lama tetap disimpan; alert baru membawa `metrics.detector_version = 2`.
+
+## Slice 2c (selesai 2026-12-09): exchange pembanding dan CoinGecko
+
+- OKX dipilih sebagai exchange pembanding (likuid, pasangan USDT sama, API publik tanpa key). Klien HTTP tipis,
+  bukan CCXT, sama seperti konektor lain.
+- CoinGecko keyless, satu request tiap 5 menit untuk 5 aset + USDT (sekitar 8.600 request per bulan).
+- Pengukuran sebelum memilih ambang (empat putaran, 2026-12-09 02:00 WIB): OKX berbeda 0–2 bps dari Binance,
+  CoinGecko 1–16 bps dengan umur data 18–100 detik. Ambang minimum 50 bps (OKX) dan 100 bps (CoinGecko).
+- Jam pertama setelah deploy: 0 divergensi; OKX maksimal 2,5 bps, CoinGecko maksimal 11 bps.
+- Temuan: OKX menolak User-Agent bawaan `urllib` Python dengan 403; `httpx` (dipakai service) diterima.
+
+Dengan ini semua pekerjaan konstruksi Fase 1 selesai. Yang tersisa adalah uji stabilitas 72 jam, dihitung dari
+deploy slice 2c (2026-12-09 03:22 WIB), dan kalibrasi lanjutan dari data shadow mode.

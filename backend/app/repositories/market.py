@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.models import Asset, Market, WatchlistItem
-from app.models.market import candles, orderbook_snapshots
+from app.models.market import candles, orderbook_snapshots, price_checks
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from app.market.candles import Candle
+    from app.market.crosscheck import PriceCheck
     from app.market.orderbook import BookMetrics
     from app.market.timeframes import Timeframe
 
@@ -187,3 +188,84 @@ async def insert_book_snapshots(session: AsyncSession, snapshots: Sequence[BookS
     )
     result = await session.execute(stmt)
     return int(getattr(result, "rowcount", 0) or 0)
+
+
+async def coingecko_ids(session: AsyncSession) -> dict[str, str]:
+    """CoinGecko ID per asset symbol, for assets that have one."""
+    rows = (
+        await session.execute(select(Asset.symbol, Asset.coingecko_id).where(Asset.coingecko_id.is_not(None)))
+    ).all()
+    return {r.symbol: r.coingecko_id for r in rows}
+
+
+async def typical_spread_bps(session: AsyncSession, market_id: int, *, since: datetime) -> float | None:
+    """Median spread of the stream order book samples since ``since``."""
+    value = (
+        await session.execute(
+            select(func.percentile_cont(0.5).within_group(orderbook_snapshots.c.spread_bps)).where(
+                orderbook_snapshots.c.market_id == market_id,
+                orderbook_snapshots.c.source == "ws",
+                orderbook_snapshots.c.ts >= since,
+            )
+        )
+    ).scalar_one_or_none()
+    return float(value) if value is not None else None
+
+
+async def insert_price_checks(session: AsyncSession, checks: Sequence[PriceCheck]) -> int:
+    if not checks:
+        return 0
+    stmt = (
+        insert(price_checks)
+        .values(
+            [
+                {
+                    "market_id": c.market_id,
+                    "ts": c.ts,
+                    "source": c.source,
+                    "price": c.price,
+                    "reference_price": c.reference_price,
+                    "deviation_bps": c.deviation_bps,
+                    "threshold_bps": c.threshold_bps,
+                    "divergent": c.divergent,
+                }
+                for c in checks
+            ]
+        )
+        .on_conflict_do_nothing(index_elements=["market_id", "source", "ts"])
+    )
+    result = await session.execute(stmt)
+    return int(getattr(result, "rowcount", 0) or 0)
+
+
+async def latest_price_checks(
+    session: AsyncSession, market_id: int, *, since: dict[str, datetime]
+) -> dict[str, dict[str, float | bool | str]]:
+    """Newest check per source that is younger than that source's limit in ``since``."""
+    found: dict[str, dict[str, float | bool | str]] = {}
+    for source, after in since.items():
+        row = (
+            await session.execute(
+                select(
+                    price_checks.c.ts,
+                    price_checks.c.deviation_bps,
+                    price_checks.c.threshold_bps,
+                    price_checks.c.divergent,
+                )
+                .where(
+                    price_checks.c.market_id == market_id,
+                    price_checks.c.source == source,
+                    price_checks.c.ts >= after,
+                )
+                .order_by(price_checks.c.ts.desc())
+                .limit(1)
+            )
+        ).one_or_none()
+        if row is not None:
+            found[source] = {
+                "ts": row.ts.isoformat(),
+                "deviation_bps": row.deviation_bps,
+                "threshold_bps": row.threshold_bps,
+                "divergent": row.divergent,
+            }
+    return found

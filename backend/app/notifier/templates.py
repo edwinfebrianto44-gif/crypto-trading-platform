@@ -33,11 +33,22 @@ SERVICE_IMPACT = {
 SOURCE_DESCRIPTION = {
     "binance.ws": "Binance WebSocket, candle live",
     "binance.book": "Binance WebSocket, order book",
+    "indodax.rest": "Indodax REST, candle pasangan IDR",
+    "okx.rest": "OKX REST, harga pembanding",
+    "coingecko": "CoinGecko, harga agregat",
 }
+_CROSS_CHECK_IMPACT = (
+    "Cek silang harga Binance dengan sumber ini berhenti; "
+    "alert pasar diberi catatan bila tidak ada pembanding."
+)
 SOURCE_IMPACT = {
     "binance.ws": "Candle live dari Binance berhenti; analisis pasar memakai data yang tertunda.",
     "binance.book": "Spread dan likuiditas order book tidak diperbarui; data candle tidak terpengaruh.",
+    "indodax.rest": "Candle pasangan IDR tidak diperbarui; data Binance tidak terpengaruh.",
+    "okx.rest": _CROSS_CHECK_IMPACT,
+    "coingecko": _CROSS_CHECK_IMPACT,
 }
+CROSS_CHECK_SOURCE = {"okx": "OKX", "coingecko": "CoinGecko"}
 
 
 def esc(value: object) -> str:
@@ -246,6 +257,44 @@ def _bullet(alert: Mapping[str, Any]) -> str:
     return f"• <b>{esc(pair)}</b> · {esc(alert['severity'])}{update}: "
 
 
+def _deviation(check: Mapping[str, Any]) -> str:
+    return _signed_pct(float(check["deviation_bps"]) / 100)
+
+
+def _cross_check_line(confirmation: Mapping[str, Any]) -> str | None:
+    """Full line for a single-pair message; None for messages decided before cross-checking existed."""
+    cross = confirmation.get("cross_check")
+    if cross is None:
+        return None
+    sources = cross.get("sources", {})
+    if cross.get("divergent"):
+        parts = [
+            f"{CROSS_CHECK_SOURCE.get(name, name)} {_deviation(sources[name])} dari Binance "
+            f"(ambang {format_number(float(sources[name]['threshold_bps']) / 100, 2)}%)"
+            for name in cross["divergent"]
+        ]
+        lowered = cross.get("downgraded_from")
+        note = f"; severity diturunkan dari {esc(lowered)}" if lowered else ""
+        return f"⚠ <b>PRICE DIVERGENCE</b>: {esc(', '.join(parts))}{note}"
+    if not sources:
+        return "Cek silang: sumber pembanding tidak tersedia"
+    parts = [
+        f"{CROSS_CHECK_SOURCE.get(name, name)} {_deviation(check)}" for name, check in sorted(sources.items())
+    ]
+    return f"Cek silang: {esc(', '.join(parts))} dari Binance ✅"
+
+
+def _cross_check_short(confirmation: Mapping[str, Any]) -> str:
+    """Suffix for one pair in a grouped message."""
+    cross = confirmation.get("cross_check")
+    if cross is None:
+        return ""
+    if cross.get("divergent"):
+        name = cross["divergent"][0]
+        return f" · ⚠ divergen {esc(CROSS_CHECK_SOURCE.get(name, name))} {_deviation(cross['sources'][name])}"
+    return " · cek silang ✅" if cross.get("sources") else " · tanpa pembanding"
+
+
 def _price_confirmation(confirmation: Mapping[str, Any]) -> str | None:
     if confirmation.get("by") != "higher_timeframe":
         return None
@@ -309,9 +358,13 @@ def _render_volume_anomaly(data: Mapping[str, Any], produced_at: datetime) -> li
                 lines.append(f"Harga candle ini: {move}{sigma}")
             if confirmed:
                 lines.append(f"Konfirmasi: {confirmed}")
+            cross = _cross_check_line(alert.get("confirmation", {}))
+            if cross:
+                lines.append(cross)
         else:
             price = f", harga {move}" if move is not None else ""
-            lines.append(f"{_bullet(alert)}volume {ratio_text} (z = {z}){price}")
+            suffix = _cross_check_short(alert.get("confirmation", {}))
+            lines.append(f"{_bullet(alert)}volume {ratio_text} (z = {z}){price}{suffix}")
     if len(alerts) > 1:
         lines.append("Pembanding: candle pada jam yang sama dalam 8 minggu terakhir.")
     return lines + _alert_footer(data, produced_at)

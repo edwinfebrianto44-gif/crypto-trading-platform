@@ -162,6 +162,7 @@ async def decide_alert(
     alert_id: uuid.UUID,
     *,
     status: str,
+    severity: str,
     reason: str | None,
     confirmation: dict[str, Any] | None,
     decided_at: datetime,
@@ -172,6 +173,7 @@ async def decide_alert(
         .where(Alert.id == alert_id, Alert.status == "PENDING")
         .values(
             status=status,
+            severity=severity,
             suppression_reason=reason,
             confirmation=confirmation,
             decided_at=decided_at,

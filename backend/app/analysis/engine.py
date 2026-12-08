@@ -38,12 +38,14 @@ from app.analysis.detectors import (
 from app.analysis.gate import (
     SEVERITY_RANK,
     Confirmation,
+    apply_cross_check,
     confirm_price,
     confirm_volume_by_persistence,
     confirm_volume_by_price,
     decide,
 )
 from app.core.events import EventEnvelope, EventTypes, Streams
+from app.market.crosscheck import MAX_CHECK_AGE_S
 from app.market.timeframes import Timeframe
 from app.notifier.messages import NotificationKind, NotificationRequest, Severity
 from app.repositories.alerts import (
@@ -59,7 +61,7 @@ from app.repositories.alerts import (
     unpublished_alerts,
     volume_baseline,
 )
-from app.repositories.market import dt_to_ms, ms_to_dt
+from app.repositories.market import dt_to_ms, latest_price_checks, ms_to_dt
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -197,14 +199,21 @@ class AlertEngine:
         details: dict[str, Any] = dict(confirmation.details)
         event_id: uuid.UUID | None = None
         reason: str | None
+        severity = alert.severity
         if not confirmation.confirmed:
             status, reason = "SUPPRESSED", "not confirmed"
         else:
+            checks = await latest_price_checks(
+                session,
+                alert.market_id,
+                since={source: now - timedelta(seconds=age) for source, age in MAX_CHECK_AGE_S.items()},
+            )
+            severity, details["cross_check"] = apply_cross_check(severity, checks)
             last = await last_push(session, alert.asset, alert.kind)
             messages = await sent_groups_since(session, now - timedelta(hours=1))
             joins_message = (alert.kind, alert.timeframe, alert.candle_open_time) in messages
             gate = decide(
-                alert.severity,
+                severity,
                 now=now,
                 last=last,
                 sent_last_hour=0 if joins_message else len(messages),
@@ -220,6 +229,7 @@ class AlertEngine:
             session,
             alert.id,
             status=status,
+            severity=severity,
             reason=reason,
             confirmation=details,
             decided_at=now,
@@ -230,7 +240,7 @@ class AlertEngine:
             kind=alert.kind,
             asset=alert.asset,
             timeframe=alert.timeframe,
-            severity=alert.severity,
+            severity=severity,
             status=status,
             reason=reason,
         )

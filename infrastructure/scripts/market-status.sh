@@ -50,13 +50,23 @@ SELECT DISTINCT ON (m.exchange_symbol, o.source) m.exchange_symbol AS market, o.
 FROM orderbook_snapshots o JOIN markets m ON m.id = o.market_id
 ORDER BY m.exchange_symbol, o.source, o.ts DESC"
 
+echo "cross-source price check, last hour (deviation from the Binance mid in basis points):"
+query "
+SELECT m.exchange_symbol AS market, p.source, count(*) AS checks,
+       round(avg(p.deviation_bps)::numeric, 1) AS avg_bps, round(max(abs(p.deviation_bps))::numeric, 1) AS max_abs_bps,
+       round(max(p.threshold_bps)::numeric, 0) AS threshold_bps, count(*) FILTER (WHERE p.divergent) AS divergent,
+       to_char(max(p.ts) AT TIME ZONE 'Asia/Jakarta', 'HH24:MI:SS') AS last_wib
+FROM price_checks p JOIN markets m ON m.id = p.market_id
+WHERE p.ts > now() - interval '1 hour'
+GROUP BY 1, 2 ORDER BY 1, 2"
+
 echo "market alerts, last 24 hours (SHADOW = passed the gate, not sent because of shadow mode):"
 query "
 SELECT kind, severity, status, count(*), coalesce(max(suppression_reason), '') AS last_reason
 FROM alerts WHERE created_at > now() - interval '24 hours'
 GROUP BY kind, severity, status ORDER BY kind, severity, status"
 
-for source in binance.ws binance.book indodax.rest; do
+for source in binance.ws binance.book indodax.rest okx.rest coingecko; do
   echo "data source heartbeat src:$source:"
   docker compose exec -T redis sh -c "redis-cli --no-auth-warning -a \"\$REDIS_PASSWORD\" HGETALL src:$source"
 done

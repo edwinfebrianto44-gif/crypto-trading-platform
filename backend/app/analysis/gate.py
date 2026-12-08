@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
 SEVERITY_RANK = {"MODERATE": 1, "HIGH": 2, "EXTREME": 3}
+_ONE_LOWER = {"EXTREME": "HIGH", "HIGH": "MODERATE", "MODERATE": "MODERATE"}
 COOLDOWN_S = {"MODERATE": 2 * 3600, "HIGH": 30 * 60, "EXTREME": 10 * 60}
 SHADOW_PUSHED = frozenset({"HIGH", "EXTREME"})
 
@@ -69,6 +70,22 @@ def confirm_volume_by_persistence(next_z: float | None) -> Confirmation:
         confirmed=next_z is not None and next_z >= VOLUME_PERSISTS_Z,
         details={"by": "persistence", "next_z": next_z},
     )
+
+
+def apply_cross_check(severity: str, checks: dict[str, dict[str, Any]]) -> tuple[str, dict[str, Any]]:
+    """Severity after the cross-source price check (blueprint §4.3) and what to record about it.
+
+    A divergent comparison source lowers the severity one level (MODERATE stays MODERATE, with the note).
+    No fresh comparison leaves the severity as it is and notes that no source was available.
+    """
+    divergent = sorted(source for source, check in checks.items() if check.get("divergent"))
+    details: dict[str, Any] = {"sources": checks, "divergent": divergent, "available": bool(checks)}
+    if not divergent:
+        return severity, details
+    lowered = _ONE_LOWER[severity]
+    if lowered != severity:
+        details["downgraded_from"] = severity
+    return lowered, details
 
 
 @dataclass(frozen=True, slots=True)

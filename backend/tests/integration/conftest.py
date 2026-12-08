@@ -13,10 +13,14 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.config import DatabaseSettings, load_settings
 from app.core.db import create_engine, create_session_factory
-from tests.conftest import BACKEND_DIR, RUN_INTEGRATION
+from app.repositories.market import MarketRef, active_markets
+from app.repositories.reference import seed_watchlist
+from app.schemas.watchlist import load_watchlist
+from tests.conftest import BACKEND_DIR, RUN_INTEGRATION, WATCHLIST_FILE
 
 APP_TABLES = (
     "alerts",
+    "price_checks",
     "candles",
     "orderbook_snapshots",
     "notifications",
@@ -60,3 +64,12 @@ async def engine(migrated_database: DatabaseSettings) -> AsyncIterator[AsyncEngi
 @pytest.fixture
 def sessions(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
     return create_session_factory(engine)
+
+
+@pytest.fixture
+async def markets(sessions: async_sessionmaker[AsyncSession]) -> list[MarketRef]:
+    """The repository watchlist, seeded; returns the Binance markets (BTC, ETH, SOL, BNB, XRP)."""
+    async with sessions() as session, session.begin():
+        await seed_watchlist(session, load_watchlist(WATCHLIST_FILE))
+    async with sessions() as session:
+        return await active_markets(session, "binance")

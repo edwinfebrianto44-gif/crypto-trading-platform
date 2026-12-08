@@ -1,9 +1,10 @@
-"""Market data tables. Both are TimescaleDB hypertables (settings in migrations 0003 and 0004)."""
+"""Market data tables, all TimescaleDB hypertables (settings in migrations 0003, 0004 and 0007)."""
 
 from __future__ import annotations
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     Column,
     DateTime,
@@ -82,4 +83,24 @@ orderbook_snapshots = Table(
     CheckConstraint("source IN ('rest', 'ws')", name="source_valid"),
     CheckConstraint("best_bid > 0 AND best_ask > best_bid", name="prices_valid"),
     CheckConstraint("bid_levels > 0 AND ask_levels > 0", name="levels_valid"),
+)
+
+
+# Binance price compared with another source (blueprint §4.3): OKX every 30 s, CoinGecko every 5 min.
+# ``reference_price`` is the Binance mid; ``divergent`` means |deviation_bps| > threshold_bps.
+price_checks = Table(
+    "price_checks",
+    Base.metadata,
+    Column("market_id", BigInteger, ForeignKey("markets.id", ondelete="RESTRICT"), nullable=False),
+    Column("ts", DateTime(timezone=True), nullable=False),
+    Column("source", Text, nullable=False),
+    Column("price", Double, nullable=False),
+    Column("reference_price", Double, nullable=False),
+    Column("deviation_bps", Double, nullable=False),
+    Column("threshold_bps", Double, nullable=False),
+    Column("divergent", Boolean, nullable=False),
+    Column("ingested_at", DateTime(timezone=True), server_default=func.now(), nullable=False),
+    PrimaryKeyConstraint("market_id", "source", "ts", name="pk_price_checks"),
+    CheckConstraint("source IN ('okx', 'coingecko')", name="source_valid"),
+    CheckConstraint("price > 0 AND reference_price > 0 AND threshold_bps > 0", name="values_valid"),
 )

@@ -13,6 +13,15 @@ Stack test memakai TimescaleDB dan Redis sendiri di tmpfs, tanpa port host, dan 
 `docker compose -f compose.test.yaml down -v`. Fixture menolak berjalan bila nama database tidak berakhiran
 `_test` atau Redis bukan DB 15, agar test tidak pernah menyentuh data nyata.
 
+## Hasil Fase 1 slice 2c: cek silang harga (2026-12-09)
+
+| Suite | Hasil |
+|---|---|
+| Unit (Linux, lokal) | 239 passed, 18 skipped |
+| Unit + integration (container) | 302 passed |
+| Baru | klien OKX (kode error 51001 permanen, 50011/429/5xx/403 transien, quote tidak valid), klien CoinGecko (batch ID, entri rusak dilewati, 429 dengan `Retry-After`, 401 permanen), ambang divergensi, penurunan severity, baris pesan cek silang (tunggal dan grup), jendela alert sumber per sumber, satu putaran cek silang terhadap database dan Redis nyata (buku basi, sumber gagal, harga CoinGecko basi, konversi USDT), alert yang diturunkan karena divergensi |
+| Uji nyata | jam pertama: 0 divergensi, OKX maksimal 2,5 bps, CoinGecko maksimal 11 bps |
+
 ## Hasil Fase 1 slice 2b: order book, pasangan IDR, alert #2 dan #3 (2026-12-08, laptop Linux)
 
 | Suite | Hasil |

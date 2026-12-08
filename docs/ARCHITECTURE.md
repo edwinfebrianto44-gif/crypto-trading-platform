@@ -38,6 +38,10 @@ flowchart LR
   REST --> DS["ingestor: depth snapshot<br/>tiap 5 menit"]
   BR --> BS["ingestor: book sampler<br/>tiap 30 detik"]
   IDX["Indodax REST<br/>OHLC history"] --> IS["ingestor: idr sync<br/>tiap menit"]
+  OKX["OKX REST ticker<br/>CoinGecko simple/price"] --> PC["ingestor: price check<br/>30 detik / 5 menit"]
+  BR --> PC
+  PC --> PCT[("price_checks")]
+  PCT --> AE
   W --> DB[("candles")]
   SY --> DB
   IS --> DB
@@ -90,6 +94,23 @@ flowchart LR
 - Batas API publik 180 request/menit; bucket memakai 90/menit. Heartbeat `src:indodax.rest` diperbarui
   setiap ada candle 1m baru.
 - Tokocrypto (pilihan awal) tidak dipakai: endpoint kline dan trade publiknya kosong untuk pasangan IDR.
+
+### Cek silang harga (`app/market/crosscheck.py`, `app/market/price_checker.py`)
+
+| Sumber | Frekuensi | Harga yang dibandingkan |
+|---|---|---|
+| OKX `GET /api/v5/market/ticker` | tiap 30 detik | mid bid/ask `<ASET>-USDT` |
+| CoinGecko `GET /api/v3/simple/price` | tiap 5 menit, satu request untuk semua aset | harga USD dibagi harga USDT dari CoinGecko |
+
+- Pembanding: mid buku Binance terbaru dari stream (maksimal 10 detik). Tanpa buku segar tidak ada pengecekan.
+- `PRICE_DIVERGENCE` bila `|selisih| > max(minimum, 3 × spread tipikal Binance)`. Minimum 0,5% (OKX) dan 1%
+  (CoinGecko, karena agregatnya di-cache dan bisa berumur sampai sekitar 100 detik). Spread tipikal = median
+  spread sampel stream 24 jam terakhir. Diukur 2026-12-09 di pasar tenang: OKX dalam 2,5 bps, CoinGecko dalam 16 bps.
+- Hasil ke tabel `price_checks`. Heartbeat `src:okx.rest` dan `src:coingecko`; CoinGecko memakai jendela alert
+  sumber 15 menit (`NOTIFY_SOURCE_WINDOWS=coingecko=900`) karena hanya diminta tiap 5 menit.
+- Saat alert pasar diputuskan, cek silang terbaru per sumber (OKX ≤ 2 menit, CoinGecko ≤ 15 menit) dibaca. Bila
+  ada yang divergen, severity diturunkan satu tingkat (EXTREME → HIGH → MODERATE) sebelum gate, dan pesan memuat
+  "PRICE DIVERGENCE". Bila tidak ada pembanding, pesan mencatat "sumber pembanding tidak tersedia".
 
 ### Alert pasar #2 dan #3 (`app/analysis/`, service `analysis`)
 

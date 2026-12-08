@@ -12,6 +12,8 @@ Loops (each watched by the watchdog):
   refreshes the data source heartbeat ``src:binance.book``.
 - ``depth_snapshot``: every ``depth_snapshot_interval_s`` stores a deep REST snapshot per market (depth
   within +-1% and +-2% of mid).
+- ``price_check``: every ``crosscheck_interval_s`` compares the Binance mid with OKX, and every
+  ``coingecko_interval_s`` with CoinGecko (``PRICE_DIVERGENCE``, see ``app/market/crosscheck.py``).
 - ``idr_live`` and ``idr_sync``: IDR markets from Indodax. Indodax has no kline stream, so the same backfill
   and gap repair runs every ``indodax_poll_interval_s`` and picks up each newly closed candle. ``idr_live``
   handles 1m only and refreshes the data source heartbeat ``src:indodax.rest``; ``idr_sync`` handles the
@@ -33,7 +35,9 @@ import structlog
 
 from app.connectors.binance.rest import BinanceRequestError, BinanceRestClient, is_binance_failure
 from app.connectors.binance.stream import BOOK_DEPTH_LEVELS, BookStream, KlineStream, stream_names
+from app.connectors.coingecko.rest import CoinGeckoClient
 from app.connectors.indodax.rest import INDODAX_TIMEFRAMES, IndodaxRestClient
+from app.connectors.okx.rest import OkxRestClient
 from app.core.events import EventEnvelope, EventTypes, Streams
 from app.core.lifecycle import Service
 from app.core.resilience.backoff import RetryExhaustedError, TransientError
@@ -51,6 +55,7 @@ from app.core.resilience.rate_limiter import (
 )
 from app.market.books import DEPTH_LIMITS, LatestBooks, next_depth_limit
 from app.market.orderbook import BookValidationError, book_metrics
+from app.market.price_checker import PriceChecker
 from app.market.sync import CandleSync
 from app.market.timeframes import ALL_TIMEFRAMES, Timeframe
 from app.notifier.health import SOURCE_HEARTBEAT_PREFIX
@@ -58,6 +63,7 @@ from app.repositories.market import (
     BookSnapshot,
     MarketRef,
     active_markets,
+    coingecko_ids,
     insert_book_snapshots,
     upsert_candles,
 )
@@ -106,6 +112,7 @@ class IngestorService(Service):
         async with ctx.session_factory() as session:
             markets = await active_markets(session, EXCHANGE)
             idr_markets = await active_markets(session, IDR_EXCHANGE)
+            gecko_ids = await coingecko_ids(session)
         if not markets:
             log.error("no active binance markets in the watchlist; run the migrate job to seed it")
         by_symbol = {m.exchange_symbol: m for m in markets}
@@ -142,6 +149,17 @@ class IngestorService(Service):
                     group.create_task(self._book_stream_loop(ctx, symbols, self._books))
                     group.create_task(self._book_sample_loop(ctx, by_symbol, self._books))
                     group.create_task(self._depth_loop(ctx, rest, markets))
+                    checker = PriceChecker(
+                        sessions=ctx.session_factory,
+                        redis=ctx.redis,
+                        clock=ctx.clock,
+                        okx=self._okx(ctx, http),
+                        coingecko=self._coingecko(ctx, http),
+                        markets=markets,
+                        books=self._books,
+                        coingecko_ids=gecko_ids,
+                    )
+                    group.create_task(self._price_check_loop(ctx, checker))
                 if idr_markets:
                     indodax = self._indodax(ctx, http)
                     for loop, timeframes in IDR_LOOPS:
@@ -155,6 +173,61 @@ class IngestorService(Service):
                             )
                         )
 
+    def _breaker(self, ctx: ServiceContext, name: str) -> CircuitBreaker:
+        return CircuitBreaker(
+            name,
+            RedisCircuitStore(ctx.redis),
+            clock=ctx.clock,
+            is_failure=lambda exc: isinstance(exc, TransientError),
+            on_transition=lambda circuit, state: self._circuit_event(ctx, circuit, state),
+        )
+
+    def _okx(self, ctx: ServiceContext, http: httpx.AsyncClient) -> OkxRestClient:
+        # OKX allows 20 ticker requests per 2 s per IP; five pairs every 30 s need far less.
+        bucket = TokenBucket(
+            "okx.rest", RedisBucketStore(ctx.redis), TokenBucketConfig(10, 2.0), clock=ctx.clock
+        )
+        return OkxRestClient(
+            http, base_url=self._settings.okx_rest_base, bucket=bucket, breaker=self._breaker(ctx, "okx.rest")
+        )
+
+    def _coingecko(self, ctx: ServiceContext, http: httpx.AsyncClient) -> CoinGeckoClient:
+        bucket = TokenBucket(
+            "coingecko", RedisBucketStore(ctx.redis), TokenBucketConfig(2, 1 / 60), clock=ctx.clock
+        )
+        return CoinGeckoClient(
+            http,
+            base_url=self._settings.coingecko_rest_base,
+            bucket=bucket,
+            breaker=self._breaker(ctx, "coingecko"),
+        )
+
+    async def _price_check_loop(self, ctx: ServiceContext, checker: PriceChecker) -> None:
+        loop = "price_check"
+        interval = self._settings.crosscheck_interval_s
+        gecko_interval = self._settings.coingecko_interval_s
+        # A round can wait up to a minute on the CoinGecko bucket.
+        ctx.watchdog.register(loop, max(ctx.settings.runtime.watchdog_max_silence_s, interval * 3))
+        last_gecko_slot: int | None = None
+        try:
+            while not ctx.stopping.is_set():
+                ctx.watchdog.beat(loop)
+                # Offset by half an interval so this does not run in the same second as the book sampler.
+                await _wait_any(
+                    ctx.stopping, timeout=_until_next_tick(ctx.clock.time() - interval / 2, interval)
+                )
+                if ctx.stopping.is_set():
+                    break
+                ctx.watchdog.beat(loop)
+                slot = int(ctx.clock.time() // gecko_interval)
+                try:
+                    await checker.run_round(coingecko_due=slot != last_gecko_slot)
+                    last_gecko_slot = slot
+                except Exception as exc:
+                    log.warning("price check round failed", error=f"{type(exc).__name__}: {exc}")
+        finally:
+            ctx.watchdog.unregister(loop)
+
     def _indodax(self, ctx: ServiceContext, http: httpx.AsyncClient) -> IndodaxRestClient:
         per_minute = self._settings.indodax_requests_per_minute
         return IndodaxRestClient(
@@ -166,13 +239,7 @@ class IngestorService(Service):
                 TokenBucketConfig(capacity=max(1, per_minute // 6), refill_per_s=per_minute / 60),
                 clock=ctx.clock,
             ),
-            breaker=CircuitBreaker(
-                "indodax.rest",
-                RedisCircuitStore(ctx.redis),
-                clock=ctx.clock,
-                is_failure=lambda exc: isinstance(exc, TransientError),
-                on_transition=lambda name, state: self._circuit_event(ctx, name, state),
-            ),
+            breaker=self._breaker(ctx, "indodax.rest"),
             clock=ctx.clock,
         )
 

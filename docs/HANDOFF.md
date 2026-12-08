@@ -30,19 +30,18 @@ Keputusan yang berlaku:
   rahasia, migrasi Alembic (0001-0006), Docker Compose, CI.
 - Fase 1: notifikasi Telegram (antrean, retry, alert service dan sumber data mati/pulih, laporan kesehatan
   harian 07:00 WIB); candle Binance (5 pasangan x 7 timeframe); order book Binance (spread, depth ±1%/±2%);
-  candle IDR Indodax (5 pasangan x 6 timeframe); alert #2 pergerakan harga dan #3 anomali volume dalam shadow
-  mode (service `analysis`).
-- 273 test lulus (unit + integration di container). ruff, mypy `--strict`, dan pip-audit bersih.
+  candle IDR Indodax (5 pasangan x 6 timeframe); cek silang harga dengan OKX dan CoinGecko
+  (`PRICE_DIVERGENCE`); alert #2 pergerakan harga dan #3 anomali volume dalam shadow mode (service `analysis`).
+- 302 test lulus (unit + integration di container). ruff, mypy `--strict`, dan pip-audit bersih.
 
 **Belum dikerjakan:**
 
 | Urutan | Pekerjaan | Rujukan |
 |---|---|---|
-| 1 | Exchange pembanding (CCXT public) + CoinGecko, flag `PRICE_DIVERGENCE`; sumbernya terjangkau dari jaringan laptop ini | Blueprint §4.1, §4.3 |
-| 2 | Uji stabilitas 72 jam tanpa gap yang tidak terperbaiki (kriteria selesai Fase 1); hitungan dimulai dari deploy terakhir slice 2b | Blueprint §14 |
-| 3 | Setelah sekitar 2 minggu shadow mode: tinjau tabel `alerts`, kalibrasi ambang, lalu `ALERT_SHADOW_MODE=false` | Blueprint §7 |
-| 4 | Fase 2: Technical Analysis Agent | Blueprint §6B |
-| 5 | Fase 3-6: Risk, Audit, News, Sentiment, laporan mingguan, backup, runbook | Blueprint §14 |
+| 1 | Uji stabilitas 72 jam tanpa gap yang tidak terperbaiki (kriteria selesai Fase 1); dimulai 2026-12-09 03:22 WIB, selesai paling cepat 2026-12-12 03:22 WIB. Cek dengan `market-status.sh` | Blueprint §14 |
+| 2 | Setelah sekitar 2 minggu shadow mode: tinjau tabel `alerts` (`metrics.detector_version = 2`), kalibrasi ambang, lalu `ALERT_SHADOW_MODE=false` | Blueprint §7, worklog Fase 1 |
+| 3 | Fase 2: Technical Analysis Agent | Blueprint §6B |
+| 4 | Fase 3-6: Risk, Audit, News, Sentiment, laporan mingguan, backup, runbook | Blueprint §14 |
 
 Stack di PC pertama (Windows/WSL) harus tetap mati selama laptop ini memakai bot yang sama (lihat bagian 3).
 
@@ -111,16 +110,18 @@ dan laporan harian ganda. Hentikan stack di PC pertama (`docker compose stop`) s
 ```
 backend/app/
   core/            config, logging, bus (Redis Streams), lifecycle (runtime service), resilience/, heartbeat
-  market/          timeframes, candles (validasi), sync (backfill + perbaikan gap), orderbook, books (sampling)
+  market/          timeframes, candles (validasi), sync (backfill + perbaikan gap), orderbook, books (sampling),
+                   crosscheck + price_checker (PRICE_DIVERGENCE)
   connectors/binance/   rest.py (klines, depth), stream.py (kline dan depth20)
   connectors/indodax/   rest.py (OHLC history untuk pasangan IDR)
+  connectors/okx/, connectors/coingecko/   harga pembanding
   analysis/        detectors (#2, #3), gate (konfirmasi, cooldown, shadow mode), engine
   notifier/        telegram client, templates, delivery (outbox), health (monitor service dan sumber), reports
   services/        ingestor.py, analysis.py, notifier.py, idle.py (dipakai test runtime), __main__.py
   models/ repositories/ schemas/   tabel, query, validasi file konfigurasi
   cli.py           healthcheck, seed-watchlist, telegram-chats, send-test-message, check-config
 backend/alembic/versions/          0001 foundation, 0002 notifications, 0003 candles, 0004 orderbook,
-                                   0005 candles optional fields, 0006 alerts
+                                   0005 candles optional fields, 0006 alerts, 0007 price checks
 backend/tests/{unit,integration}/
 config/watchlist.yaml              aset dan market yang dipantau
 infrastructure/                    skrip operasional, init database
@@ -158,8 +159,8 @@ Pola untuk menambah fitur baru:
   berjalan, sehingga `migrate` gagal pada start pertama dengan volume kosong.
 - **Indodax membatasi rentang waktu per respons** (9 hari untuk 1m-15m, 27 hari untuk 1h) dan mengembalikan bagian
   terbaru saja. Jendela request harus di bawah batas itu (`MAX_SPAN_MS`), kalau tidak terjadi lubang.
-- **Sumber data yang dipantau** (`NOTIFY_MONITORED_SOURCES`, default `binance.ws,binance.book,indodax.rest`) harus
-  sesuai watchlist. Sumber yang tidak pernah menulis heartbeat akan memicu alert "DATA SOURCE FAILURE".
+- **Sumber data yang dipantau** (`NOTIFY_MONITORED_SOURCES`, default
+  `binance.ws,binance.book,indodax.rest,okx.rest,coingecko`) harus sesuai watchlist. Sumber yang tidak pernah menulis heartbeat akan memicu alert "DATA SOURCE FAILURE".
 - **Kolom `quote_volume`, `trades`, `taker_buy_*` NULL untuk candle Indodax.** Kode analisis tidak boleh
   menganggapnya selalu ada.
 
@@ -179,6 +180,6 @@ Salin ke sesi baru:
 
 > Saya melanjutkan project `crypto-trading-platform`. Baca `docs/HANDOFF.md`, `docs/blueprint/01-implementation-blueprint.md`
 > (terutama §0a dan §14), dan `docs/blueprint/03-phase1-worklog.md`. Lanjutkan Fase 1 dari "Belum dikerjakan"
-> urutan 1: exchange pembanding dan CoinGecko dengan flag `PRICE_DIVERGENCE`.
+> urutan 1: periksa hasil uji stabilitas 72 jam, lalu lanjut ke Fase 2 (Technical Analysis Agent).
 > Jangan commit atau push tanpa saya minta. Jangan mengubah konfigurasi produksi tanpa persetujuan. Setiap
 > perubahan harus punya test, dan jalankan `ruff`, `mypy`, serta test container sebelum melapor selesai.

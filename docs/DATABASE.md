@@ -68,6 +68,7 @@ erDiagram
 | `notifications` (migrasi `0002`) | biasa; `outbox_event_id` unik untuk idempotensi | permanen (riwayat notifikasi) |
 | `candles` (migrasi `0003`, `0005`) | hypertable (chunk 30 hari), kompresi setelah 30 hari, segment per `market_id, timeframe` | permanen untuk sekarang; retensi per timeframe di Fase 6 |
 | `orderbook_snapshots` (migrasi `0004`) | hypertable (chunk 7 hari), kompresi setelah 7 hari, segment per `market_id, source` | 90 hari (`add_retention_policy`) |
+| `price_checks` (migrasi `0007`) | hypertable (chunk 7 hari), kompresi setelah 7 hari, segment per `market_id, source` | 90 hari |
 | `alerts` (migrasi `0006`) | biasa; unik per `(kind, market_id, timeframe, candle_open_time)` | permanen (bahan kalibrasi dan analisis false positive) |
 
 `candles`: kunci `(market_id, timeframe, open_time)`, harga dan volume `double precision`, kolom `source`
@@ -84,7 +85,12 @@ terbaik dan jumlahnya, `mid`, `spread_bps`, jumlah level, notional semua level p
 mid (`*_reach_pct`), dan depth dalam ±1% / ±2% (`*_depth_1pct`, `*_depth_2pct`, dalam mata uang quote). Depth
 bernilai NULL bila snapshot tidak mencapai tepi pita.
 
-`alerts`: setiap kandidat alert pasar beserta keputusan gate. `status`: `PENDING` (menunggu candle konfirmasi),
+`price_checks`: kunci `(market_id, source, ts)`, `source` = `okx` atau `coingecko`. `reference_price` adalah mid
+Binance, `price` harga sumber pembanding (CoinGecko sudah dikonversi ke USDT), `deviation_bps`, `threshold_bps`,
+dan `divergent`.
+
+`alerts`: setiap kandidat alert pasar beserta keputusan gate. Bila cek silang menurunkan severity, kolom
+`severity` berisi nilai akhir dan `confirmation.cross_check.downgraded_from` nilai awalnya. `status`: `PENDING` (menunggu candle konfirmasi),
 `SENT` (masuk antrean Telegram), `SHADOW` (lolos gate, tidak dikirim karena shadow mode), `SUPPRESSED`
 (`suppression_reason`: tidak terkonfirmasi, cooldown, budget per jam, candle konfirmasi tidak datang).
 `metrics` (JSONB) menyimpan bukti: z-score, volatilitas, baseline, jumlah sampel, harga. `confirmation` menyimpan
