@@ -1,7 +1,6 @@
-"""Placeholder for services whose agents arrive in later phases (ingestor: Phase 1, analysis: Phase 2).
+"""Minimal service that only takes part in the runtime (heartbeat, watchdog, lifecycle events, graceful stop).
 
-It takes part in the full runtime (heartbeat, watchdog, lifecycle events, graceful stop), so the deployment
-wiring is verified before any agent exists.
+Used by the runtime tests; it was the placeholder for ingestor and analysis before their agents existed.
 """
 
 from __future__ import annotations

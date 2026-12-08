@@ -13,6 +13,16 @@ Stack test memakai TimescaleDB dan Redis sendiri di tmpfs, tanpa port host, dan 
 `docker compose -f compose.test.yaml down -v`. Fixture menolak berjalan bila nama database tidak berakhiran
 `_test` atau Redis bukan DB 15, agar test tidak pernah menyentuh data nyata.
 
+## Hasil Fase 1 slice 2b: order book, pasangan IDR, alert #2 dan #3 (2026-12-08, laptop Linux)
+
+| Suite | Hasil |
+|---|---|
+| Unit (Linux, lokal) | 214 passed, 18 skipped |
+| Unit + integration (container) | 273 passed |
+| ruff, mypy `--strict`, pip-audit | bersih |
+| Baru | order book (payload asli, buku bersilangan/tidak urut/kosong ditolak, depth NULL bila snapshot terpotong, pilihan 1.000/5.000 level, weight per tingkat limit, stream depth dengan simbol dari nama stream), penyimpanan snapshot (hypertable + retensi 90 hari, idempoten, sampel basi tidak ditulis, heartbeat `src:binance.book`), klien Indodax dengan server palsu yang meniru batas rentang per respons (bar terbuka dibuang, jendela sebelum listing dilewati, `from` minimal 2000-01-01, 403/429/5xx transien, bar rusak dilewati), backfill IDR tanpa lubang dengan kolom NULL, loop `idr_live`/`idr_sync` dan heartbeat `src:indodax.rest`, detektor harga dan volume, konfirmasi, gate (shadow mode, cooldown, eskalasi, budget), template alert, alur lengkap terhadap database nyata (deteksi, konfirmasi 15m, publikasi outbox sekali, redelivery, cooldown antar-candle, candle basi, kandidat kedaluwarsa) |
+| Uji nyata | sampel order book tiap 30 detik dan snapshot dalam tiap 5 menit; candle IDR cocok 27/27 dengan API Indodax; 0 lubang di semua seri Binance |
+
 ## Hasil Fase 1 slice 2a: candle Binance (2026-12-08)
 
 | Suite | Hasil |

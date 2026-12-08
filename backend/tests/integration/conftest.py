@@ -15,7 +15,17 @@ from app.core.config import DatabaseSettings, load_settings
 from app.core.db import create_engine, create_session_factory
 from tests.conftest import BACKEND_DIR, RUN_INTEGRATION
 
-APP_TABLES = ("candles", "notifications", "system_events", "job_runs", "watchlist", "markets", "assets")
+APP_TABLES = (
+    "alerts",
+    "candles",
+    "orderbook_snapshots",
+    "notifications",
+    "system_events",
+    "job_runs",
+    "watchlist",
+    "markets",
+    "assets",
+)
 
 
 def run_alembic(*args: str) -> None:

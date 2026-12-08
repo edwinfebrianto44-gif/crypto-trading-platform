@@ -2,6 +2,9 @@
 
 Invalid data is rejected, never repaired: a candle that breaks an invariant raises ``CandleValidationError``
 and the caller records it as a data-quality problem.
+
+Quote volume, trade count and taker volumes are ``None`` for exchanges that do not report them (Indodax).
+They are never estimated.
 """
 
 from __future__ import annotations
@@ -28,10 +31,10 @@ class Candle:
     low: float
     close: float
     volume: float
-    quote_volume: float
-    trades: int
-    taker_buy_base: float
-    taker_buy_quote: float
+    quote_volume: float | None
+    trades: int | None
+    taker_buy_base: float | None
+    taker_buy_quote: float | None
 
     @property
     def is_complete(self) -> bool:
@@ -40,7 +43,11 @@ class Candle:
 
     def validate(self) -> Candle:
         prices = (self.open, self.high, self.low, self.close)
-        amounts = (self.volume, self.quote_volume, self.taker_buy_base, self.taker_buy_quote)
+        amounts = tuple(
+            v
+            for v in (self.volume, self.quote_volume, self.taker_buy_base, self.taker_buy_quote)
+            if v is not None
+        )
         problems: list[str] = []
         if not all(math.isfinite(v) for v in (*prices, *amounts)):
             problems.append("non-finite value")
@@ -53,9 +60,9 @@ class Candle:
                 problems.append("low above open/close/high")
             if min(amounts) < 0:
                 problems.append("negative volume")
-            if self.taker_buy_base > self.volume * (1 + 1e-9):
+            if self.taker_buy_base is not None and self.taker_buy_base > self.volume * (1 + 1e-9):
                 problems.append("taker buy volume above total volume")
-        if self.trades < 0:
+        if self.trades is not None and self.trades < 0:
             problems.append("negative trade count")
         if not is_aligned(self.open_time, self.timeframe):
             problems.append(f"open_time {self.open_time} not aligned to {self.timeframe}")

@@ -10,13 +10,16 @@ Per market and timeframe:
    after a long outage. A live candle written right after a reconnect can sit after a gap, so "fetch
    everything after the newest candle" would miss it.
 Holes that Binance itself cannot fill (trading halts) are remembered and not requested again.
+
+The source only needs ``klines(symbol, timeframe, start_ms=, end_ms=)`` returning the first candles with
+``start_ms <= open_time <= end_ms`` in order (Binance REST, Indodax OHLC history).
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 import structlog
 from sqlalchemy import func, select
@@ -28,8 +31,8 @@ from app.repositories.market import candle_open_times, dt_to_ms, ms_to_dt, upser
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-    from app.connectors.binance.rest import BinanceRestClient
     from app.core.clock import Clock
+    from app.market.candles import Candle
     from app.repositories.market import MarketRef
 
 log = structlog.get_logger(__name__)
@@ -47,6 +50,12 @@ DEFAULT_HISTORY_DAYS: dict[Timeframe, int] = {
 }
 
 SeriesKey = tuple[int, Timeframe]
+
+
+class KlineSource(Protocol):
+    async def klines(
+        self, symbol: str, timeframe: Timeframe, *, start_ms: int, end_ms: int
+    ) -> list[Candle]: ...
 
 
 def _ranges(missing: list[int], duration: int) -> list[tuple[int, int]]:
@@ -70,7 +79,7 @@ class SyncResult:
 
 @dataclass(slots=True)
 class CandleSync:
-    rest: BinanceRestClient
+    rest: KlineSource
     sessions: async_sessionmaker[AsyncSession]
     clock: Clock
     history_days: dict[Timeframe, int] = field(default_factory=lambda: dict(DEFAULT_HISTORY_DAYS))

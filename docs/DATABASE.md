@@ -66,12 +66,29 @@ erDiagram
 | `job_runs` | biasa | permanen |
 | `system_events` | hypertable (chunk 7 hari) | 90 hari (`add_retention_policy`) |
 | `notifications` (migrasi `0002`) | biasa; `outbox_event_id` unik untuk idempotensi | permanen (riwayat notifikasi) |
-| `candles` (migrasi `0003`) | hypertable (chunk 30 hari), kompresi setelah 30 hari, segment per `market_id, timeframe` | permanen untuk sekarang; retensi per timeframe di Fase 6 |
+| `candles` (migrasi `0003`, `0005`) | hypertable (chunk 30 hari), kompresi setelah 30 hari, segment per `market_id, timeframe` | permanen untuk sekarang; retensi per timeframe di Fase 6 |
+| `orderbook_snapshots` (migrasi `0004`) | hypertable (chunk 7 hari), kompresi setelah 7 hari, segment per `market_id, source` | 90 hari (`add_retention_policy`) |
+| `alerts` (migrasi `0006`) | biasa; unik per `(kind, market_id, timeframe, candle_open_time)` | permanen (bahan kalibrasi dan analisis false positive) |
 
 `candles`: kunci `(market_id, timeframe, open_time)`, harga dan volume `double precision`, kolom `source`
 (`rest` atau `ws`). Constraint database menolak OHLC yang tidak konsisten dan volume negatif, sebagai lapisan
 kedua setelah validasi di aplikasi. `close_time` lebih awal dari akhir periode berarti trading dihentikan
 di tengah periode (contoh: Binance 2018-02-08).
+
+Migrasi `0005` membuat `quote_volume`, `trades`, `taker_buy_base`, dan `taker_buy_quote` boleh NULL untuk
+exchange yang tidak melaporkannya (Indodax). Nilainya tidak pernah diperkirakan.
+
+`orderbook_snapshots`: kunci `(market_id, source, ts)`. `source = 'ws'` adalah sampel 20 level dari stream
+(tiap 30 detik); `source = 'rest'` adalah snapshot dalam (tiap 5 menit, 1.000 atau 5.000 level). Kolom: bid/ask
+terbaik dan jumlahnya, `mid`, `spread_bps`, jumlah level, notional semua level per sisi, jangkauan snapshot dari
+mid (`*_reach_pct`), dan depth dalam ±1% / ±2% (`*_depth_1pct`, `*_depth_2pct`, dalam mata uang quote). Depth
+bernilai NULL bila snapshot tidak mencapai tepi pita.
+
+`alerts`: setiap kandidat alert pasar beserta keputusan gate. `status`: `PENDING` (menunggu candle konfirmasi),
+`SENT` (masuk antrean Telegram), `SHADOW` (lolos gate, tidak dikirim karena shadow mode), `SUPPRESSED`
+(`suppression_reason`: tidak terkonfirmasi, cooldown, budget per jam, candle konfirmasi tidak datang).
+`metrics` (JSONB) menyimpan bukti: z-score, volatilitas, baseline, jumlah sampel, harga. `confirmation` menyimpan
+cara konfirmasi. `notification_event_id` dan `published_at` membuat pengiriman ke outbox idempoten.
 
 `notifications`: status `pending` → `sent` / `failed` / `expired`, jumlah percobaan, `telegram_message_id`,
 teks yang dikirim, dan error terakhir.
@@ -83,6 +100,10 @@ teks yang dikirim, dan error terakhir.
 - menambah aset/market baru dan memperbarui metadata (nama, CoinGecko ID, market utama);
 - tidak pernah menghapus baris dan tidak mengubah `is_active`, sehingga aset yang dimatikan saat runtime tetap mati;
 - setiap eksekusi dicatat di `job_runs`.
+
+Watchlist saat ini: 5 aset, masing-masing dengan market utama Binance (`<ASET>USDT`) dan market IDR Indodax
+(`<ASET>IDR`). `ingestor` dan `analysis` membaca daftar market saat start, jadi setelah mengubah watchlist
+jalankan `docker compose run --rm migrate` lalu `docker compose restart ingestor analysis`.
 
 ## Migrasi
 

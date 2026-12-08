@@ -17,15 +17,26 @@ from app.notifier.messages import NotificationKind, NotificationRequest
 from app.notifier.telegram import MAX_MESSAGE_LENGTH
 
 _TRUNCATED = "<i>… (pesan dipotong)</i>"
+# Typographic symbols used on purpose in messages.
+SIGMA = "σ"  # noqa: RUF001
+TIMES = "×"  # noqa: RUF001
+MINUS = "−"  # noqa: RUF001
+DISCLAIMER = "ℹ️ Informasi ini merupakan pemantauan pasar, bukan instruksi transaksi."  # noqa: RUF001
+TIMEFRAME_TEXT = {"5m": "5 menit", "15m": "15 menit", "1h": "1 jam", "4h": "4 jam"}
+SEVERITY_ICON = {"MODERATE": "🟡", "HIGH": "🟠", "EXTREME": "🔴"}
 
 SERVICE_IMPACT = {
     "ingestor": "Pengumpulan data pasar, berita, dan komunitas terhenti sampai service pulih.",
     "analysis": "Analisis dan alert pasar terhenti sampai service pulih.",
 }
 
-SOURCE_DESCRIPTION = {"binance.ws": "Binance WebSocket, candle live"}
+SOURCE_DESCRIPTION = {
+    "binance.ws": "Binance WebSocket, candle live",
+    "binance.book": "Binance WebSocket, order book",
+}
 SOURCE_IMPACT = {
     "binance.ws": "Candle live dari Binance berhenti; analisis pasar memakai data yang tertunda.",
+    "binance.book": "Spread dan likuiditas order book tidak diperbarui; data candle tidak terpengaruh.",
 }
 
 
@@ -52,6 +63,21 @@ def _parse_time(value: Any) -> datetime:
 
 def _footer(produced_at: datetime) -> list[str]:
     return ["", f"Data Timestamp: {esc(format_wib(produced_at))}"]
+
+
+def format_number(value: float, decimals: int) -> str:
+    """Indonesian style: ``47.842,68``."""
+    text = f"{value:,.{decimals}f}"
+    return text.replace(",", "\x00").replace(".", ",").replace("\x00", ".")
+
+
+def format_price(value: float) -> str:
+    decimals = 2 if value >= 100 else 4 if value >= 1 else 6
+    return format_number(value, decimals)
+
+
+def _signed_pct(value: float) -> str:
+    return ("+" if value >= 0 else MINUS) + format_number(abs(value), 2) + "%"
 
 
 def _status_icon(up: bool) -> str:
@@ -139,6 +165,7 @@ def _render_data_source_recovered(data: Mapping[str, Any], produced_at: datetime
 def _render_health_report(data: Mapping[str, Any], produced_at: datetime) -> list[str]:
     events = data.get("events_24h", {})
     notifications = data.get("notifications_24h", {})
+    alerts = data.get("alerts_24h", {})
     lines = [
         f"🩺 <b>SYSTEM HEALTH REPORT</b> · {esc(format_date_wib(produced_at))}",
         "",
@@ -163,6 +190,8 @@ def _render_health_report(data: Mapping[str, Any], produced_at: datetime) -> lis
         f" · gagal: {int(notifications.get('failed', 0))}"
         f" · kedaluwarsa: {int(notifications.get('expired', 0))}",
         f"• Pesan di dead-letter: {int(data.get('dead_letters', 0))}",
+        f"• Alert pasar: terkirim {int(alerts.get('SENT', 0))} · shadow {int(alerts.get('SHADOW', 0))}"
+        f" · ditahan {int(alerts.get('SUPPRESSED', 0))}",
         "",
         "<b>Resource</b>",
         f"• Database: {esc(format_bytes(data.get('db_size_bytes', 0)))}",
@@ -171,6 +200,74 @@ def _render_health_report(data: Mapping[str, Any], produced_at: datetime) -> lis
         f"• Backup: {esc(data.get('backup_status', 'belum dikonfigurasi'))}",
     ]
     return lines + _footer(produced_at)
+
+
+def _alert_header(title: str, data: Mapping[str, Any]) -> list[str]:
+    metrics = data["metrics"]
+    severity = str(data["severity"])
+    lines = [f"{SEVERITY_ICON.get(severity, '⚠')} <b>{esc(title)} · {esc(severity)}</b>"]
+    escalated = data.get("confirmation", {}).get("escalated_from")
+    if escalated:
+        lines.append(f"<b>UPDATE:</b> naik dari {esc(escalated)}")
+    exchange = str(metrics.get("exchange", "")).capitalize()
+    pair = metrics.get("pair", data["asset"])
+    lines.append(f"Aset: {esc(pair)} ({esc(exchange)}) · Timeframe {esc(data['timeframe'])}")
+    return lines
+
+
+def _alert_footer(data: Mapping[str, Any], produced_at: datetime) -> list[str]:
+    candle = _parse_time(data["candle_open_time"])
+    return [
+        f"Candle: {esc(format_wib(candle))}",
+        "",
+        DISCLAIMER,
+        f"Data Timestamp: {esc(format_wib(produced_at))}",
+    ]
+
+
+def _render_price_movement(data: Mapping[str, Any], produced_at: datetime) -> list[str]:
+    metrics = data["metrics"]
+    confirmation = data.get("confirmation", {})
+    timeframe = str(data["timeframe"])
+    lines = _alert_header("PERGERAKAN HARGA SIGNIFIKAN", data)
+    period = TIMEFRAME_TEXT.get(timeframe, timeframe)
+    lines += [
+        f"Pergerakan: {_signed_pct(float(metrics['move_pct']))} dalam {esc(period)} "
+        f"({format_number(abs(float(metrics['z'])), 1)}{SIGMA}; gerak tipikal per candle "
+        f"{format_number(float(metrics['sigma_pct']), 2)}%)",
+        f"Harga: {format_price(float(metrics['prev_close']))} → {format_price(float(metrics['close']))}",
+    ]
+    if confirmation.get("by") == "higher_timeframe":
+        how = (
+            "ditutup searah" if confirmation.get("same_direction") else "masih menahan sebagian besar gerakan"
+        )
+        lines.append(f"Konfirmasi: candle {esc(confirmation.get('timeframe'))} {how} ✅")
+    return lines + _alert_footer(data, produced_at)
+
+
+def _render_volume_anomaly(data: Mapping[str, Any], produced_at: datetime) -> list[str]:
+    metrics = data["metrics"]
+    confirmation = data.get("confirmation", {})
+    lines = _alert_header("ANOMALI VOLUME", data)
+    ratio = metrics.get("ratio")
+    ratio_text = f"{format_number(float(ratio), 1)}{TIMES} median" if ratio else "di atas median"
+    lines.append(
+        f"Volume: {format_number(float(metrics['volume']), 2)} {esc(data['asset'])} = {ratio_text} "
+        f"pada jam yang sama 8 minggu terakhir (z = {format_number(float(metrics['z']), 1)}; "
+        f"{int(float(metrics['samples']))} sampel)"
+    )
+    if metrics.get("move_pct") is not None:
+        price_z = metrics.get("price_z")
+        sigma = f" ({format_number(abs(float(price_z)), 1)}{SIGMA})" if price_z is not None else ""
+        lines.append(f"Harga candle ini: {_signed_pct(float(metrics['move_pct']))}{sigma}")
+    if confirmation.get("by") == "price":
+        lines.append("Konfirmasi: harga ikut bergerak signifikan ✅")
+    elif confirmation.get("by") == "persistence":
+        lines.append(
+            "Konfirmasi: volume tetap tinggi di candle berikutnya "
+            f"(z = {format_number(float(confirmation.get('next_z') or 0), 1)}) ✅"
+        )
+    return lines + _alert_footer(data, produced_at)
 
 
 def _render_test(data: Mapping[str, Any], produced_at: datetime) -> list[str]:
@@ -187,6 +284,8 @@ _RENDERERS: dict[NotificationKind, Callable[[Mapping[str, Any], datetime], list[
     NotificationKind.DATA_SOURCE_DOWN: _render_data_source_down,
     NotificationKind.DATA_SOURCE_RECOVERED: _render_data_source_recovered,
     NotificationKind.SYSTEM_HEALTH_REPORT: _render_health_report,
+    NotificationKind.PRICE_MOVEMENT: _render_price_movement,
+    NotificationKind.VOLUME_ANOMALY: _render_volume_anomaly,
     NotificationKind.TEST: _render_test,
 }
 

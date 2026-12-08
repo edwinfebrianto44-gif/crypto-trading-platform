@@ -8,6 +8,7 @@ import sys
 from collections.abc import Callable
 
 from app.core.config import (
+    AnalysisSettings,
     ConfigError,
     DatabaseSettings,
     IngestorSettings,
@@ -20,7 +21,7 @@ from app.core.config import (
 )
 from app.core.lifecycle import EXIT_CONFIG, Service, ServiceRuntime, ServiceSettings
 from app.core.logging import configure_logging
-from app.services.idle import IdleService
+from app.services.analysis import AnalysisService
 from app.services.ingestor import IngestorService
 from app.services.notifier import NotifierService
 
@@ -35,7 +36,7 @@ def _ingestor() -> Service:
 
 SERVICES: dict[str, Callable[[], Service]] = {
     "ingestor": _ingestor,
-    "analysis": lambda: IdleService("analysis"),
+    "analysis": lambda: AnalysisService(load_settings(AnalysisSettings)),
     "notifier": _notifier,
 }
 

@@ -1,4 +1,4 @@
-"""Market data tables. ``candles`` is a TimescaleDB hypertable (settings in migration 0003)."""
+"""Market data tables. Both are TimescaleDB hypertables (settings in migrations 0003 and 0004)."""
 
 from __future__ import annotations
 
@@ -32,10 +32,11 @@ candles = Table(
     Column("low", Double, nullable=False),
     Column("close", Double, nullable=False),
     Column("volume", Double, nullable=False),
-    Column("quote_volume", Double, nullable=False),
-    Column("trades", Integer, nullable=False),
-    Column("taker_buy_base", Double, nullable=False),
-    Column("taker_buy_quote", Double, nullable=False),
+    # NULL when the exchange does not report the value (Indodax; migration 0005).
+    Column("quote_volume", Double, nullable=True),
+    Column("trades", Integer, nullable=True),
+    Column("taker_buy_base", Double, nullable=True),
+    Column("taker_buy_quote", Double, nullable=True),
     # "rest" (backfill and gap repair) or "ws" (live stream).
     Column("source", Text, nullable=False),
     Column("ingested_at", DateTime(timezone=True), server_default=func.now(), nullable=False),
@@ -47,4 +48,38 @@ candles = Table(
         name="ohlc_valid",
     ),
     CheckConstraint("volume >= 0 AND quote_volume >= 0 AND trades >= 0", name="volume_valid"),
+)
+
+
+# One row per order book sample. "ws": top 20 levels from the partial book stream (every 30 s).
+# "rest": deep REST snapshot (every 5 min) that also yields depth within +-1% and +-2% of mid; those depth
+# columns are NULL when the snapshot does not reach that far.
+orderbook_snapshots = Table(
+    "orderbook_snapshots",
+    Base.metadata,
+    Column("market_id", BigInteger, ForeignKey("markets.id", ondelete="RESTRICT"), nullable=False),
+    Column("ts", DateTime(timezone=True), nullable=False),
+    Column("source", Text, nullable=False),
+    Column("last_update_id", BigInteger, nullable=False),
+    Column("best_bid", Double, nullable=False),
+    Column("best_ask", Double, nullable=False),
+    Column("best_bid_qty", Double, nullable=False),
+    Column("best_ask_qty", Double, nullable=False),
+    Column("mid", Double, nullable=False),
+    Column("spread_bps", Double, nullable=False),
+    Column("bid_levels", Integer, nullable=False),
+    Column("ask_levels", Integer, nullable=False),
+    Column("bid_notional", Double, nullable=False),
+    Column("ask_notional", Double, nullable=False),
+    Column("bid_reach_pct", Double, nullable=False),
+    Column("ask_reach_pct", Double, nullable=False),
+    Column("bid_depth_1pct", Double, nullable=True),
+    Column("ask_depth_1pct", Double, nullable=True),
+    Column("bid_depth_2pct", Double, nullable=True),
+    Column("ask_depth_2pct", Double, nullable=True),
+    Column("ingested_at", DateTime(timezone=True), server_default=func.now(), nullable=False),
+    PrimaryKeyConstraint("market_id", "source", "ts", name="pk_orderbook_snapshots"),
+    CheckConstraint("source IN ('rest', 'ws')", name="source_valid"),
+    CheckConstraint("best_bid > 0 AND best_ask > best_bid", name="prices_valid"),
+    CheckConstraint("bid_levels > 0 AND ask_levels > 0", name="levels_valid"),
 )

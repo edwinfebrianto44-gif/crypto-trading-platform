@@ -1,6 +1,8 @@
 # Initial watchlist (decision D3).
 # Seeding inserts and updates metadata only. It never deletes assets and never re-activates an asset
-# that was deactivated at runtime. IDR pairs are added in Phase 1 once the IDR data source is verified.
+# that was deactivated at runtime.
+# IDR pairs come from Indodax (OHLC history, polled every minute; 1m to 1d, no 1w). Tokocrypto was the first
+# choice, but its public kline and trade endpoints return no data for the IDR pairs (checked 2026-12-08).
 
 assets:
   - symbol: BTC
@@ -11,6 +13,9 @@ assets:
         exchange_symbol: BTCUSDT
         quote: USDT
         primary: true
+      - exchange: indodax
+        exchange_symbol: BTCIDR
+        quote: IDR
 
   - symbol: ETH
     name: Ethereum
@@ -20,6 +25,9 @@ assets:
         exchange_symbol: ETHUSDT
         quote: USDT
         primary: true
+      - exchange: indodax
+        exchange_symbol: ETHIDR
+        quote: IDR
 
   - symbol: SOL
     name: Solana
@@ -29,6 +37,9 @@ assets:
         exchange_symbol: SOLUSDT
         quote: USDT
         primary: true
+      - exchange: indodax
+        exchange_symbol: SOLIDR
+        quote: IDR
 
   - symbol: BNB
     name: BNB
@@ -38,6 +49,9 @@ assets:
         exchange_symbol: BNBUSDT
         quote: USDT
         primary: true
+      - exchange: indodax
+        exchange_symbol: BNBIDR
+        quote: IDR
 
   - symbol: XRP
     name: XRP
@@ -47,3 +61,6 @@ assets:
         exchange_symbol: XRPUSDT
         quote: USDT
         primary: true
+      - exchange: indodax
+        exchange_symbol: XRPIDR
+        quote: IDR

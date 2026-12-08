@@ -27,6 +27,8 @@ class NotificationKind(StrEnum):
     DATA_SOURCE_DOWN = "data_source_down"
     DATA_SOURCE_RECOVERED = "data_source_recovered"
     SYSTEM_HEALTH_REPORT = "system_health_report"
+    PRICE_MOVEMENT = "price_movement"
+    VOLUME_ANOMALY = "volume_anomaly"
     TEST = "test"
 
 

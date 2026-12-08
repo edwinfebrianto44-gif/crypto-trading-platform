@@ -61,7 +61,23 @@ stack baru tidak mem-publish port, tidak ada bentrokan dan stack lama tidak dise
 | Restart service | `docker compose restart ingestor` |
 | Stop semua (graceful) | `docker compose stop` |
 | Update kode | `docker compose up -d --build` (menjalankan `migrate` ulang sebelum service) |
-| Ubah watchlist | edit `config/watchlist.yaml`, lalu `docker compose run --rm migrate` |
+| Ubah watchlist | edit `config/watchlist.yaml`, lalu `docker compose run --rm migrate` dan `docker compose restart ingestor analysis` |
+| Status data pasar | `bash infrastructure/scripts/market-status.sh` (candle, lubang, order book, alert 24 jam, heartbeat sumber) |
+| Akhiri shadow mode | set `ALERT_SHADOW_MODE=false` di `.env`, lalu `docker compose up -d analysis` |
+
+## Alert pasar dan shadow mode
+
+`analysis` menghasilkan alert #2 (pergerakan harga) dan #3 (anomali volume). Selama `ALERT_SHADOW_MODE=true`
+(default), semua alert disimpan di tabel `alerts` tetapi hanya HIGH dan EXTREME yang dikirim ke Telegram.
+Rencananya shadow mode berjalan sekitar dua minggu; jumlah per status terlihat di `market-status.sh` dan di
+System Health Report harian ("Alert pasar: terkirim · shadow · ditahan"). `ALERT_MAX_PUSH_PER_HOUR` (default 6)
+membatasi jumlah alert pasar yang dikirim per jam.
+
+## Linux desktop atau laptop 24/7
+
+Di laptop Linux (contoh: Linux Mint di Lenovo Z480 sejak 2026-12-08), pastikan mesin tidak tidur:
+`systemctl is-enabled docker` harus `enabled`, `sleep.target`/`suspend.target` di-mask atau aksi tutup layar
+di `/etc/systemd/logind.conf` diset `ignore`, dan charger terpasang. Di mesin itu semua sudah terpenuhi.
 
 ## Localhost 24/7 di WSL2
 

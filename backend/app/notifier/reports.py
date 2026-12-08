@@ -15,6 +15,7 @@ from sqlalchemy import exists, func, select
 from app.core.events import EventTypes, Streams
 from app.core.timefmt import WIB
 from app.models import JobRun, system_events
+from app.repositories.alerts import alert_counts_since
 from app.repositories.notifications import count_by_status_since
 
 if TYPE_CHECKING:
@@ -78,6 +79,7 @@ async def collect_health_snapshot(
     ).scalar_one()
     db_size = (await session.execute(select(func.pg_database_size(func.current_database())))).scalar_one()
     notifications = await count_by_status_since(session, since)
+    alerts = await alert_counts_since(session, since)
 
     memory = await redis.info("memory")
     dead_letters = 0
@@ -91,6 +93,7 @@ async def collect_health_snapshot(
         "unclean_stops_24h": int(unclean_stops),
         "events_24h": events_by_level,
         "notifications_24h": notifications,
+        "alerts_24h": alerts,
         "dead_letters": dead_letters,
         "db_size_bytes": int(db_size),
         "redis_used_bytes": int(memory.get("used_memory", 0)),

@@ -139,6 +139,9 @@ services:
       DB_USER: crypto_intel_app
       DB_PASSWORD: ${DB_APP_PASSWORD:?Set DB_APP_PASSWORD in .env}
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+      # Market alerts #2 and #3. Shadow mode stores every alert but pushes only HIGH and EXTREME.
+      ALERT_SHADOW_MODE: ${ALERT_SHADOW_MODE:-true}
+      ALERT_MAX_PUSH_PER_HOUR: ${ALERT_MAX_PUSH_PER_HOUR:-6}
     mem_limit: 768m
 
   # The only service that receives the Telegram bot token.

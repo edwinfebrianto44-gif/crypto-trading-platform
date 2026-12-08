@@ -1,11 +1,21 @@
-"""Ingestor service: Binance candles for every watched market and timeframe.
+"""Ingestor service: Binance candles and order books for every watched market.
 
 Loops (each watched by the watchdog):
-- ``binance_stream``: WebSocket reader. Puts closed candles on a bounded queue and never waits on the
-  database, so pings are always answered.
+- ``binance_stream``: kline WebSocket reader. Puts closed candles on a bounded queue and never waits on
+  the database, so pings are always answered.
 - ``candle_writer``: writes queued candles in batches, publishes ``md.kline.closed`` after each commit,
   and refreshes the data source heartbeat ``src:binance.ws`` when 1m candles arrive.
 - ``candle_sync``: backfill on start, gap repair after every (re)connect and every ``sync_interval_s``.
+- ``book_stream``: partial order book WebSocket reader (top 20 levels, once per second); keeps only the
+  newest book per symbol in memory.
+- ``book_sampler``: every ``book_sample_interval_s`` stores the fresh books (spread, top-20 notional) and
+  refreshes the data source heartbeat ``src:binance.book``.
+- ``depth_snapshot``: every ``depth_snapshot_interval_s`` stores a deep REST snapshot per market (depth
+  within +-1% and +-2% of mid).
+- ``idr_live`` and ``idr_sync``: IDR markets from Indodax. Indodax has no kline stream, so the same backfill
+  and gap repair runs every ``indodax_poll_interval_s`` and picks up each newly closed candle. ``idr_live``
+  handles 1m only and refreshes the data source heartbeat ``src:indodax.rest``; ``idr_sync`` handles the
+  other timeframes, so a long backfill there never delays the 1m candles.
 
 If the queue overflows or the database is unavailable for a long time, candles are dropped from the live
 path and the next gap repair restores them from REST, so no data is lost permanently.
@@ -15,13 +25,15 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING
 
 import httpx
 import structlog
 
-from app.connectors.binance.rest import BinanceRestClient, is_binance_failure
-from app.connectors.binance.stream import KlineStream, stream_names
+from app.connectors.binance.rest import BinanceRequestError, BinanceRestClient, is_binance_failure
+from app.connectors.binance.stream import BOOK_DEPTH_LEVELS, BookStream, KlineStream, stream_names
+from app.connectors.indodax.rest import INDODAX_TIMEFRAMES, IndodaxRestClient
 from app.core.events import EventEnvelope, EventTypes, Streams
 from app.core.lifecycle import Service
 from app.core.resilience.backoff import RetryExhaustedError, TransientError
@@ -37,23 +49,45 @@ from app.core.resilience.rate_limiter import (
     TokenBucket,
     TokenBucketConfig,
 )
+from app.market.books import DEPTH_LIMITS, LatestBooks, next_depth_limit
+from app.market.orderbook import BookValidationError, book_metrics
 from app.market.sync import CandleSync
 from app.market.timeframes import ALL_TIMEFRAMES, Timeframe
 from app.notifier.health import SOURCE_HEARTBEAT_PREFIX
-from app.repositories.market import MarketRef, active_markets, upsert_candles
+from app.repositories.market import (
+    BookSnapshot,
+    MarketRef,
+    active_markets,
+    insert_book_snapshots,
+    upsert_candles,
+)
 
 if TYPE_CHECKING:
     from app.core.config import IngestorSettings
     from app.core.lifecycle import ServiceContext
     from app.market.candles import Candle
+    from app.market.orderbook import OrderBook
 
 log = structlog.get_logger(__name__)
 
 SOURCE = "binance.ws"
 SOURCE_KEY = f"{SOURCE_HEARTBEAT_PREFIX}{SOURCE}"
+BOOK_SOURCE = "binance.book"
+BOOK_SOURCE_KEY = f"{SOURCE_HEARTBEAT_PREFIX}{BOOK_SOURCE}"
 EXCHANGE = "binance"
+IDR_EXCHANGE = "indodax"
+IDR_SOURCE = "indodax.rest"
+IDR_SOURCE_KEY = f"{SOURCE_HEARTBEAT_PREFIX}{IDR_SOURCE}"
+# Poll a few seconds after the minute so the exchange has closed the previous bar.
+_IDR_POLL_OFFSET_S = 5.0
+IDR_LOOPS: tuple[tuple[str, tuple[Timeframe, ...]], ...] = (
+    ("idr_live", (Timeframe.M1,)),
+    ("idr_sync", tuple(tf for tf in INDODAX_TIMEFRAMES if tf is not Timeframe.M1)),
+)
 _WRITE_BATCH = 500
 _SYNC_LOOP_SILENCE_S = 600.0
+# A depth round waits on the shared REST weight bucket (up to 120 s per request).
+_DEPTH_LOOP_SILENCE_S = 900.0
 _KLINE_EVENTS_MAXLEN = 200_000
 
 
@@ -65,10 +99,13 @@ class IngestorService(Service):
         self._queue: asyncio.Queue[Candle] = asyncio.Queue(maxsize=settings.live_queue_size)
         self._resync = asyncio.Event()
         self._dropped = 0
+        self._books: LatestBooks | None = None
+        self._depth_limits: dict[str, int] = {}
 
     async def run(self, ctx: ServiceContext) -> None:
         async with ctx.session_factory() as session:
             markets = await active_markets(session, EXCHANGE)
+            idr_markets = await active_markets(session, IDR_EXCHANGE)
         if not markets:
             log.error("no active binance markets in the watchlist; run the migrate job to seed it")
         by_symbol = {m.exchange_symbol: m for m in markets}
@@ -95,11 +132,49 @@ class IngestorService(Service):
                 ),
             )
             sync = CandleSync(rest=rest, sessions=ctx.session_factory, clock=ctx.clock)
+            self._books = LatestBooks(ctx.clock, max_age_s=self._settings.book_max_age_s)
+            symbols = [m.exchange_symbol for m in markets]
             async with asyncio.TaskGroup() as group:
                 group.create_task(self._sync_loop(ctx, sync, markets))
                 group.create_task(self._writer_loop(ctx, by_symbol))
                 if markets:
-                    group.create_task(self._stream_loop(ctx, [m.exchange_symbol for m in markets]))
+                    group.create_task(self._stream_loop(ctx, symbols))
+                    group.create_task(self._book_stream_loop(ctx, symbols, self._books))
+                    group.create_task(self._book_sample_loop(ctx, by_symbol, self._books))
+                    group.create_task(self._depth_loop(ctx, rest, markets))
+                if idr_markets:
+                    indodax = self._indodax(ctx, http)
+                    for loop, timeframes in IDR_LOOPS:
+                        group.create_task(
+                            self._idr_loop(
+                                ctx,
+                                CandleSync(rest=indodax, sessions=ctx.session_factory, clock=ctx.clock),
+                                idr_markets,
+                                timeframes=timeframes,
+                                loop=loop,
+                            )
+                        )
+
+    def _indodax(self, ctx: ServiceContext, http: httpx.AsyncClient) -> IndodaxRestClient:
+        per_minute = self._settings.indodax_requests_per_minute
+        return IndodaxRestClient(
+            http,
+            base_url=self._settings.indodax_rest_base,
+            bucket=TokenBucket(
+                "indodax.rest",
+                RedisBucketStore(ctx.redis),
+                TokenBucketConfig(capacity=max(1, per_minute // 6), refill_per_s=per_minute / 60),
+                clock=ctx.clock,
+            ),
+            breaker=CircuitBreaker(
+                "indodax.rest",
+                RedisCircuitStore(ctx.redis),
+                clock=ctx.clock,
+                is_failure=lambda exc: isinstance(exc, TransientError),
+                on_transition=lambda name, state: self._circuit_event(ctx, name, state),
+            ),
+            clock=ctx.clock,
+        )
 
     # --- live stream ------------------------------------------------------------------------------------
 
@@ -235,6 +310,143 @@ class IngestorService(Service):
                 maxlen=_KLINE_EVENTS_MAXLEN,
             )
 
+    # --- order books ----------------------------------------------------------------------------------
+
+    async def _book_stream_loop(self, ctx: ServiceContext, symbols: list[str], books: LatestBooks) -> None:
+        loop = "book_stream"
+        ctx.watchdog.register(loop, ctx.settings.runtime.watchdog_max_silence_s)
+        stream = BookStream(
+            ws_base=self._settings.binance_ws_base,
+            symbols=symbols,
+            silence_s=self._settings.stream_silence_s,
+            max_age_s=self._settings.max_connection_age_s,
+            clock=ctx.clock,
+        )
+
+        async def on_book(book: OrderBook) -> None:
+            books.update(book)
+
+        async def on_status(connected: bool, reason: str | None) -> None:
+            with contextlib.suppress(Exception):
+                await ctx.redis.hset(
+                    BOOK_SOURCE_KEY,
+                    mapping={
+                        "connected": "1" if connected else "0",
+                        "last_error": "" if connected else reason or "",
+                    },
+                )
+
+        try:
+            await stream.run(
+                ctx.stopping, on_book, on_status=on_status, on_tick=lambda: ctx.watchdog.beat(loop)
+            )
+        finally:
+            ctx.watchdog.unregister(loop)
+
+    async def _book_sample_loop(
+        self, ctx: ServiceContext, by_symbol: dict[str, MarketRef], books: LatestBooks
+    ) -> None:
+        loop = "book_sampler"
+        interval = self._settings.book_sample_interval_s
+        ctx.watchdog.register(loop, max(ctx.settings.runtime.watchdog_max_silence_s, interval * 3))
+        try:
+            while not ctx.stopping.is_set():
+                ctx.watchdog.beat(loop)
+                await _wait_any(ctx.stopping, timeout=_until_next_tick(ctx.clock.time(), interval))
+                if ctx.stopping.is_set():
+                    break
+                ctx.watchdog.beat(loop)
+                try:
+                    await self._store_book_samples(ctx, by_symbol, books)
+                except Exception as exc:
+                    # Samples are periodic; losing one is harmless, and the next round tries again.
+                    log.warning("order book sample failed", error=f"{type(exc).__name__}: {exc}")
+        finally:
+            ctx.watchdog.unregister(loop)
+
+    async def _store_book_samples(
+        self, ctx: ServiceContext, by_symbol: dict[str, MarketRef], books: LatestBooks
+    ) -> int:
+        snapshots = []
+        for received in books.fresh():
+            market = by_symbol.get(received.book.symbol)
+            if market is None:
+                continue
+            snapshots.append(
+                BookSnapshot(
+                    market_id=market.market_id,
+                    ts=received.received_at,
+                    source="ws",
+                    last_update_id=received.book.last_update_id,
+                    metrics=book_metrics(received.book, requested_levels=BOOK_DEPTH_LEVELS),
+                )
+            )
+        if not snapshots:
+            return 0
+        async with ctx.session_factory() as session, session.begin():
+            written = await insert_book_snapshots(session, snapshots)
+        await ctx.redis.hset(
+            BOOK_SOURCE_KEY,
+            mapping={"ts": f"{ctx.clock.time():.3f}", "markets": str(len(snapshots)), "connected": "1"},
+        )
+        return written
+
+    async def _depth_loop(
+        self, ctx: ServiceContext, rest: BinanceRestClient, markets: list[MarketRef]
+    ) -> None:
+        loop = "depth_snapshot"
+        interval = self._settings.depth_snapshot_interval_s
+        ctx.watchdog.register(loop, _DEPTH_LOOP_SILENCE_S)
+        try:
+            while not ctx.stopping.is_set():
+                ctx.watchdog.beat(loop)
+                await _wait_any(ctx.stopping, timeout=_until_next_tick(ctx.clock.time(), interval))
+                if ctx.stopping.is_set():
+                    break
+                await self._depth_round(ctx, rest, markets, loop)
+        finally:
+            ctx.watchdog.unregister(loop)
+
+    async def _depth_round(
+        self, ctx: ServiceContext, rest: BinanceRestClient, markets: list[MarketRef], loop: str
+    ) -> None:
+        for market in markets:
+            if ctx.stopping.is_set():
+                return
+            ctx.watchdog.beat(loop)
+            symbol = market.exchange_symbol
+            limit = self._depth_limits.get(symbol, DEPTH_LIMITS[0])
+            try:
+                book = await rest.depth(symbol, limit=limit)
+                snapshot = BookSnapshot(
+                    market_id=market.market_id,
+                    ts=ctx.clock.now(),
+                    source="rest",
+                    last_update_id=book.last_update_id,
+                    metrics=book_metrics(book, requested_levels=limit),
+                )
+                async with ctx.session_factory() as session, session.begin():
+                    await insert_book_snapshots(session, [snapshot])
+            except (TransientError, RetryExhaustedError, CircuitOpenError, RateLimitTimeoutError) as exc:
+                log.warning(
+                    "depth snapshot failed; next round retries",
+                    symbol=symbol,
+                    error=f"{type(exc).__name__}: {exc}",
+                )
+                if isinstance(exc, CircuitOpenError):
+                    return
+                continue
+            except (BookValidationError, BinanceRequestError) as exc:
+                log.warning("depth snapshot rejected", symbol=symbol, error=str(exc))
+                continue
+            except Exception:
+                log.exception("depth snapshot error", symbol=symbol)
+                continue
+            new_limit = next_depth_limit(book)
+            if new_limit != limit:
+                log.info("depth snapshot size changed", symbol=symbol, levels=new_limit, previous=limit)
+            self._depth_limits[symbol] = new_limit
+
     # --- backfill and gap repair -----------------------------------------------------------------------
 
     async def _sync_loop(self, ctx: ServiceContext, sync: CandleSync, markets: list[MarketRef]) -> None:
@@ -259,13 +471,23 @@ class IngestorService(Service):
         finally:
             ctx.watchdog.unregister(loop)
 
-    async def _sync_all(self, ctx: ServiceContext, sync: CandleSync, markets: list[MarketRef]) -> None:
+    async def _sync_all(
+        self,
+        ctx: ServiceContext,
+        sync: CandleSync,
+        markets: list[MarketRef],
+        *,
+        timeframes: tuple[Timeframe, ...] = ALL_TIMEFRAMES,
+        loop: str = "candle_sync",
+        on_series: Callable[[MarketRef, Timeframe, int], Awaitable[None]] | None = None,
+    ) -> dict[str, int]:
+        """Sync every series, timeframe by timeframe (1m first). Returns fetched/requests/failed totals."""
         totals = {"fetched": 0, "requests": 0, "failed": 0}
-        for market in markets:
-            for timeframe in ALL_TIMEFRAMES:
+        for timeframe in timeframes:
+            for market in markets:
                 if ctx.stopping.is_set():
-                    return
-                ctx.watchdog.beat("candle_sync")
+                    return totals
+                ctx.watchdog.beat(loop)
                 try:
                     result = await sync.sync(market, timeframe)
                 except (TransientError, RetryExhaustedError, CircuitOpenError, RateLimitTimeoutError) as exc:
@@ -277,7 +499,7 @@ class IngestorService(Service):
                         error=f"{type(exc).__name__}: {exc}",
                     )
                     if isinstance(exc, CircuitOpenError):
-                        return
+                        return totals
                     continue
                 except Exception:
                     # One broken market/timeframe must not stop the others or crash the service.
@@ -288,8 +510,44 @@ class IngestorService(Service):
                     continue
                 totals["fetched"] += result.fetched
                 totals["requests"] += result.requests
+                if on_series is not None:
+                    await on_series(market, timeframe, result.fetched)
         if totals["fetched"] or totals["failed"]:
-            log.info("candle sync round finished", **totals)
+            log.info("candle sync round finished", loop=loop, **totals)
+        return totals
+
+    async def _idr_loop(
+        self,
+        ctx: ServiceContext,
+        sync: CandleSync,
+        markets: list[MarketRef],
+        *,
+        timeframes: tuple[Timeframe, ...],
+        loop: str,
+    ) -> None:
+        ctx.watchdog.register(loop, _SYNC_LOOP_SILENCE_S)
+        sync.on_progress = lambda: ctx.watchdog.beat(loop)
+
+        async def on_series(market: MarketRef, timeframe: Timeframe, fetched: int) -> None:
+            # A healthy Indodax series gets a new bar every period, zero-volume bars included.
+            if timeframe is Timeframe.M1 and fetched:
+                with contextlib.suppress(Exception):
+                    await ctx.redis.hset(
+                        IDR_SOURCE_KEY,
+                        mapping={"ts": f"{ctx.clock.time():.3f}", "last_market": market.exchange_symbol},
+                    )
+
+        interval = self._settings.indodax_poll_interval_s
+        try:
+            while not ctx.stopping.is_set():
+                ctx.watchdog.beat(loop)
+                await self._sync_all(
+                    ctx, sync, markets, timeframes=timeframes, loop=loop, on_series=on_series
+                )
+                wait = _until_next_tick(ctx.clock.time() - _IDR_POLL_OFFSET_S, interval)
+                await _wait_any(ctx.stopping, timeout=wait)
+        finally:
+            ctx.watchdog.unregister(loop)
 
     async def _circuit_event(self, ctx: ServiceContext, name: str, state: CircuitState) -> None:
         level = "WARNING" if state is CircuitState.OPEN else "INFO"
@@ -303,6 +561,12 @@ class IngestorService(Service):
                     payload={"level": level, "circuit": name, "state": state.value},
                 ),
             )
+
+
+def _until_next_tick(now_s: float, interval_s: float) -> float:
+    """Seconds until the next wall-clock multiple of ``interval_s`` (samples line up across restarts)."""
+    remaining = interval_s - (now_s % interval_s)
+    return remaining if remaining > 0.001 else interval_s
 
 
 async def _wait_any(*events: asyncio.Event, timeout: float) -> None:  # noqa: ASYNC109

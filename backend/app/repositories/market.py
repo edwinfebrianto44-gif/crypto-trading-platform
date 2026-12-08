@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.models import Asset, Market, WatchlistItem
-from app.models.market import candles
+from app.models.market import candles, orderbook_snapshots
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from app.market.candles import Candle
+    from app.market.orderbook import BookMetrics
     from app.market.timeframes import Timeframe
 
 _BATCH = 1000
@@ -28,6 +29,15 @@ class MarketRef:
     market_id: int
     asset: str
     exchange_symbol: str
+
+
+@dataclass(frozen=True, slots=True)
+class BookSnapshot:
+    market_id: int
+    ts: datetime
+    source: str  # "ws" or "rest"
+    last_update_id: int
+    metrics: BookMetrics
 
 
 def ms_to_dt(ms: int) -> datetime:
@@ -138,3 +148,42 @@ async def candle_open_times(
         )
     ).scalars()
     return [dt_to_ms(value) for value in rows]
+
+
+async def insert_book_snapshots(session: AsyncSession, snapshots: Sequence[BookSnapshot]) -> int:
+    """Store order book samples; a sample already stored for the same market, source and time is kept."""
+    if not snapshots:
+        return 0
+    stmt = (
+        insert(orderbook_snapshots)
+        .values(
+            [
+                {
+                    "market_id": s.market_id,
+                    "ts": s.ts,
+                    "source": s.source,
+                    "last_update_id": s.last_update_id,
+                    "best_bid": s.metrics.best_bid,
+                    "best_ask": s.metrics.best_ask,
+                    "best_bid_qty": s.metrics.best_bid_qty,
+                    "best_ask_qty": s.metrics.best_ask_qty,
+                    "mid": s.metrics.mid,
+                    "spread_bps": s.metrics.spread_bps,
+                    "bid_levels": s.metrics.bid_levels,
+                    "ask_levels": s.metrics.ask_levels,
+                    "bid_notional": s.metrics.bid_notional,
+                    "ask_notional": s.metrics.ask_notional,
+                    "bid_reach_pct": s.metrics.bid_reach_pct,
+                    "ask_reach_pct": s.metrics.ask_reach_pct,
+                    "bid_depth_1pct": s.metrics.bid_depth_1pct,
+                    "ask_depth_1pct": s.metrics.ask_depth_1pct,
+                    "bid_depth_2pct": s.metrics.bid_depth_2pct,
+                    "ask_depth_2pct": s.metrics.ask_depth_2pct,
+                }
+                for s in snapshots
+            ]
+        )
+        .on_conflict_do_nothing(index_elements=["market_id", "source", "ts"])
+    )
+    result = await session.execute(stmt)
+    return int(getattr(result, "rowcount", 0) or 0)

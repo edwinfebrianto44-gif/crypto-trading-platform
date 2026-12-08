@@ -1,4 +1,4 @@
-"""Binance REST market data client (klines only for now).
+"""Binance REST market data client: klines and order book depth snapshots.
 
 Every request passes a shared request-weight bucket and a circuit breaker. Binance answers 429 when the
 weight limit is exceeded and 418 when an IP keeps sending after 429 (temporary ban); both carry
@@ -15,6 +15,7 @@ import structlog
 
 from app.core.resilience.backoff import TransientError
 from app.market.candles import Candle, CandleValidationError, parse_rest_kline
+from app.market.orderbook import OrderBook, parse_depth
 
 if TYPE_CHECKING:
     from app.core.resilience.circuit_breaker import CircuitBreaker
@@ -25,6 +26,9 @@ log = structlog.get_logger(__name__)
 
 KLINES_WEIGHT = 2
 KLINES_MAX_LIMIT = 1000
+# GET /api/v3/depth request weight by ``limit`` (upper bound of each tier, weight).
+DEPTH_WEIGHTS = ((100, 5), (500, 25), (1000, 50), (5000, 250))
+DEPTH_MAX_LIMIT = DEPTH_WEIGHTS[-1][0]
 _WEIGHT_WARNING_RATIO = 0.8
 _BINANCE_WEIGHT_LIMIT = 6000
 
@@ -35,6 +39,13 @@ class BinanceRequestError(Exception):
     def __init__(self, path: str, status: int, message: str) -> None:
         super().__init__(f"binance {path} failed with HTTP {status}: {message}")
         self.status = status
+
+
+def depth_weight(limit: int) -> int:
+    for upper, weight in DEPTH_WEIGHTS:
+        if limit <= upper:
+            return weight
+    raise ValueError(f"depth limit {limit} above {DEPTH_MAX_LIMIT}")
 
 
 def is_binance_failure(exc: Exception) -> bool:
@@ -88,6 +99,15 @@ class BinanceRestClient:
                     "invalid kline from binance skipped", detail=str(exc), total_invalid=self.invalid_rows
                 )
         return result
+
+    async def depth(self, symbol: str, *, limit: int) -> OrderBook:
+        """Order book snapshot with up to ``limit`` levels per side. Raises ``BookValidationError``."""
+        if not 1 <= limit <= DEPTH_MAX_LIMIT:
+            raise ValueError(f"depth limit must be 1..{DEPTH_MAX_LIMIT}")
+        body = await self._get(
+            "/api/v3/depth", {"symbol": symbol, "limit": limit}, weight=depth_weight(limit)
+        )
+        return parse_depth(symbol, body)
 
     async def _get(self, path: str, params: dict[str, Any], *, weight: int) -> Any:
         await self._bucket.acquire(weight, max_wait_s=120)

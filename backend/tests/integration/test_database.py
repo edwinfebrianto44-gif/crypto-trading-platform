@@ -116,7 +116,7 @@ async def test_seed_is_idempotent(sessions: async_sessionmaker[AsyncSession]) ->
         second = await seed_watchlist(session, spec)
     assert first.watchlist_added == 5
     assert second.watchlist_added == 0
-    assert await _counts(sessions) == (5, 5, 5)
+    assert await _counts(sessions) == (5, 10, 5)
 
 
 async def test_reseed_keeps_runtime_deactivation(sessions: async_sessionmaker[AsyncSession]) -> None:

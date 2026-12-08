@@ -128,7 +128,7 @@ class NotifierSettings(BaseSettings):
     max_message_age_s: float = Field(default=3600.0, gt=0)
     startup_notice_cooldown_s: int = Field(default=600, ge=0)
 
-    monitored_sources: str = "binance.ws"
+    monitored_sources: str = "binance.ws,binance.book,indodax.rest"
     # Closed 1m candles normally arrive every minute. Outages are measured from the last data received,
     # so the failure alert goes out about max(window, down_after) = 2.5 minutes after the last candle.
     source_alive_window_s: float = Field(default=150.0, gt=0)
@@ -157,6 +157,28 @@ class IngestorSettings(BaseSettings):
     # Binance closes connections after 24 hours; reconnect earlier on our own terms.
     max_connection_age_s: float = Field(default=82_800.0, ge=60)
     live_queue_size: int = Field(default=10_000, ge=100)
+    # Order book: top-20 sample from the stream, and a deep REST snapshot for depth within +-1% / +-2%.
+    book_sample_interval_s: float = Field(default=30.0, ge=5)
+    book_max_age_s: float = Field(default=10.0, gt=0)
+    depth_snapshot_interval_s: float = Field(default=300.0, ge=60)
+    # IDR markets: Indodax OHLC history, polled. Its public API allows 180 requests per minute.
+    indodax_rest_base: str = "https://indodax.com"
+    indodax_requests_per_minute: int = Field(default=90, ge=10, le=180)
+    indodax_poll_interval_s: float = Field(default=60.0, ge=30)
+
+
+class AnalysisSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="ALERT_", case_sensitive=False, extra="ignore", frozen=True)
+
+    # Shadow mode (blueprint §7): store every market alert, push only HIGH and EXTREME. Turn off after the
+    # thresholds have been calibrated from about two weeks of data.
+    shadow_mode: bool = True
+    max_push_per_hour: int = Field(default=6, ge=1, le=60)
+    # Candles that closed longer ago than this (backlog after an outage) are not analysed for new alerts.
+    stale_after_s: float = Field(default=900.0, ge=60)
+    # A candidate whose confirming candle has not arrived this long after it was due is suppressed.
+    confirm_grace_s: float = Field(default=600.0, ge=60)
+    publish_interval_s: float = Field(default=5.0, gt=0)
 
 
 def load_settings[S: BaseSettings](settings_cls: type[S], **overrides: Any) -> S:

@@ -79,3 +79,56 @@ Cakupan: 5 pasangan USDT × 7 timeframe (1m, 5m, 15m, 1h, 4h, 1d, 1w).
 
 Ditunda ke slice 2b: order book (spread, depth), pasangan IDR Tokocrypto, alert #2 dan #3 (mode shadow).
 Riwayat default: 1m 35 hari, 5m 180 hari, 15m 1 tahun, 1h 2 tahun, 4h 3 tahun, 1d dan 1w 10 tahun.
+
+## PC kedua (Linux Mint, Lenovo Z480), 2026-12-08 malam
+
+Stack dipindah ke laptop Linux. Semua sumber di `check-sources.sh` terjangkau dari jaringan ini, termasuk
+`api.binance.com`, Indodax, CoinGecko, dan exchange pembanding (tidak ada firewall FortiGate). Laptop sudah siap
+24/7: `sleep.target` dan `suspend.target` di-mask, tutup layar diabaikan, Docker aktif saat boot.
+
+Masalah yang ditemukan saat setup dan sudah diperbaiki:
+1. File rahasia bernama `env`, bukan `.env`: Compose tidak membacanya dan git tidak mengabaikannya. Diganti nama
+   ke `.env` (izin 600).
+2. Start pertama gagal: `migrate` keluar dengan `Connection refused`. Healthcheck `pg_isready` lewat Unix socket
+   sudah "healthy" saat server sementara milik entrypoint (hanya socket, tanpa TCP) masih berjalan, lalu server
+   itu dimatikan dan dijalankan ulang. Healthcheck sekarang memeriksa lewat TCP (`-h 127.0.0.1`) di
+   `compose.yaml` dan `compose.test.yaml`. Diverifikasi: selama init, socket menjawab sementara TCP belum.
+
+## Slice 2b (selesai 2026-12-08): order book, pasangan IDR, alert #2 dan #3 (shadow mode)
+
+Order book Binance:
+- Stream `<pair>@depth20@1000ms` (satu koneksi untuk 5 pasangan) → sampel tiap 30 detik: bid/ask terbaik,
+  spread (bps), notional 20 level. Heartbeat `src:binance.book`; alert #8 berlaku juga untuk sumber ini.
+- REST `/api/v3/depth` tiap 5 menit → depth dalam ±1% dan ±2% dari mid. Ukuran snapshot dipilih per pasangan:
+  1.000 level tidak mencapai ±2% untuk BTCUSDT (jangkauan 0,5–1%) dan ETHUSDT (±1,9%), jadi keduanya otomatis
+  memakai 5.000 level (weight 250); SOL, BNB, XRP cukup 1.000 (weight 50). Total sekitar 130 weight per menit.
+- Contoh nilai pertama (20:15 WIB): spread BTCUSDT 0,002 bps, depth ±1% BTCUSDT sekitar US$8–9 juta per sisi.
+
+Pasangan IDR (keputusan berubah dari rencana awal):
+- Tokocrypto tidak dipakai: endpoint kline dan trade publiknya kosong untuk BTC_IDR dan pasangan lain (hanya
+  depth yang berisi). Indodax terjangkau dari jaringan ini dan menyediakan OHLC lewat API publik resmi.
+- Market `BTCIDR`, `ETHIDR`, `SOLIDR`, `BNBIDR`, `XRPIDR` di exchange `indodax`, timeframe 1m sampai 1d. 1w
+  tidak diambil karena candle mingguan Indodax mulai hari Kamis.
+- Indodax tidak punya stream kline publik; ingestor mem-poll tiap menit (5 detik setelah pergantian menit).
+  Candle baru tersimpan sekitar 5–7 detik setelah ditutup. Candle tersimpan dicocokkan dengan API: 27 dari 27
+  sama persis.
+- Kolom yang tidak dilaporkan Indodax (quote volume, jumlah trade, taker volume) disimpan NULL (migrasi 0005).
+
+Bug yang ditemukan saat uji nyata dan sudah diperbaiki (masing-masing dengan regression test):
+1. Satu respons Indodax hanya mencakup rentang waktu tertentu (9 hari untuk 1m/5m/15m, 27 hari untuk 1h) dan
+   mengembalikan bagian terbaru saja. Jendela 5.000 bar untuk 15m (52 hari) dan 1h (208 hari) meninggalkan
+   lubang (13.500 dan 14.040 candle). Jendela sekarang dibatasi per timeframe (`MAX_SPAN_MS`).
+2. Backfill awal IDR (369 request) menunda polling 1m beberapa menit, sehingga alert "DATA SOURCE FAILURE
+   indodax.rest" palsu terkirim dua kali (20:16 dan 21:05 WIB) disusul pesan pulih. 1m sekarang punya loop
+   sendiri (`idr_live`), terpisah dari timeframe lain (`idr_sync`).
+
+Alert #2 (pergerakan harga) dan #3 (anomali volume), service `analysis`:
+- Detektor, konfirmasi, gate, dan shadow mode dijelaskan di `docs/ARCHITECTURE.md`. Semua alert disimpan di
+  tabel `alerts` (migrasi 0006) beserta bukti dan alasan ditahan.
+- Shadow mode aktif (`ALERT_SHADOW_MODE=true`): hanya HIGH dan EXTREME yang dikirim. Jumlah alert per status
+  muncul di System Health Report harian dan di `market-status.sh`, sebagai bahan kriteria "jumlah alert pada
+  hari normal terukur".
+- Query baseline volume (8 minggu candle 5m, sebagian di chunk terkompresi) butuh sekitar 23 ms.
+
+Belum dikerjakan di Fase 1: exchange pembanding + CoinGecko (sekarang terjangkau dari jaringan ini), dan uji
+stabilitas 72 jam. Hitungan 72 jam di laptop ini dimulai dari deploy terakhir slice 2b.
