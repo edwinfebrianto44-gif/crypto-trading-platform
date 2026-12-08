@@ -1,0 +1,160 @@
+# Crypto Market Intelligence & Risk Monitoring: runtime stack.
+#
+# The project name differs from the previous stack ("crypto-trading-platform") so the two never share
+# containers, networks or volumes. No host ports are published: the database and Redis are reachable only
+# on the internal network (Docker-published ports would bypass a host firewall such as UFW).
+#
+#   python infrastructure/scripts/init_env.py   # once: creates .env with random secrets
+#   docker compose up -d --build
+#   docker compose ps
+name: crypto-intel
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-backend: &backend
+  image: crypto-intel/backend:local
+  build:
+    context: ./backend
+    target: runtime
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  volumes:
+    - ./config:/app/config:ro
+  logging: *logging
+
+x-backend-env: &backend-env
+  APP_ENV: ${APP_ENV:-development}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DB_HOST: timescaledb
+  DB_NAME: crypto_intel
+  REDIS_HOST: redis
+
+x-service: &service
+  <<: *backend
+  restart: unless-stopped
+  stop_grace_period: 30s
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    redis:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD", "python", "-m", "app.cli", "healthcheck"]
+    interval: 30s
+    timeout: 10s
+    retries: 3
+    start_period: 60s
+
+services:
+  timescaledb:
+    image: timescale/timescaledb:2.32.2-pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?Set POSTGRES_SUPERUSER_PASSWORD in .env}
+      POSTGRES_DB: crypto_intel
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?Set DB_OWNER_PASSWORD in .env}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?Set DB_APP_PASSWORD in .env}
+      TIMESCALEDB_TELEMETRY: "off"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infrastructure/db/init/10-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d crypto_intel"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    mem_limit: 1g
+    logging: *logging
+
+  redis:
+    image: redis:7.4.12-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+    # noeviction: when memory is full Redis returns errors instead of silently dropping stream data.
+    command:
+      - sh
+      - -c
+      - >-
+        exec redis-server --appendonly yes --appendfsync everysec
+        --maxmemory 256mb --maxmemory-policy noeviction
+        --requirepass "$$REDIS_PASSWORD"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli --no-auth-warning -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    mem_limit: 320m
+    logging: *logging
+
+  # One-shot job: apply migrations as the owner role, then seed the watchlist. Services wait for it.
+  migrate:
+    <<: *backend
+    restart: "no"
+    command: ["sh", "-c", "python -m alembic upgrade head && python -m app.cli seed-watchlist"]
+    environment:
+      <<: *backend-env
+      SERVICE_NAME: migrate
+      DB_USER: crypto_intel_owner
+      DB_PASSWORD: ${DB_OWNER_PASSWORD:?Set DB_OWNER_PASSWORD in .env}
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+
+  ingestor:
+    <<: *service
+    command: ["python", "-m", "app.services", "ingestor"]
+    environment:
+      <<: *backend-env
+      SERVICE_NAME: ingestor
+      DB_USER: crypto_intel_app
+      DB_PASSWORD: ${DB_APP_PASSWORD:?Set DB_APP_PASSWORD in .env}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+      # Market-data-only Binance endpoints (api.binance.com is blocked on some networks).
+      INGEST_BINANCE_REST_BASE: ${INGEST_BINANCE_REST_BASE:-https://data-api.binance.vision}
+      INGEST_BINANCE_WS_BASE: ${INGEST_BINANCE_WS_BASE:-wss://data-stream.binance.vision}
+    mem_limit: 384m
+
+  analysis:
+    <<: *service
+    command: ["python", "-m", "app.services", "analysis"]
+    environment:
+      <<: *backend-env
+      SERVICE_NAME: analysis
+      DB_USER: crypto_intel_app
+      DB_PASSWORD: ${DB_APP_PASSWORD:?Set DB_APP_PASSWORD in .env}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+    mem_limit: 768m
+
+  # The only service that receives the Telegram bot token.
+  notifier:
+    <<: *service
+    command: ["python", "-m", "app.services", "notifier"]
+    environment:
+      <<: *backend-env
+      SERVICE_NAME: notifier
+      DB_USER: crypto_intel_app
+      DB_PASSWORD: ${DB_APP_PASSWORD:?Set DB_APP_PASSWORD in .env}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?Set TELEGRAM_BOT_TOKEN in .env}
+      # May be empty during setup; the notifier refuses to start until it is set.
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      NOTIFY_DAILY_REPORT_HOUR_WIB: ${NOTIFY_DAILY_REPORT_HOUR_WIB:-7}
+    mem_limit: 256m
+
+volumes:
+  pgdata:
+  redisdata:

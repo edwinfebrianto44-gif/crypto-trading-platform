@@ -1,0 +1,11 @@
+# Runtime dependencies (pinned). Update deliberately and re-run the full test suite.
+sqlalchemy[asyncio]==2.1.10
+asyncpg==0.32.0
+alembic==1.20.1
+redis==8.2.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+structlog==26.1.0
+pyyaml==6.0.4
+httpx==0.29.0
+websockets==17.4

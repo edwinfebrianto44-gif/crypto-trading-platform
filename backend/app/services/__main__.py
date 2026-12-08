@@ -1,0 +1,68 @@
+"""Entry point: ``python -m app.services <ingestor|analysis|notifier>``."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import sys
+from collections.abc import Callable
+
+from app.core.config import (
+    ConfigError,
+    DatabaseSettings,
+    IngestorSettings,
+    NotifierSettings,
+    RedisSettings,
+    RuntimeSettings,
+    TelegramSettings,
+    ensure_strong_secrets,
+    load_settings,
+)
+from app.core.lifecycle import EXIT_CONFIG, Service, ServiceRuntime, ServiceSettings
+from app.core.logging import configure_logging
+from app.services.idle import IdleService
+from app.services.ingestor import IngestorService
+from app.services.notifier import NotifierService
+
+
+def _notifier() -> Service:
+    return NotifierService(load_settings(TelegramSettings), load_settings(NotifierSettings))
+
+
+def _ingestor() -> Service:
+    return IngestorService(load_settings(IngestorSettings))
+
+
+SERVICES: dict[str, Callable[[], Service]] = {
+    "ingestor": _ingestor,
+    "analysis": lambda: IdleService("analysis"),
+    "notifier": _notifier,
+}
+
+
+def _config_failure(message: str) -> int:
+    # Logging may not be configured yet, so emit one JSON line directly.
+    print(json.dumps({"level": "critical", "event": "invalid configuration", "detail": message}), flush=True)
+    return EXIT_CONFIG
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 1 or argv[0] not in SERVICES:
+        return _config_failure(f"usage: python -m app.services <{'|'.join(sorted(SERVICES))}>")
+    name = argv[0]
+    try:
+        runtime = load_settings(RuntimeSettings, service_name=name)
+        db = load_settings(DatabaseSettings)
+        redis = load_settings(RedisSettings)
+        ensure_strong_secrets(runtime.app_env, {"DB_PASSWORD": db.password, "REDIS_PASSWORD": redis.password})
+        service = SERVICES[name]()
+    except ConfigError as exc:
+        return _config_failure(str(exc))
+
+    configure_logging(runtime.log_level, runtime.log_format, service=name)
+    service_runtime = ServiceRuntime(service, ServiceSettings(runtime=runtime, db=db, redis=redis))
+    return asyncio.run(service_runtime.run())
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

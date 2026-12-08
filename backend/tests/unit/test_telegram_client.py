@@ -1,0 +1,120 @@
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+
+import httpx
+import pytest
+
+from app.core.resilience.backoff import TransientError
+from app.notifier.telegram import MAX_MESSAGE_LENGTH, TelegramClient, TelegramPermanentError
+
+TOKEN = "123456789:AAH4fakeTokenValue_abcdefghijklmnopqr"
+
+
+def make_client(
+    handler: Callable[[httpx.Request], httpx.Response],
+) -> tuple[TelegramClient, httpx.AsyncClient]:
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    return TelegramClient(http, TOKEN), http
+
+
+def ok(result: object) -> httpx.Response:
+    return httpx.Response(200, json={"ok": True, "result": result})
+
+
+async def test_send_message_posts_html_and_returns_message_id() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return ok({"message_id": 42})
+
+    client, http = make_client(handler)
+    async with http:
+        assert await client.send_message(1001, "<b>hi</b>", disable_notification=True) == 42
+    body = json.loads(seen[0].content)
+    assert seen[0].url.path.endswith("/sendMessage")
+    assert body["chat_id"] == 1001
+    assert body["parse_mode"] == "HTML"
+    assert body["disable_notification"] is True
+    assert body["link_preview_options"] == {"is_disabled": True}
+
+
+async def test_rate_limit_is_transient_with_retry_after() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            429, json={"ok": False, "description": "Too Many Requests", "parameters": {"retry_after": 7}}
+        )
+
+    client, http = make_client(handler)
+    async with http:
+        with pytest.raises(TransientError) as excinfo:
+            await client.send_message(1, "x")
+    assert excinfo.value.retry_after_s == 7.0
+
+
+@pytest.mark.parametrize("status", [500, 502, 409])
+async def test_server_errors_are_transient(status: int) -> None:
+    client, http = make_client(lambda _r: httpx.Response(status, json={"ok": False, "description": "oops"}))
+    async with http:
+        with pytest.raises(TransientError):
+            await client.send_message(1, "x")
+
+
+@pytest.mark.parametrize("status", [400, 401, 403, 404])
+async def test_client_errors_are_permanent(status: int) -> None:
+    client, http = make_client(lambda _r: httpx.Response(status, json={"ok": False, "description": "nope"}))
+    async with http:
+        with pytest.raises(TelegramPermanentError) as excinfo:
+            await client.send_message(1, "x")
+    assert excinfo.value.status == status
+
+
+@pytest.mark.parametrize("error", [httpx.ConnectError("refused"), httpx.ReadTimeout("slow")])
+async def test_network_errors_are_transient_and_hide_the_token(error: Exception) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise error
+
+    client, http = make_client(handler)
+    async with http:
+        with pytest.raises(TransientError) as excinfo:
+            await client.send_message(1, "x")
+    assert TOKEN not in str(excinfo.value)
+    assert excinfo.value.__cause__ is None
+
+
+async def test_error_messages_never_contain_the_token() -> None:
+    client, http = make_client(
+        lambda _r: httpx.Response(401, json={"ok": False, "description": "Unauthorized"})
+    )
+    async with http:
+        with pytest.raises(TelegramPermanentError) as excinfo:
+            await client.get_me()
+    assert TOKEN not in str(excinfo.value)
+
+
+async def test_overlong_message_is_rejected_before_sending() -> None:
+    client, http = make_client(lambda _r: pytest.fail("must not send"))
+    async with http:
+        with pytest.raises(ValueError, match="4096"):
+            await client.send_message(1, "x" * (MAX_MESSAGE_LENGTH + 1))
+
+
+async def test_recent_private_chats_ignores_groups_and_deduplicates() -> None:
+    updates = [
+        {
+            "update_id": 1,
+            "message": {"chat": {"id": 7, "type": "private"}, "from": {"id": 7, "username": "me"}},
+        },
+        {
+            "update_id": 2,
+            "message": {"chat": {"id": 7, "type": "private"}, "from": {"id": 7, "username": "me"}},
+        },
+        {"update_id": 3, "message": {"chat": {"id": -5, "type": "group"}, "from": {"id": 9}}},
+        {"update_id": 4, "edited_message": {}},
+    ]
+    client, http = make_client(lambda _r: ok(updates))
+    async with http:
+        chats = await client.recent_private_chats()
+    assert [(c.chat_id, c.username) for c in chats] == [(7, "me")]

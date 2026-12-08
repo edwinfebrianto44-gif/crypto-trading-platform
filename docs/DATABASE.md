@@ -1,0 +1,95 @@
+# Database
+
+PostgreSQL 16 + TimescaleDB 2.32.2 (`timescale/timescaledb:2.32.2-pg16`). Semua waktu disimpan sebagai
+`timestamptz` (UTC). Skema lengkap yang direncanakan ada di blueprint §9.2; tabel di bawah adalah yang sudah dibuat.
+
+## Role
+
+| Role | Hak | Dipakai oleh |
+|---|---|---|
+| `postgres` (superuser) | semua | hanya inisialisasi container |
+| `crypto_intel_owner` | pemilik database dan skema `public`; DDL | `migrate` (Alembic, seed) |
+| `crypto_intel_app` | `SELECT/INSERT/UPDATE/DELETE` pada tabel; tidak bisa DDL | `ingestor`, `analysis`, `notifier` |
+
+Role dibuat oleh `infrastructure/db/init/10-roles.sh` saat volume data masih kosong. Hak default
+(`ALTER DEFAULT PRIVILEGES`) membuat tabel baru dari migrasi otomatis bisa diakses role app.
+
+## Tabel (migrasi `0001_foundation`)
+
+```mermaid
+erDiagram
+  assets ||--o{ markets : "dikutip di"
+  assets ||--o| watchlist : "dipantau"
+  assets {
+    bigint id PK
+    text symbol UK "huruf besar"
+    text name
+    text coingecko_id
+    bool is_active
+  }
+  markets {
+    bigint id PK
+    bigint asset_id FK
+    text exchange
+    text exchange_symbol "unik per exchange"
+    text base
+    text quote
+    bool is_primary "maks satu per aset"
+    bool is_active
+  }
+  watchlist {
+    bigint id PK
+    bigint asset_id FK "unik"
+    jsonb settings
+    bool is_active
+  }
+  job_runs {
+    uuid id PK
+    text service
+    text job
+    text status "running/succeeded/failed"
+    jsonb details
+  }
+  system_events {
+    timestamptz ts "hypertable, chunk 7 hari"
+    uuid event_id "unik bersama ts"
+    text service
+    text level
+    text event
+    jsonb details
+  }
+```
+
+| Tabel | Jenis | Retensi |
+|---|---|---|
+| `assets`, `markets`, `watchlist` | biasa | permanen |
+| `job_runs` | biasa | permanen |
+| `system_events` | hypertable (chunk 7 hari) | 90 hari (`add_retention_policy`) |
+| `notifications` (migrasi `0002`) | biasa; `outbox_event_id` unik untuk idempotensi | permanen (riwayat notifikasi) |
+| `candles` (migrasi `0003`) | hypertable (chunk 30 hari), kompresi setelah 30 hari, segment per `market_id, timeframe` | permanen untuk sekarang; retensi per timeframe di Fase 6 |
+
+`candles`: kunci `(market_id, timeframe, open_time)`, harga dan volume `double precision`, kolom `source`
+(`rest` atau `ws`). Constraint database menolak OHLC yang tidak konsisten dan volume negatif, sebagai lapisan
+kedua setelah validasi di aplikasi. `close_time` lebih awal dari akhir periode berarti trading dihentikan
+di tengah periode (contoh: Binance 2018-02-08).
+
+`notifications`: status `pending` → `sent` / `failed` / `expired`, jumlah percobaan, `telegram_message_id`,
+teks yang dikirim, dan error terakhir.
+
+## Seed watchlist
+
+`python -m app.cli seed-watchlist` membaca `config/watchlist.yaml`:
+
+- menambah aset/market baru dan memperbarui metadata (nama, CoinGecko ID, market utama);
+- tidak pernah menghapus baris dan tidak mengubah `is_active`, sehingga aset yang dimatikan saat runtime tetap mati;
+- setiap eksekusi dicatat di `job_runs`.
+
+## Migrasi
+
+Migrasi ditulis manual (`backend/alembic/versions/`) karena objek TimescaleDB tidak terdeteksi autogenerate.
+Test integrasi `test_models_match_migrated_columns` memastikan model SQLAlchemy dan migrasi tidak menyimpang.
+
+```bash
+docker compose run --rm migrate                      # upgrade + seed
+docker compose run --rm migrate python -m alembic current
+```

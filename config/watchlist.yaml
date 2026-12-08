@@ -1,0 +1,49 @@
+# Initial watchlist (decision D3).
+# Seeding inserts and updates metadata only. It never deletes assets and never re-activates an asset
+# that was deactivated at runtime. IDR pairs are added in Phase 1 once the IDR data source is verified.
+
+assets:
+  - symbol: BTC
+    name: Bitcoin
+    coingecko_id: bitcoin
+    markets:
+      - exchange: binance
+        exchange_symbol: BTCUSDT
+        quote: USDT
+        primary: true
+
+  - symbol: ETH
+    name: Ethereum
+    coingecko_id: ethereum
+    markets:
+      - exchange: binance
+        exchange_symbol: ETHUSDT
+        quote: USDT
+        primary: true
+
+  - symbol: SOL
+    name: Solana
+    coingecko_id: solana
+    markets:
+      - exchange: binance
+        exchange_symbol: SOLUSDT
+        quote: USDT
+        primary: true
+
+  - symbol: BNB
+    name: BNB
+    coingecko_id: binancecoin
+    markets:
+      - exchange: binance
+        exchange_symbol: BNBUSDT
+        quote: USDT
+        primary: true
+
+  - symbol: XRP
+    name: XRP
+    coingecko_id: ripple
+    markets:
+      - exchange: binance
+        exchange_symbol: XRPUSDT
+        quote: USDT
+        primary: true

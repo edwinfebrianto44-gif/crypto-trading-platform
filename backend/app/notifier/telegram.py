@@ -1,0 +1,126 @@
+"""Minimal Telegram Bot API client.
+
+Errors are classified for the retry logic: rate limits (429, with ``retry_after``), server errors and
+network failures are transient; 400/401/403/404 are permanent. Exception messages never contain the
+request URL, because Bot API URLs embed the bot token.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+import httpx
+
+from app.core.resilience.backoff import TransientError
+
+MAX_MESSAGE_LENGTH = 4096
+
+
+class TelegramPermanentError(Exception):
+    """Request rejected in a way retries cannot fix (bad request, invalid token, bot blocked)."""
+
+    def __init__(self, method: str, status: int, description: str) -> None:
+        super().__init__(f"telegram {method} failed with HTTP {status}: {description}")
+        self.method = method
+        self.status = status
+        self.description = description
+
+
+@dataclass(frozen=True, slots=True)
+class BotInfo:
+    id: int
+    username: str
+
+
+@dataclass(frozen=True, slots=True)
+class ChatInfo:
+    chat_id: int
+    chat_type: str
+    user_id: int | None
+    username: str | None
+    first_name: str | None
+
+
+class TelegramClient:
+    def __init__(
+        self, http: httpx.AsyncClient, token: str, *, api_base: str = "https://api.telegram.org"
+    ) -> None:
+        self._http = http
+        self._base = f"{api_base.rstrip('/')}/bot{token}"
+
+    async def get_me(self) -> BotInfo:
+        result = await self._call("getMe", {})
+        return BotInfo(id=int(result["id"]), username=str(result.get("username", "")))
+
+    async def send_message(
+        self,
+        chat_id: int,
+        text: str,
+        *,
+        reply_to_message_id: int | None = None,
+        disable_notification: bool = False,
+    ) -> int:
+        if len(text) > MAX_MESSAGE_LENGTH:
+            raise ValueError(f"message is {len(text)} characters; Telegram allows {MAX_MESSAGE_LENGTH}")
+        payload: dict[str, Any] = {
+            "chat_id": chat_id,
+            "text": text,
+            "parse_mode": "HTML",
+            "link_preview_options": {"is_disabled": True},
+            "disable_notification": disable_notification,
+        }
+        if reply_to_message_id is not None:
+            payload["reply_parameters"] = {
+                "message_id": reply_to_message_id,
+                "allow_sending_without_reply": True,
+            }
+        result = await self._call("sendMessage", payload)
+        return int(result["message_id"])
+
+    async def recent_private_chats(self) -> list[ChatInfo]:
+        """Private chats in pending updates (without consuming them). Used once during setup."""
+        result = await self._call("getUpdates", {"timeout": 0, "allowed_updates": ["message"]})
+        chats: dict[int, ChatInfo] = {}
+        for update in result:
+            message = update.get("message") or {}
+            chat = message.get("chat") or {}
+            if chat.get("type") != "private":
+                continue
+            sender = message.get("from") or {}
+            chats[int(chat["id"])] = ChatInfo(
+                chat_id=int(chat["id"]),
+                chat_type="private",
+                user_id=int(sender["id"]) if "id" in sender else None,
+                username=sender.get("username"),
+                first_name=sender.get("first_name"),
+            )
+        return list(chats.values())
+
+    async def _call(self, method: str, payload: dict[str, Any]) -> Any:
+        try:
+            response = await self._http.post(f"{self._base}/{method}", json=payload)
+        except httpx.TimeoutException:
+            raise TransientError(f"telegram {method}: timeout") from None
+        except httpx.TransportError as exc:
+            raise TransientError(f"telegram {method}: {type(exc).__name__}") from None
+
+        try:
+            body = response.json()
+        except ValueError:
+            body = {}
+        if not isinstance(body, dict):
+            body = {}
+        description = str(body.get("description", response.reason_phrase))[:300]
+
+        if response.status_code == 200 and body.get("ok") is True:
+            return body.get("result")
+        if response.status_code == 429:
+            retry_after = (body.get("parameters") or {}).get("retry_after")
+            raise TransientError(
+                f"telegram {method}: rate limited",
+                retry_after_s=float(retry_after) if retry_after is not None else None,
+            )
+        if response.status_code >= 500 or response.status_code == 409:
+            raise TransientError(f"telegram {method}: HTTP {response.status_code} {description}")
+        raise TelegramPermanentError(method, response.status_code, description)

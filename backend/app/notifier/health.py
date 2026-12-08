@@ -1,0 +1,256 @@
+"""Heartbeat-based monitoring of services and data sources.
+
+A subject (service or data source) counts as alive while its heartbeat is younger than
+``alive_window_s``. A down alert is sent only after it has been missing for ``down_after_s``, so routine
+restarts stay quiet. A recovery message follows only if a down alert was sent. State lives in Redis, so a
+notifier restart neither repeats nor forgets an open alert.
+
+The notifier cannot report its own outage; Docker restarts it, and the "system online" notice on start
+makes notifier restarts visible.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any, Protocol
+
+import structlog
+
+from app.core.heartbeat import redis_heartbeat_key
+from app.notifier.messages import NotificationKind, NotificationRequest, Severity
+
+if TYPE_CHECKING:
+    from redis.asyncio import Redis
+
+    from app.core.clock import Clock
+
+log = structlog.get_logger(__name__)
+
+Notify = Callable[[NotificationRequest], Awaitable[None]]
+HeartbeatReader = Callable[[str], Awaitable[float | None]]
+DetailsReader = Callable[[str], Awaitable[dict[str, Any]]]
+
+SOURCE_HEARTBEAT_PREFIX = "src:"
+
+
+@dataclass(frozen=True, slots=True)
+class MonitorSpec:
+    subject: str
+    down_kind: NotificationKind
+    recovered_kind: NotificationKind
+    alive_window_s: float
+    down_after_s: float
+    store_prefix: str
+
+
+def service_spec(alive_window_s: float, down_after_s: float) -> MonitorSpec:
+    return MonitorSpec(
+        "service",
+        NotificationKind.SERVICE_DOWN,
+        NotificationKind.SERVICE_RECOVERED,
+        alive_window_s,
+        down_after_s,
+        "health:svc:",
+    )
+
+
+def source_spec(alive_window_s: float, down_after_s: float) -> MonitorSpec:
+    return MonitorSpec(
+        "source",
+        NotificationKind.DATA_SOURCE_DOWN,
+        NotificationKind.DATA_SOURCE_RECOVERED,
+        alive_window_s,
+        down_after_s,
+        "health:src:",
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class SubjectHealth:
+    up: bool
+    since: float
+    alerted: bool = False
+    last_seen: float | None = None
+
+
+class HealthStateStore(Protocol):
+    async def load(self, subject: str) -> SubjectHealth | None: ...
+
+    async def save(self, subject: str, state: SubjectHealth) -> None: ...
+
+    async def delete(self, subject: str) -> None: ...
+
+
+class InMemoryHealthStateStore:
+    def __init__(self) -> None:
+        self.states: dict[str, SubjectHealth] = {}
+
+    async def load(self, subject: str) -> SubjectHealth | None:
+        return self.states.get(subject)
+
+    async def save(self, subject: str, state: SubjectHealth) -> None:
+        self.states[subject] = state
+
+    async def delete(self, subject: str) -> None:
+        self.states.pop(subject, None)
+
+
+class RedisHealthStateStore:
+    def __init__(self, redis: Redis, *, key_prefix: str) -> None:
+        self._redis = redis
+        self._prefix = key_prefix
+
+    async def load(self, subject: str) -> SubjectHealth | None:
+        data = await self._redis.hgetall(f"{self._prefix}{subject}")
+        if not data:
+            return None
+        last_seen = data.get("last_seen", "")
+        return SubjectHealth(
+            up=data.get("up") == "1",
+            since=float(data.get("since", 0)),
+            alerted=data.get("alerted") == "1",
+            last_seen=float(last_seen) if last_seen else None,
+        )
+
+    async def save(self, subject: str, state: SubjectHealth) -> None:
+        await self._redis.hset(
+            f"{self._prefix}{subject}",
+            mapping={
+                "up": "1" if state.up else "0",
+                "since": repr(state.since),
+                "alerted": "1" if state.alerted else "0",
+                "last_seen": repr(state.last_seen) if state.last_seen is not None else "",
+            },
+        )
+
+    async def delete(self, subject: str) -> None:
+        await self._redis.delete(f"{self._prefix}{subject}")
+
+
+def redis_heartbeat_reader(redis: Redis) -> HeartbeatReader:
+    async def read(service: str) -> float | None:
+        value = await redis.hget(redis_heartbeat_key(service), "ts")
+        return float(value) if value else None
+
+    return read
+
+
+def redis_source_reader(redis: Redis) -> HeartbeatReader:
+    async def read(source: str) -> float | None:
+        value = await redis.hget(f"{SOURCE_HEARTBEAT_PREFIX}{source}", "ts")
+        return float(value) if value else None
+
+    return read
+
+
+def redis_source_details(redis: Redis) -> DetailsReader:
+    async def read(source: str) -> dict[str, Any]:
+        data = await redis.hgetall(f"{SOURCE_HEARTBEAT_PREFIX}{source}")
+        return {"last_error": data["last_error"]} if data.get("last_error") else {}
+
+    return read
+
+
+def _iso(epoch: float) -> str:
+    return datetime.fromtimestamp(epoch, UTC).isoformat()
+
+
+class HealthMonitor:
+    def __init__(
+        self,
+        *,
+        subjects: list[str],
+        spec: MonitorSpec,
+        read_heartbeat: HeartbeatReader,
+        store: HealthStateStore,
+        notify: Notify,
+        clock: Clock,
+        details: DetailsReader | None = None,
+    ) -> None:
+        self._subjects = subjects
+        self._spec = spec
+        self._read_heartbeat = read_heartbeat
+        self._store = store
+        self._notify = notify
+        self._clock = clock
+        self._details = details
+
+    async def current_status(self) -> dict[str, bool]:
+        """Alive/dead per subject, from heartbeats only."""
+        now = self._clock.time()
+        return {subject: await self._alive(subject, now) for subject in self._subjects}
+
+    async def check_once(self) -> None:
+        now = self._clock.time()
+        for subject in self._subjects:
+            await self._check(subject, now)
+
+    async def suspend(self) -> None:
+        """Called while the producer of these heartbeats is itself down: start fresh when it returns.
+
+        Open alerts are kept so their recovery message is still sent later.
+        """
+        for subject in self._subjects:
+            state = await self._store.load(subject)
+            if state is not None and not state.alerted:
+                await self._store.delete(subject)
+
+    async def _alive(self, subject: str, now: float) -> bool:
+        heartbeat = await self._read_heartbeat(subject)
+        return heartbeat is not None and now - heartbeat <= self._spec.alive_window_s
+
+    async def _check(self, subject: str, now: float) -> None:
+        spec = self._spec
+        heartbeat = await self._read_heartbeat(subject)
+        alive = heartbeat is not None and now - heartbeat <= spec.alive_window_s
+        state = await self._store.load(subject)
+
+        if state is None:
+            # First observation: an existing outage is measured from now, giving a fresh grace period.
+            await self._store.save(subject, SubjectHealth(up=alive, since=now, last_seen=heartbeat))
+            return
+
+        if alive:
+            if not state.up:
+                if state.alerted:
+                    await self._notify(
+                        NotificationRequest(
+                            kind=spec.recovered_kind,
+                            severity=Severity.INFO,
+                            data={
+                                spec.subject: subject,
+                                "down_since": _iso(state.since),
+                                "recovered_at": _iso(now),
+                            },
+                        )
+                    )
+                log.info("heartbeat is back", subject=subject, kind=spec.subject, alerted=state.alerted)
+                await self._store.save(subject, SubjectHealth(up=True, since=now, last_seen=heartbeat))
+            elif heartbeat != state.last_seen:
+                await self._store.save(
+                    subject, SubjectHealth(up=True, since=state.since, last_seen=heartbeat)
+                )
+            return
+
+        if state.up:
+            # Down since the last heartbeat we saw, but never earlier than the start of this observation:
+            # after a fresh start (notifier restart, producer back) the subject gets a full grace period.
+            down_since = max(state.last_seen, state.since) if state.last_seen is not None else now
+            log.warning("heartbeat missing", subject=subject, kind=spec.subject)
+            state = SubjectHealth(up=False, since=down_since, last_seen=state.last_seen)
+            await self._store.save(subject, state)
+
+        if not state.alerted and now - state.since >= spec.down_after_s:
+            data: dict[str, Any] = {spec.subject: subject, "down_since": _iso(state.since)}
+            if state.last_seen is not None:
+                data["last_seen"] = _iso(state.last_seen)
+            if self._details is not None:
+                data |= await self._details(subject)
+            await self._notify(
+                NotificationRequest(kind=spec.down_kind, severity=Severity.CRITICAL, data=data)
+            )
+            await self._store.save(
+                subject, SubjectHealth(up=False, since=state.since, alerted=True, last_seen=state.last_seen)
+            )

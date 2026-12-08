@@ -1,0 +1,126 @@
+"""Binance REST market data client (klines only for now).
+
+Every request passes a shared request-weight bucket and a circuit breaker. Binance answers 429 when the
+weight limit is exceeded and 418 when an IP keeps sending after 429 (temporary ban); both carry
+``Retry-After``. They are transient for the retry logic, but a 418 also opens the circuit so no process
+keeps hitting a banned IP.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+import httpx
+import structlog
+
+from app.core.resilience.backoff import TransientError
+from app.market.candles import Candle, CandleValidationError, parse_rest_kline
+
+if TYPE_CHECKING:
+    from app.core.resilience.circuit_breaker import CircuitBreaker
+    from app.core.resilience.rate_limiter import TokenBucket
+    from app.market.timeframes import Timeframe
+
+log = structlog.get_logger(__name__)
+
+KLINES_WEIGHT = 2
+KLINES_MAX_LIMIT = 1000
+_WEIGHT_WARNING_RATIO = 0.8
+_BINANCE_WEIGHT_LIMIT = 6000
+
+
+class BinanceRequestError(Exception):
+    """Request rejected (HTTP 4xx other than 429/418); retrying will not help."""
+
+    def __init__(self, path: str, status: int, message: str) -> None:
+        super().__init__(f"binance {path} failed with HTTP {status}: {message}")
+        self.status = status
+
+
+def is_binance_failure(exc: Exception) -> bool:
+    """Errors that count against the circuit breaker (the service, not our request, is the problem)."""
+    return isinstance(exc, TransientError)
+
+
+class BinanceRestClient:
+    def __init__(
+        self,
+        http: httpx.AsyncClient,
+        *,
+        base_url: str,
+        weight_bucket: TokenBucket,
+        breaker: CircuitBreaker,
+    ) -> None:
+        self._http = http
+        self._base = base_url.rstrip("/")
+        self._bucket = weight_bucket
+        self._breaker = breaker
+        self.invalid_rows = 0
+
+    async def klines(
+        self,
+        symbol: str,
+        timeframe: Timeframe,
+        *,
+        start_ms: int,
+        end_ms: int,
+        limit: int = KLINES_MAX_LIMIT,
+    ) -> list[Candle]:
+        """Closed and open candles with ``start_ms <= open_time <= end_ms`` (at most ``limit``)."""
+        params = {
+            "symbol": symbol,
+            "interval": timeframe.value,
+            "startTime": start_ms,
+            "endTime": end_ms,
+            "limit": min(limit, KLINES_MAX_LIMIT),
+        }
+        rows = await self._get("/api/v3/klines", params, weight=KLINES_WEIGHT)
+        if not isinstance(rows, list):
+            raise TransientError("binance /api/v3/klines returned a non-list body")
+        result: list[Candle] = []
+        for row in rows:
+            try:
+                result.append(parse_rest_kline(symbol, timeframe, row))
+            except CandleValidationError as exc:
+                # Skipped rows become holes that gap repair recognises as unfillable.
+                self.invalid_rows += 1
+                log.warning(
+                    "invalid kline from binance skipped", detail=str(exc), total_invalid=self.invalid_rows
+                )
+        return result
+
+    async def _get(self, path: str, params: dict[str, Any], *, weight: int) -> Any:
+        await self._bucket.acquire(weight, max_wait_s=120)
+        return await self._breaker.call(lambda: self._request(path, params))
+
+    async def _request(self, path: str, params: dict[str, Any]) -> Any:
+        try:
+            response = await self._http.get(f"{self._base}{path}", params=params)
+        except httpx.TimeoutException:
+            raise TransientError(f"binance {path}: timeout") from None
+        except httpx.TransportError as exc:
+            raise TransientError(f"binance {path}: {type(exc).__name__}: {exc}") from None
+
+        used = response.headers.get("x-mbx-used-weight-1m")
+        if used and used.isdigit() and int(used) > _BINANCE_WEIGHT_LIMIT * _WEIGHT_WARNING_RATIO:
+            log.warning("binance request weight high for this IP", used_weight_1m=int(used))
+
+        if response.status_code == 200:
+            return response.json()
+        retry_after = _retry_after(response)
+        if response.status_code in (418, 429):
+            kind = "IP banned for exceeding rate limits" if response.status_code == 418 else "rate limited"
+            raise TransientError(
+                f"binance {path}: HTTP {response.status_code} ({kind})", retry_after_s=retry_after
+            )
+        if response.status_code >= 500:
+            raise TransientError(f"binance {path}: HTTP {response.status_code}", retry_after_s=retry_after)
+        raise BinanceRequestError(path, response.status_code, response.text[:200])
+
+
+def _retry_after(response: httpx.Response) -> float | None:
+    value = response.headers.get("retry-after")
+    try:
+        return float(value) if value is not None else None
+    except ValueError:
+        return None

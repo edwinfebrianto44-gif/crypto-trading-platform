@@ -1,0 +1,193 @@
+"""Configuration loaded from environment variables.
+
+Settings are split by concern so each process only needs the secrets it uses: migrations need database
+credentials but not the Redis password. Secrets have no defaults. A missing or invalid value raises
+``ConfigError`` that names the environment variable and never includes its value.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import Field, SecretStr, ValidationError, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import URL
+
+AppEnv = Literal["development", "test", "production"]
+
+MIN_PRODUCTION_SECRET_LENGTH = 16
+_PLACEHOLDER_SECRETS = frozenset(
+    {"change_me", "changeme", "change_me_in_production", "password", "secret", "postgres", "redis", "admin"}
+)
+
+
+class ConfigError(Exception):
+    """Missing or invalid configuration. The message names variables but never their values."""
+
+
+def _require_non_empty(value: SecretStr) -> SecretStr:
+    if not value.get_secret_value():
+        raise ValueError("must not be empty")
+    return value
+
+
+class RuntimeSettings(BaseSettings):
+    model_config = SettingsConfigDict(case_sensitive=False, extra="ignore", frozen=True)
+
+    app_env: AppEnv = "development"
+    service_name: str = Field(default="unknown", pattern=r"^[a-z][a-z0-9_-]{0,31}$")
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    log_format: Literal["json", "console"] = "json"
+    # Container-local tmpfs path, written by a single process.
+    heartbeat_file: Path = Path("/tmp/heartbeat")  # noqa: S108
+    heartbeat_interval_s: float = Field(default=10.0, gt=0)
+    watchdog_max_silence_s: float = Field(default=120.0, gt=0)
+    shutdown_grace_s: float = Field(default=25.0, gt=0)
+    watchlist_file: Path = Path("/app/config/watchlist.yaml")
+
+
+class DatabaseSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="DB_", case_sensitive=False, extra="ignore", frozen=True)
+
+    host: str = "timescaledb"
+    port: int = Field(default=5432, ge=1, le=65535)
+    name: str = "crypto_intel"
+    user: str = "crypto_intel_app"
+    password: SecretStr
+    pool_size: int = Field(default=5, ge=1, le=50)
+    max_overflow: int = Field(default=5, ge=0, le=50)
+
+    _check_password = field_validator("password")(_require_non_empty)
+
+    def url(self) -> URL:
+        return URL.create(
+            drivername="postgresql+asyncpg",
+            username=self.user,
+            password=self.password.get_secret_value(),
+            host=self.host,
+            port=self.port,
+            database=self.name,
+        )
+
+
+class RedisSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="REDIS_", case_sensitive=False, extra="ignore", frozen=True)
+
+    host: str = "redis"
+    port: int = Field(default=6379, ge=1, le=65535)
+    db: int = Field(default=0, ge=0, le=15)
+    password: SecretStr
+
+    _check_password = field_validator("password")(_require_non_empty)
+
+
+_BOT_TOKEN_PATTERN = re.compile(r"\d{5,15}:[A-Za-z0-9_-]{30,64}")
+
+
+class TelegramSettings(BaseSettings):
+    # env_ignore_empty: "TELEGRAM_CHAT_ID=" in .env means "not set yet".
+    model_config = SettingsConfigDict(
+        env_prefix="TELEGRAM_", case_sensitive=False, extra="ignore", frozen=True, env_ignore_empty=True
+    )
+
+    bot_token: SecretStr
+    chat_id: int | None = None
+    api_base: str = "https://api.telegram.org"
+    timeout_s: float = Field(default=20.0, gt=0, le=120)
+
+    @field_validator("bot_token")
+    @classmethod
+    def _check_token(cls, value: SecretStr) -> SecretStr:
+        if not _BOT_TOKEN_PATTERN.fullmatch(value.get_secret_value()):
+            raise ValueError("must have the <bot id>:<secret> format issued by @BotFather")
+        return value
+
+    def require_chat_id(self) -> int:
+        if self.chat_id is None:
+            raise ConfigError(
+                "TELEGRAM_CHAT_ID: not set. Send /start to the bot, run `python -m app.cli telegram-chats` "
+                "to find the chat ID, and put it in .env"
+            )
+        return self.chat_id
+
+
+class NotifierSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="NOTIFY_", case_sensitive=False, extra="ignore", frozen=True)
+
+    monitored_services: str = "ingestor,analysis"
+    # A heartbeat older than this counts as missing.
+    alive_window_s: float = Field(default=45.0, gt=0)
+    # A service must be missing this long before an alert is sent (routine restarts take ~10-20 s).
+    service_down_after_s: float = Field(default=90.0, gt=0)
+    health_check_interval_s: float = Field(default=15.0, gt=0)
+    daily_report_hour_wib: int = Field(default=7, ge=0, le=23)
+    # Messages that could not be delivered within this window are dropped as outdated.
+    max_message_age_s: float = Field(default=3600.0, gt=0)
+    startup_notice_cooldown_s: int = Field(default=600, ge=0)
+
+    monitored_sources: str = "binance.ws"
+    # Closed 1m candles normally arrive every minute. Outages are measured from the last data received,
+    # so the failure alert goes out about max(window, down_after) = 2.5 minutes after the last candle.
+    source_alive_window_s: float = Field(default=150.0, gt=0)
+    source_down_after_s: float = Field(default=150.0, gt=0)
+
+    @property
+    def services(self) -> list[str]:
+        return [name.strip() for name in self.monitored_services.split(",") if name.strip()]
+
+    @property
+    def sources(self) -> list[str]:
+        return [name.strip() for name in self.monitored_sources.split(",") if name.strip()]
+
+
+class IngestorSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="INGEST_", case_sensitive=False, extra="ignore", frozen=True)
+
+    # Market-data-only Binance endpoints. api.binance.com is blocked on some networks.
+    binance_rest_base: str = "https://data-api.binance.vision"
+    binance_ws_base: str = "wss://data-stream.binance.vision"
+    # Binance allows 6000 request weight per minute per IP; use at most 10% (the IP may be shared).
+    rest_weight_per_minute: int = Field(default=600, ge=10, le=6000)
+    sync_interval_s: float = Field(default=600.0, ge=30)
+    # No message at all for this long means the connection is dead even if TCP is still open.
+    stream_silence_s: float = Field(default=60.0, ge=10)
+    # Binance closes connections after 24 hours; reconnect earlier on our own terms.
+    max_connection_age_s: float = Field(default=82_800.0, ge=60)
+    live_queue_size: int = Field(default=10_000, ge=100)
+
+
+def load_settings[S: BaseSettings](settings_cls: type[S], **overrides: Any) -> S:
+    """Instantiate a settings class from the environment, converting validation errors to ``ConfigError``."""
+    try:
+        return settings_cls(**overrides)
+    except ValidationError as exc:
+        raise ConfigError(describe_validation_error(exc, settings_cls)) from None
+
+
+def describe_validation_error(exc: ValidationError, settings_cls: type[BaseSettings]) -> str:
+    prefix = str(settings_cls.model_config.get("env_prefix") or "")
+    problems: list[str] = []
+    for error in exc.errors(include_input=False, include_url=False, include_context=False):
+        field = ".".join(str(part) for part in error["loc"])
+        name = f"{prefix}{field}".upper() if field else settings_cls.__name__
+        problems.append(f"{name}: {error['msg']}")
+    return "; ".join(problems)
+
+
+def ensure_strong_secrets(app_env: AppEnv, secrets: Mapping[str, SecretStr]) -> None:
+    """In production, reject short or placeholder secrets. Other environments are not checked."""
+    if app_env != "production":
+        return
+    weak = sorted(name for name, value in secrets.items() if _is_weak(value.get_secret_value()))
+    if weak:
+        raise ConfigError(
+            f"weak secrets are not allowed in production: {', '.join(weak)} "
+            f"(use at least {MIN_PRODUCTION_SECRET_LENGTH} characters and no placeholder values)"
+        )
+
+
+def _is_weak(value: str) -> bool:
+    return len(value) < MIN_PRODUCTION_SECRET_LENGTH or value.lower() in _PLACEHOLDER_SECRETS
