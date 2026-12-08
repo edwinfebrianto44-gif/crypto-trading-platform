@@ -69,7 +69,9 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./infrastructure/db/init/10-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d crypto_intel"]
+      # Check over TCP: during first-time init the entrypoint runs a temporary server on the Unix socket
+      # only, then restarts it. A socket check would report healthy too early and break `migrate`.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d crypto_intel"]
       interval: 10s
       timeout: 5s
       retries: 12

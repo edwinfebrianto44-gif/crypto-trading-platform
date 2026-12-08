@@ -19,7 +19,8 @@ services:
     volumes:
       - ./infrastructure/db/init/10-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d crypto_intel_test"]
+      # TCP, not the Unix socket: the temporary init server listens on the socket only (see compose.yaml).
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d crypto_intel_test"]
       interval: 2s
       timeout: 3s
       retries: 30
