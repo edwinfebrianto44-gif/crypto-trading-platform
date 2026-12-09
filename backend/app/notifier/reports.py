@@ -15,6 +15,8 @@ from sqlalchemy import exists, func, select
 from app.core.events import EventTypes, Streams
 from app.core.timefmt import WIB
 from app.models import JobRun, system_events
+from app.notifier.backup import backup_summary, load_backup_runs
+from app.notifier.health import PAUSES_KEY
 from app.repositories.alerts import alert_counts_since
 from app.repositories.notifications import count_by_status_since
 
@@ -80,11 +82,13 @@ async def collect_health_snapshot(
     db_size = (await session.execute(select(func.pg_database_size(func.current_database())))).scalar_one()
     notifications = await count_by_status_since(session, since)
     alerts = await alert_counts_since(session, since)
+    backup = backup_summary(await load_backup_runs(session))
 
     memory = await redis.info("memory")
     dead_letters = 0
     for stream in DEAD_LETTER_STREAMS:
         dead_letters += int(await redis.xlen(stream))
+    host_pauses = int(await redis.zcount(PAUSES_KEY, since.timestamp(), "+inf"))
 
     return {
         "services": [{"name": name, "up": up} for name, up in services.items()],
@@ -98,5 +102,6 @@ async def collect_health_snapshot(
         "db_size_bytes": int(db_size),
         "redis_used_bytes": int(memory.get("used_memory", 0)),
         "redis_max_bytes": int(memory.get("maxmemory", 0)),
-        "backup_status": "belum dikonfigurasi (Fase 6)",
+        "host_pauses_24h": host_pauses,
+        "backup": backup,
     }

@@ -5,6 +5,8 @@ seed-watchlist     insert/update assets, markets and watchlist from config/watch
 check-config       validate service configuration without starting anything
 telegram-chats     list private chats that messaged the bot (to find TELEGRAM_CHAT_ID)
 send-test-message  queue a test notification for the notifier to deliver
+backup-status      newest run of every backup job (exit 1 when a job failed or no daily backup exists)
+send-backup-copy   send the newest encrypted backup copy to the private chat now
 """
 
 from __future__ import annotations
@@ -34,7 +36,10 @@ from app.core.db import create_engine, create_session_factory
 from app.core.heartbeat import heartbeat_is_fresh
 from app.core.logging import configure_logging
 from app.core.redis import create_redis
+from app.core.timefmt import format_wib
+from app.notifier.backup import WATCHED_JOBS, load_backup_runs
 from app.notifier.messages import NotificationKind, NotificationRequest, request_notification
+from app.notifier.offsite import DatabaseJobRecorder, OffsiteSender
 from app.notifier.telegram import TelegramClient
 from app.repositories.reference import seed_watchlist
 from app.repositories.system import finish_job_run, start_job_run
@@ -127,6 +132,58 @@ async def _send_test_message(note: str | None) -> int:
     return 0
 
 
+async def _backup_status() -> int:
+    db = load_settings(DatabaseSettings)
+    engine = create_engine(db, application_name="cli")
+    try:
+        async with create_session_factory(engine)() as session:
+            runs = await load_backup_runs(session)
+    finally:
+        await engine.dispose()
+    last = runs.last_daily_success
+    print(f"last successful daily backup: {format_wib(last.finished_at) if last else 'never'}")
+    for job in WATCHED_JOBS:
+        run = runs.latest.get(job)
+        if run is None:
+            print(f"{job:20} -")
+            continue
+        detail = run.details.get("file") or run.details.get("error") or ""
+        print(f"{job:20} {run.status:9} {format_wib(run.finished_at)}  {str(detail)[:120]}")
+    healthy = last is not None and all(run.status == "succeeded" for run in runs.latest.values())
+    return 0 if healthy else 1
+
+
+async def _send_backup_copy(directory: Path) -> int:
+    runtime = load_settings(RuntimeSettings, service_name="cli")
+    telegram = load_settings(TelegramSettings)
+    db = load_settings(DatabaseSettings)
+    redis_settings = load_settings(RedisSettings)
+    if telegram.chat_id is None:
+        print("TELEGRAM_CHAT_ID is not set", file=sys.stderr)
+        return 2
+    configure_logging(runtime.log_level, runtime.log_format, service="cli")
+    engine = create_engine(db, application_name="cli")
+    redis = create_redis(redis_settings, client_name="cli")
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=10.0)) as http:
+            client = TelegramClient(http, telegram.bot_token.get_secret_value(), api_base=telegram.api_base)
+            sender = OffsiteSender(
+                directory=directory,
+                sender=client,
+                chat_id=telegram.chat_id,
+                redis=redis,
+                recorder=DatabaseJobRecorder(create_session_factory(engine), service="cli"),
+                clock=SystemClock(),
+                interval_s=0,
+            )
+            sent = await sender.check_once(force=True)
+    finally:
+        await redis.aclose()
+        await engine.dispose()
+    print(f"sent {sent.name}" if sent else f"no encrypted copy in {directory}")
+    return 0 if sent else 1
+
+
 def _check_config() -> int:
     runtime = load_settings(RuntimeSettings)
     db = load_settings(DatabaseSettings)
@@ -151,6 +208,13 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("telegram-chats", help="list private chats that messaged the bot (find TELEGRAM_CHAT_ID)")
     test = sub.add_parser("send-test-message", help="queue a test notification on the outbox")
     test.add_argument("--note", default=None)
+    sub.add_parser("backup-status", help="newest run of every backup job")
+    copy = sub.add_parser(
+        "send-backup-copy", help="send the newest encrypted backup copy to the private chat"
+    )
+    copy.add_argument(
+        "--dir", type=Path, default=Path(os.environ.get("NOTIFY_BACKUP_OFFSITE_DIR") or "/backups-offsite")
+    )
 
     args = parser.parse_args(argv)
     try:
@@ -162,6 +226,10 @@ def main(argv: list[str] | None = None) -> int:
             return asyncio.run(_telegram_chats())
         if args.command == "send-test-message":
             return asyncio.run(_send_test_message(args.note))
+        if args.command == "backup-status":
+            return asyncio.run(_backup_status())
+        if args.command == "send-backup-copy":
+            return asyncio.run(_send_backup_copy(args.dir))
         return _check_config()
     except ConfigError as exc:
         print(f"invalid configuration: {exc}", file=sys.stderr)

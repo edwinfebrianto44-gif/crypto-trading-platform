@@ -7,22 +7,30 @@ notifier restart neither repeats nor forgets an open alert.
 
 The notifier cannot report its own outage; Docker restarts it, and the "system online" notice on start
 makes notifier restarts visible.
+
+While the monitor itself is paused (host sleep, VM suspend) every heartbeat ages without any subject being
+at fault. Outages are therefore never measured from before the monitor's own start or its last resume: a
+check that runs much later than scheduled restarts the measurement, and a subject that is still silent
+after the normal grace period is reported then (O2).
 """
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Protocol
 
 import structlog
+from sqlalchemy import text
 
 from app.core.heartbeat import redis_heartbeat_key
 from app.notifier.messages import NotificationKind, NotificationRequest, Severity
 
 if TYPE_CHECKING:
     from redis.asyncio import Redis
+    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
     from app.core.clock import Clock
 
@@ -31,8 +39,12 @@ log = structlog.get_logger(__name__)
 Notify = Callable[[NotificationRequest], Awaitable[None]]
 HeartbeatReader = Callable[[str], Awaitable[float | None]]
 DetailsReader = Callable[[str], Awaitable[dict[str, Any]]]
+PauseCallback = Callable[[float], Awaitable[None]]
 
 SOURCE_HEARTBEAT_PREFIX = "src:"
+# Sorted set of detected monitor pauses (score = resume time), for the daily report.
+PAUSES_KEY = "health:pauses"
+DATABASE_SUBJECT = "database"
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,6 +88,17 @@ def source_spec(
         down_after_s,
         "health:src:",
         dict(overrides or {}),
+    )
+
+
+def database_spec(alive_window_s: float, down_after_s: float) -> MonitorSpec:
+    return MonitorSpec(
+        DATABASE_SUBJECT,
+        NotificationKind.DATABASE_DOWN,
+        NotificationKind.DATABASE_RECOVERED,
+        alive_window_s,
+        down_after_s,
+        "health:db:",
     )
 
 
@@ -165,6 +188,88 @@ def redis_source_details(redis: Redis) -> DetailsReader:
     return read
 
 
+class DatabaseProbe:
+    """Heartbeat reader for the database: a successful ``SELECT 1`` counts as a heartbeat."""
+
+    def __init__(self, sessions: async_sessionmaker[AsyncSession], clock: Clock, *, timeout_s: float) -> None:
+        self._sessions = sessions
+        self._clock = clock
+        self._timeout_s = timeout_s
+        self._last_ok: float | None = None
+        # Optimistic until the first probe, so a notifier start does not pause source checks.
+        self.healthy = True
+
+    async def __call__(self, subject: str) -> float | None:
+        try:
+            async with asyncio.timeout(self._timeout_s), self._sessions() as session:
+                await session.execute(text("SELECT 1"))
+        except Exception as exc:
+            if self.healthy:
+                log.warning("database probe failed", error=f"{type(exc).__name__}: {exc}"[:300])
+            self.healthy = False
+        else:
+            if not self.healthy:
+                log.info("database probe succeeded again")
+            self.healthy = True
+            self._last_ok = self._clock.time()
+        return self._last_ok
+
+
+class PauseDetector:
+    """Detects that the monitoring loop itself was paused (host sleep, VM suspend, frozen container).
+
+    Two signals, each larger than ``gap_s`` means a pause:
+    - the wall clock moved further than the monotonic clock since the previous round (during a suspend
+      monotonic time stands still while the wall clock is corrected on resume);
+    - the next round started long after the previous one ended (process frozen; the loop only sleeps
+      ``health_check_interval_s`` between rounds).
+    A slow round, for example while the database times out, advances both clocks equally and is not
+    followed by a long gap, so it never counts as a pause.
+    """
+
+    def __init__(self, clock: Clock, *, gap_s: float, on_pause: PauseCallback | None = None) -> None:
+        self._clock = clock
+        self._gap_s = gap_s
+        self._on_pause = on_pause
+        self._last_begin: tuple[float, float] | None = None  # (wall, monotonic)
+        self._last_end: float | None = None
+
+    async def begin(self) -> float | None:
+        """Start of a round. Returns the resume time when the loop was paused, otherwise None."""
+        wall, mono = self._clock.time(), self._clock.monotonic()
+        drift = gap = 0.0
+        if self._last_begin is not None:
+            drift = (wall - self._last_begin[0]) - (mono - self._last_begin[1])
+        if self._last_end is not None:
+            gap = wall - self._last_end
+        self._last_begin, self._last_end = (wall, mono), None
+        if max(drift, gap) <= self._gap_s:
+            return None
+        now = wall
+        log.warning(
+            "monitor was paused; outages are measured from the resume", gap_s=round(gap), drift_s=round(drift)
+        )
+        if self._on_pause is not None:
+            try:
+                await self._on_pause(now)
+            except Exception as exc:
+                log.warning("could not record the pause", error=f"{type(exc).__name__}: {exc}"[:200])
+        return now
+
+    def end(self) -> None:
+        self._last_end = self._clock.time()
+
+
+def redis_pause_recorder(redis: Redis) -> PauseCallback:
+    """Record a detected pause (kept 7 days) so the daily report can show how often the host slept."""
+
+    async def record(resumed_at: float) -> None:
+        await redis.zadd(PAUSES_KEY, {repr(resumed_at): resumed_at})
+        await redis.zremrangebyscore(PAUSES_KEY, "-inf", resumed_at - 7 * 86_400)
+
+    return record
+
+
 def _iso(epoch: float) -> str:
     return datetime.fromtimestamp(epoch, UTC).isoformat()
 
@@ -188,14 +293,22 @@ class HealthMonitor:
         self._notify = notify
         self._clock = clock
         self._details = details
+        # Start of the current uninterrupted observation: the first check or the last detected resume.
+        self._observed_from: float | None = None
 
     async def current_status(self) -> dict[str, bool]:
         """Alive/dead per subject, from heartbeats only."""
         now = self._clock.time()
         return {subject: await self._alive(subject, now) for subject in self._subjects}
 
+    def resume(self, now: float) -> None:
+        """The monitoring loop was paused (see ``PauseDetector``): measure outages again from ``now``."""
+        self._observed_from = now
+
     async def check_once(self) -> None:
         now = self._clock.time()
+        if self._observed_from is None:
+            self._observed_from = now
         for subject in self._subjects:
             await self._check(subject, now)
 
@@ -247,12 +360,20 @@ class HealthMonitor:
                 )
             return
 
+        observed_from = self._observed_from if self._observed_from is not None else now
         if state.up:
             # Down since the last heartbeat we saw, but never earlier than the start of this observation:
-            # after a fresh start (notifier restart, producer back) the subject gets a full grace period.
-            down_since = max(state.last_seen, state.since) if state.last_seen is not None else now
+            # after a notifier restart, a producer coming back or a host resume the subject gets a full
+            # grace period instead of being blamed for time nobody was watching.
+            down_since = (
+                max(state.last_seen, state.since, observed_from) if state.last_seen is not None else now
+            )
             log.warning("heartbeat missing", subject=subject, kind=spec.subject)
             state = SubjectHealth(up=False, since=down_since, last_seen=state.last_seen)
+            await self._store.save(subject, state)
+        elif not state.alerted and state.since < observed_from:
+            # Went quiet before a pause and was not reported yet: measure again from the resume.
+            state = SubjectHealth(up=False, since=observed_from, last_seen=state.last_seen)
             await self._store.save(subject, state)
 
         if not state.alerted and now - state.since >= down_after_s:

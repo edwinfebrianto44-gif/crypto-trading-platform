@@ -15,6 +15,8 @@ import httpx
 from app.core.resilience.backoff import TransientError
 
 MAX_MESSAGE_LENGTH = 4096
+MAX_CAPTION_LENGTH = 1024
+MAX_DOCUMENT_BYTES = 50 * 1024 * 1024
 
 
 class TelegramPermanentError(Exception):
@@ -97,9 +99,44 @@ class TelegramClient:
             )
         return list(chats.values())
 
+    async def send_document(
+        self,
+        chat_id: int,
+        filename: str,
+        content: bytes,
+        *,
+        caption: str = "",
+        disable_notification: bool = True,
+    ) -> int:
+        """Upload a file (multipart). Bots may send files up to 50 MB."""
+        if len(content) > MAX_DOCUMENT_BYTES:
+            raise ValueError(f"document is {len(content)} bytes; Telegram allows {MAX_DOCUMENT_BYTES}")
+        if len(caption) > MAX_CAPTION_LENGTH:
+            raise ValueError(f"caption is {len(caption)} characters; Telegram allows {MAX_CAPTION_LENGTH}")
+        fields = {
+            "chat_id": str(chat_id),
+            "disable_notification": "true" if disable_notification else "false",
+        }
+        if caption:
+            fields |= {"caption": caption, "parse_mode": "HTML"}
+        result = await self._post(
+            "sendDocument", data=fields, files={"document": (filename, content, "application/octet-stream")}
+        )
+        return int(result["message_id"])
+
     async def _call(self, method: str, payload: dict[str, Any]) -> Any:
+        return await self._post(method, json=payload)
+
+    async def _post(
+        self,
+        method: str,
+        *,
+        json: dict[str, Any] | None = None,
+        data: dict[str, str] | None = None,
+        files: dict[str, tuple[str, bytes, str]] | None = None,
+    ) -> Any:
         try:
-            response = await self._http.post(f"{self._base}/{method}", json=payload)
+            response = await self._http.post(f"{self._base}/{method}", json=json, data=data, files=files)
         except httpx.TimeoutException:
             raise TransientError(f"telegram {method}: timeout") from None
         except httpx.TransportError as exc:

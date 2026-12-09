@@ -135,6 +135,21 @@ class NotifierSettings(BaseSettings):
     # so the failure alert goes out about max(window, down_after) = 2.5 minutes after the last candle.
     source_alive_window_s: float = Field(default=150.0, gt=0)
     source_down_after_s: float = Field(default=150.0, gt=0)
+    # A health check that starts this much later than scheduled means this process or the whole host was
+    # paused (sleep, VM suspend). Outages are then measured from the resume, not from heartbeats seen before.
+    resume_gap_s: float = Field(default=120.0, gt=0)
+    database_probe_timeout_s: float = Field(default=5.0, gt=0)
+    # Alert when the newest successful daily backup is older than this (daily schedule plus slack).
+    backup_max_age_s: float = Field(default=26 * 3600.0, gt=0)
+    backup_check_interval_s: float = Field(default=300.0, gt=0)
+    # Folder with the encrypted weekly copies written by the backup service; empty: do not send them.
+    backup_offsite_dir: str = ""
+
+    @field_validator("source_windows")
+    @classmethod
+    def _source_windows_are_valid(cls, value: str) -> str:
+        parse_source_windows(value)
+        return value
 
     @property
     def services(self) -> list[str]:
@@ -146,16 +161,24 @@ class NotifierSettings(BaseSettings):
 
     @property
     def source_window_overrides(self) -> dict[str, float]:
-        overrides: dict[str, float] = {}
-        for item in self.source_windows.split(","):
-            name, sep, seconds = item.partition("=")
-            if not sep:
-                continue
-            try:
-                overrides[name.strip()] = float(seconds)
-            except ValueError:
-                raise ConfigError(f"NOTIFY_SOURCE_WINDOWS: {item.strip()!r} is not name=seconds") from None
-        return overrides
+        return parse_source_windows(self.source_windows)
+
+
+def parse_source_windows(value: str) -> dict[str, float]:
+    """Parse ``"name=seconds,..."``. Checked when the settings load, so a typo stops the service at start."""
+    overrides: dict[str, float] = {}
+    for position, item in enumerate(value.split(","), start=1):
+        if not item.strip():
+            continue
+        name, separator, seconds = item.partition("=")
+        try:
+            window = float(seconds) if separator and name.strip() else 0.0
+        except ValueError:
+            window = 0.0
+        if window <= 0:
+            raise ValueError(f"item {position} must be name=seconds with seconds > 0")
+        overrides[name.strip()] = window
+    return overrides
 
 
 class IngestorSettings(BaseSettings):

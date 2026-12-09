@@ -112,3 +112,18 @@ def test_empty_chat_id_means_not_configured(monkeypatch: pytest.MonkeyPatch) -> 
 def test_notifier_service_list_parsing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("NOTIFY_MONITORED_SERVICES", " ingestor, analysis ,,")
     assert load_settings(NotifierSettings).services == ["ingestor", "analysis"]
+
+
+@pytest.mark.parametrize(
+    "value", ["coingecko", "coingecko=abc", "coingecko=0", "=900", "okx=60,coingecko=-5"]
+)
+def test_malformed_source_windows_fail_at_load(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+    monkeypatch.setenv("NOTIFY_SOURCE_WINDOWS", value)
+    with pytest.raises(ConfigError, match="NOTIFY_SOURCE_WINDOWS"):
+        load_settings(NotifierSettings)
+
+
+def test_source_windows_are_parsed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("NOTIFY_SOURCE_WINDOWS", " coingecko=900 , okx.rest=300,")
+    settings = load_settings(NotifierSettings)
+    assert settings.source_window_overrides == {"coingecko": 900.0, "okx.rest": 300.0}

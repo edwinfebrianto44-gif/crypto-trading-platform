@@ -17,6 +17,7 @@ htmlcov/
 
 # Runtime artifacts
 backups/
+logs/
 *.log
 
 # Editors / OS

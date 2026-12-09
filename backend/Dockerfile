@@ -10,7 +10,8 @@ WORKDIR /app
 RUN groupadd --system app && useradd --system --gid app --home-dir /app --shell /usr/sbin/nologin app
 
 COPY requirements.txt ./
-RUN pip install -r requirements.txt
+# The pip bundled with the base image has known vulnerabilities (pip-audit, December 2026): upgrade it first.
+RUN pip install --upgrade pip==26.3 && pip install -r requirements.txt
 
 # Production image: application code only, runs as a non-root user.
 FROM base AS runtime

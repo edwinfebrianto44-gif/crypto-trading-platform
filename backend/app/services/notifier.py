@@ -3,8 +3,9 @@
 Concurrent loops, each watched by the watchdog:
 - ``system_health_consumer``: persist ``system.health`` events to ``system_events``.
 - ``outbox_consumer``: deliver ``alerts.outbox`` messages to the configured private chat.
-- ``health_monitor``: alert when a service stops sending heartbeats or a data source stops delivering
-  data, and when they recover; send the "system online" notice shortly after start.
+- ``health_monitor``: alert when the database, a service or a data source stops responding, and when they
+  recover; watch the backups; send the encrypted weekly backup copy; send the "system online" notice
+  shortly after start.
 - ``daily_report``: send the System Health Report once per WIB day after the configured hour.
 """
 
@@ -14,6 +15,7 @@ import asyncio
 import contextlib
 import socket
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import httpx
@@ -24,17 +26,24 @@ from app.core.bus import ConsumerConfig, StreamConsumer
 from app.core.events import Streams
 from app.core.lifecycle import Service
 from app.core.resilience.rate_limiter import RedisBucketStore, TokenBucket, TokenBucketConfig
+from app.notifier.backup import BackupMonitor, RedisBackupStateStore, session_loader
 from app.notifier.delivery import OutboxDelivery
 from app.notifier.health import (
+    DATABASE_SUBJECT,
+    DatabaseProbe,
     HealthMonitor,
+    PauseDetector,
     RedisHealthStateStore,
+    database_spec,
     redis_heartbeat_reader,
+    redis_pause_recorder,
     redis_source_details,
     redis_source_reader,
     service_spec,
     source_spec,
 )
 from app.notifier.messages import NotificationKind, NotificationRequest, request_notification
+from app.notifier.offsite import DatabaseJobRecorder, OffsiteSender
 from app.notifier.reports import (
     DAILY_REPORT_JOB,
     collect_health_snapshot,
@@ -42,15 +51,17 @@ from app.notifier.reports import (
     report_already_sent,
 )
 from app.notifier.telegram import TelegramClient
+from app.notifier.templates import render
 from app.repositories.system import finish_job_run, insert_system_event, start_job_run
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable
+    from collections.abc import Awaitable, Callable
 
     from app.core.bus import Handler
     from app.core.config import NotifierSettings, TelegramSettings
     from app.core.events import EventEnvelope
     from app.core.lifecycle import ServiceContext
+    from app.notifier.health import Notify
 
 log = structlog.get_logger(__name__)
 
@@ -68,9 +79,14 @@ SOURCE_PRODUCER = "ingestor"
 class Monitors:
     services: HealthMonitor
     sources: HealthMonitor
+    database: HealthMonitor
+    db_probe: DatabaseProbe
+    backup: BackupMonitor
+    offsite: OffsiteSender | None = None
 
     async def status(self) -> tuple[dict[str, bool], dict[str, bool]]:
-        return {"notifier": True, **await self.services.current_status()}, await self.sources.current_status()
+        services = {"notifier": True, DATABASE_SUBJECT: self.db_probe.healthy}
+        return {**services, **await self.services.current_status()}, await self.sources.current_status()
 
 
 def make_system_event_handler(ctx: ServiceContext) -> Handler:
@@ -85,6 +101,39 @@ def make_system_event_handler(ctx: ServiceContext) -> Handler:
         )
 
     return handle
+
+
+BACKUP_CHECK_TIMEOUT_S = 20.0
+OFFSITE_SEND_TIMEOUT_S = 120.0
+
+
+async def run_health_checks(monitors: Monitors, *, resumed_at: float | None = None) -> None:
+    """One round of the health monitor loop. ``resumed_at`` is set after a detected pause (O2)."""
+    if resumed_at is not None:
+        for monitor in (monitors.database, monitors.services, monitors.sources):
+            monitor.resume(resumed_at)
+    await monitors.database.check_once()
+    await monitors.services.check_once()
+    producer_alive = (await monitors.services.current_status()).get(SOURCE_PRODUCER, True)
+    if producer_alive and monitors.db_probe.healthy:
+        await monitors.sources.check_once()
+    else:
+        # The ingestor or database outage is already reported. Source heartbeats stop for the same
+        # reason (the ingestor refreshes them after writing), so they would only repeat it (R9).
+        await monitors.sources.suspend()
+    # Backup checks need the database and Telegram. They are bounded in time and a failure there must not
+    # affect the checks above.
+    checks: list[tuple[str, Callable[[], Awaitable[object]], float]] = [
+        ("backup_watch", monitors.backup.check_once, BACKUP_CHECK_TIMEOUT_S)
+    ]
+    if monitors.offsite is not None:
+        checks.append(("offsite_copy", monitors.offsite.check_once, OFFSITE_SEND_TIMEOUT_S))
+    for name, check, timeout_s in checks:
+        try:
+            async with asyncio.timeout(timeout_s):
+                await check()
+        except Exception as exc:
+            log.warning("check failed", check=name, error=f"{type(exc).__name__}: {exc}"[:300])
 
 
 async def _sleep_or_stop(stop: asyncio.Event, seconds: float) -> None:
@@ -120,14 +169,16 @@ class NotifierService(Service):
             client = TelegramClient(
                 http, self._telegram.bot_token.get_secret_value(), api_base=self._telegram.api_base
             )
-            monitors = self._build_monitors(ctx)
+            # One bucket (state in Redis) shared by every path that sends to this chat.
+            limiter = TokenBucket(
+                f"telegram:chat:{chat_id}", RedisBucketStore(ctx.redis), CHAT_RATE_LIMIT, clock=ctx.clock
+            )
+            monitors = self._build_monitors(ctx, client, limiter, chat_id)
             delivery = OutboxDelivery(
                 sessions=ctx.session_factory,
                 sender=client,
                 chat_id=chat_id,
-                limiter=TokenBucket(
-                    f"telegram:chat:{chat_id}", RedisBucketStore(ctx.redis), CHAT_RATE_LIMIT, clock=ctx.clock
-                ),
+                limiter=limiter,
                 clock=ctx.clock,
                 max_message_age_s=self._settings.max_message_age_s,
             )
@@ -141,12 +192,28 @@ class NotifierService(Service):
                 group.create_task(self._health_loop(ctx, monitors))
                 group.create_task(self._report_loop(ctx, monitors))
 
-    def _build_monitors(self, ctx: ServiceContext) -> Monitors:
+    def _build_monitors(
+        self, ctx: ServiceContext, client: TelegramClient, limiter: TokenBucket, chat_id: int
+    ) -> Monitors:
         settings = self._settings
         services = service_spec(settings.alive_window_s, settings.service_down_after_s)
         sources = source_spec(
             settings.source_alive_window_s, settings.source_down_after_s, settings.source_window_overrides
         )
+        database = database_spec(settings.alive_window_s, settings.service_down_after_s)
+        probe = DatabaseProbe(ctx.session_factory, ctx.clock, timeout_s=settings.database_probe_timeout_s)
+        offsite = None
+        if settings.backup_offsite_dir:
+            offsite = OffsiteSender(
+                directory=Path(settings.backup_offsite_dir),
+                sender=client,
+                chat_id=chat_id,
+                redis=ctx.redis,
+                recorder=DatabaseJobRecorder(ctx.session_factory, service=ctx.service_name),
+                clock=ctx.clock,
+                interval_s=settings.backup_check_interval_s,
+                limiter=limiter,
+            )
         return Monitors(
             services=HealthMonitor(
                 subjects=settings.services,
@@ -165,7 +232,47 @@ class NotifierService(Service):
                 clock=ctx.clock,
                 details=redis_source_details(ctx.redis),
             ),
+            database=HealthMonitor(
+                subjects=[DATABASE_SUBJECT],
+                spec=database,
+                read_heartbeat=probe,
+                store=RedisHealthStateStore(ctx.redis, key_prefix=database.store_prefix),
+                notify=self._database_notifier(ctx, client, limiter, chat_id),
+                clock=ctx.clock,
+            ),
+            db_probe=probe,
+            backup=BackupMonitor(
+                load_runs=session_loader(ctx.session_factory),
+                store=RedisBackupStateStore(ctx.redis),
+                notify=lambda request: self._notify(ctx, request),
+                clock=ctx.clock,
+                max_age_s=settings.backup_max_age_s,
+                interval_s=settings.backup_check_interval_s,
+            ),
+            offsite=offsite,
         )
+
+    def _database_notifier(
+        self, ctx: ServiceContext, client: TelegramClient, limiter: TokenBucket, chat_id: int
+    ) -> Notify:
+        """The outbox records every message in the database, so the outage alert bypasses it."""
+
+        async def notify(request: NotificationRequest) -> None:
+            if request.kind is not NotificationKind.DATABASE_DOWN:
+                await self._notify(ctx, request)
+                return
+            try:
+                await limiter.acquire(max_wait_s=30)
+                await client.send_message(chat_id, render(request, produced_at=ctx.clock.now()))
+                log.warning("database outage alert sent directly")
+            except Exception as exc:
+                log.error(
+                    "direct database alert failed; queued on the outbox instead",
+                    error=f"{type(exc).__name__}: {exc}"[:300],
+                )
+                await self._notify(ctx, request)
+
+        return notify
 
     async def _consume(self, ctx: ServiceContext, loop: str, stream: str, handler: Handler) -> None:
         ctx.watchdog.register(loop, ctx.settings.runtime.watchdog_max_silence_s)
@@ -193,21 +300,17 @@ class NotifierService(Service):
             ctx.watchdog.beat(loop)
             if not ctx.stopping.is_set():
                 await self._run_guarded(loop, self._startup_notice(ctx, monitors))
+            pauses = PauseDetector(
+                ctx.clock, gap_s=self._settings.resume_gap_s, on_pause=redis_pause_recorder(ctx.redis)
+            )
             while not ctx.stopping.is_set():
                 ctx.watchdog.beat(loop)
-                await self._run_guarded(loop, self._check_health(monitors))
+                resumed_at = await pauses.begin()
+                await self._run_guarded(loop, run_health_checks(monitors, resumed_at=resumed_at))
+                pauses.end()
                 await _sleep_or_stop(ctx.stopping, self._settings.health_check_interval_s)
         finally:
             ctx.watchdog.unregister(loop)
-
-    async def _check_health(self, monitors: Monitors) -> None:
-        await monitors.services.check_once()
-        producer_alive = (await monitors.services.current_status()).get(SOURCE_PRODUCER, True)
-        if producer_alive:
-            await monitors.sources.check_once()
-        else:
-            # The ingestor outage is already reported; do not add a data source alert for the same cause.
-            await monitors.sources.suspend()
 
     async def _startup_notice(self, ctx: ServiceContext, monitors: Monitors) -> None:
         cooldown = self._settings.startup_notice_cooldown_s

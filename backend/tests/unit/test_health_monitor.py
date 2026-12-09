@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -9,6 +10,7 @@ from app.notifier.health import (
     HealthMonitor,
     InMemoryHealthStateStore,
     MonitorSpec,
+    PauseDetector,
     service_spec,
     source_spec,
 )
@@ -37,7 +39,7 @@ class World:
     async def notify(self, request: NotificationRequest) -> None:
         self.sent.append(request)
 
-    def monitor(self) -> HealthMonitor:
+    def monitor(self, **options: Any) -> HealthMonitor:
         return HealthMonitor(
             subjects=[self.subject],
             spec=self.spec,
@@ -46,6 +48,7 @@ class World:
             notify=self.notify,
             clock=self.clock,
             details=self.read_details,
+            **options,
         )
 
     async def run(self, monitor: HealthMonitor, seconds: int, *, beating: bool, step: int = 15) -> None:
@@ -141,3 +144,93 @@ async def test_suspend_restarts_grace_but_keeps_open_alerts(clock: FakeClock) ->
     await monitor.suspend()  # an open alert survives suspension
     await world.run(monitor, 30, beating=True)
     assert world.kinds == [NotificationKind.DATA_SOURCE_DOWN, NotificationKind.DATA_SOURCE_RECOVERED]
+
+
+# --- O2: the monitor itself was paused (host sleep, VM suspend) ------------------------------------------
+
+
+async def watched_run(
+    world: World, monitor: HealthMonitor, pauses: PauseDetector, seconds: int, *, beating: bool
+) -> None:
+    """Like ``World.run`` but with the notifier loop's pause detection around every round."""
+    for _ in range(seconds // 15):
+        if beating:
+            world.beat()
+        world.clock.advance(15)
+        resumed_at = await pauses.begin()
+        if resumed_at is not None:
+            monitor.resume(resumed_at)
+        await monitor.check_once()
+        pauses.end()
+
+
+@pytest.mark.parametrize("suspend", [True, False], ids=["host-suspend", "frozen-process"])
+async def test_host_sleep_is_not_reported_as_downtime(world: World, suspend: bool) -> None:
+    monitor = world.monitor()
+    pauses = PauseDetector(world.clock, gap_s=120)
+    await watched_run(world, monitor, pauses, 60, beating=True)
+    # Nobody writes heartbeats and nobody checks them. A suspend stops monotonic time as well; a frozen
+    # process (for example `docker pause`) does not.
+    if suspend:
+        world.clock.suspend(12 * 3600)
+    else:
+        world.clock.advance(12 * 3600)
+    await watched_run(world, monitor, pauses, 30, beating=False)  # the monitor wakes up first
+    await watched_run(world, monitor, pauses, 60, beating=True)
+    assert world.sent == []
+
+
+async def test_outage_after_a_resume_is_reported_after_the_grace_period(world: World) -> None:
+    monitor = world.monitor()
+    pauses = PauseDetector(world.clock, gap_s=120)
+    await watched_run(world, monitor, pauses, 60, beating=True)
+    world.clock.suspend(3600)
+    resumed_at = world.clock.time() + 15  # time of the first round after the pause
+    await watched_run(world, monitor, pauses, 75, beating=False)
+    assert world.sent == []  # still inside the 90 s grace period measured from the resume
+    await watched_run(world, monitor, pauses, 30, beating=False)
+    assert world.kinds == [NotificationKind.SERVICE_DOWN]
+    assert world.sent[0].data["down_since"] == datetime.fromtimestamp(resumed_at, UTC).isoformat()
+
+
+async def test_without_pause_detection_the_old_false_alarm_happens(world: World) -> None:
+    """Documents O2: the same sleep without the detector reports the whole sleep as downtime."""
+    monitor = world.monitor()
+    await world.run(monitor, 60, beating=True)
+    world.clock.suspend(12 * 3600)
+    await world.run(monitor, 15, beating=False)
+    assert world.kinds == [NotificationKind.SERVICE_DOWN]
+
+
+async def test_stale_state_after_a_restart_gets_a_grace_period(world: World) -> None:
+    await world.run(world.monitor(), 60, beating=True)
+    world.clock.advance(600)  # notifier and service were both stopped, for example by a reboot
+    monitor = world.monitor()  # new process; the persisted state still says "up"
+    await world.run(monitor, 45, beating=False)
+    assert world.sent == []
+    await world.run(monitor, 60, beating=False)
+    assert world.kinds == [NotificationKind.SERVICE_DOWN]
+
+
+async def test_a_pause_is_recorded_once(world: World) -> None:
+    recorded: list[float] = []
+
+    async def record(resumed_at: float) -> None:
+        recorded.append(resumed_at)
+
+    monitor = world.monitor()
+    pauses = PauseDetector(world.clock, gap_s=120, on_pause=record)
+    await watched_run(world, monitor, pauses, 60, beating=True)
+    world.clock.suspend(1800)
+    await watched_run(world, monitor, pauses, 60, beating=True)
+    assert len(recorded) == 1
+    assert world.sent == []
+
+
+async def test_a_slow_round_is_not_a_pause(clock: FakeClock) -> None:
+    pauses = PauseDetector(clock, gap_s=120)
+    assert await pauses.begin() is None
+    clock.advance(200)  # for example a database timeout inside the round: both clocks move
+    pauses.end()
+    clock.advance(15)
+    assert await pauses.begin() is None

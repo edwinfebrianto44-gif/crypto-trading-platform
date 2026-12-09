@@ -173,6 +173,96 @@ def _render_data_source_recovered(data: Mapping[str, Any], produced_at: datetime
     ]
 
 
+def _render_database_down(data: Mapping[str, Any], produced_at: datetime) -> list[str]:
+    down_since = _parse_time(data["down_since"])
+    lines = ["🛑 <b>DATABASE TIDAK BISA DIAKSES</b>"]
+    if data.get("last_seen"):
+        lines.append(f"Terakhir bisa diakses: {esc(format_wib(_parse_time(data['last_seen'])))}")
+    lines += [
+        f"Tidak bisa diakses selama: {esc(format_duration((produced_at - down_since).total_seconds()))}",
+        "Dampak: data pasar dan transaksi tidak tersimpan; alert dan laporan tertahan sampai pulih. "
+        "Alert sumber data ditahan karena penyebabnya database, bukan sumbernya.",
+        "Pesan ini dikirim langsung karena antrean notifikasi memakai database.",
+        "Periksa <code>docker compose ps timescaledb</code> dan "
+        "<code>docker compose logs timescaledb</code>.",
+    ]
+    return lines + _footer(produced_at)
+
+
+def _render_database_recovered(data: Mapping[str, Any], produced_at: datetime) -> list[str]:
+    down_since = _parse_time(data["down_since"]).astimezone(WIB)
+    recovered_at = _parse_time(data["recovered_at"]).astimezone(WIB)
+    downtime = format_duration((recovered_at - down_since).total_seconds())
+    return [
+        "✅ <b>DATABASE PULIH</b>",
+        f"Tidak bisa diakses: {esc(downtime)} ({down_since:%H:%M} s.d. {recovered_at:%H:%M} WIB)",
+        "Pesan dan data yang tertahan diproses kembali.",
+        *_footer(produced_at),
+    ]
+
+
+BACKUP_JOB_TEXT = {
+    "backup_critical": "backup harian",
+    "backup_premigrate": "backup sebelum migrasi",
+    "backup_full": "backup penuh mingguan",
+    "restore_test": "uji restore",
+    "backup_offsite": "salinan terenkripsi",
+    "backup_offsite_send": "kirim salinan ke Telegram",
+}
+
+
+def _render_backup_failed(data: Mapping[str, Any], produced_at: datetime) -> list[str]:
+    lines = ["⚠️ <b>BACKUP BERMASALAH</b>"]
+    for problem in data.get("problems", []):
+        job = BACKUP_JOB_TEXT.get(str(problem.get("job")), str(problem.get("job")))
+        if problem.get("kind") == "stale":
+            lines.append(f"• Tidak ada {esc(job)} yang berhasil dalam batas waktu.")
+        else:
+            when = format_wib(_parse_time(problem["at"])) if problem.get("at") else "?"
+            lines.append(f"• {esc(job)} gagal ({esc(when)})")
+            if problem.get("error"):
+                lines.append(f"  Error: <code>{esc(str(problem['error'])[:300])}</code>")
+    last_ok = data.get("last_success_at")
+    last_text = format_wib(_parse_time(last_ok)) if last_ok else "belum pernah"
+    lines += [
+        f"Backup harian sukses terakhir: {esc(last_text)}",
+        "Data portofolio hanya aman bila backup berjalan. Periksa <code>docker compose logs backup</code>, "
+        "lalu ulangi dengan <code>bash infrastructure/scripts/backup-now.sh</code>.",
+    ]
+    return lines + _footer(produced_at)
+
+
+def _render_backup_recovered(data: Mapping[str, Any], produced_at: datetime) -> list[str]:
+    lines = ["✅ <b>BACKUP KEMBALI NORMAL</b>"]
+    if data.get("last_success_at"):
+        size = f" ({esc(format_bytes(data['bytes']))})" if data.get("bytes") else ""
+        lines.append(f"Backup harian sukses: {esc(format_wib(_parse_time(data['last_success_at'])))}{size}")
+    return lines + _footer(produced_at)
+
+
+def _backup_report_lines(backup: Mapping[str, Any] | None) -> list[str]:
+    if not backup:
+        return ["• Backup: belum ada data"]
+    latest = backup.get("latest", {})
+    last_ok = backup.get("last_success")
+    if last_ok:
+        icon = "✅" if latest.get("backup_critical", {}).get("status") != "failed" else "❌"
+        size = f", {format_bytes(last_ok['bytes'])}" if last_ok.get("bytes") else ""
+        daily = f"{format_wib(_parse_time(last_ok['at']))}{size} {icon}"
+    else:
+        daily = "belum pernah berhasil ❌"
+    lines = [f"• Backup harian: {esc(daily)}"]
+    others = []
+    for job in ("backup_full", "restore_test", "backup_offsite_send"):
+        run = latest.get(job)
+        if run:
+            mark = "✅" if run.get("status") == "succeeded" else "❌"
+            others.append(f"{BACKUP_JOB_TEXT[job]} {format_date_wib(_parse_time(run['at']))} {mark}")
+    if others:
+        lines.append(f"• {esc(' · '.join(others))}")
+    return lines
+
+
 def _render_health_report(data: Mapping[str, Any], produced_at: datetime) -> list[str]:
     events = data.get("events_24h", {})
     notifications = data.get("notifications_24h", {})
@@ -201,6 +291,7 @@ def _render_health_report(data: Mapping[str, Any], produced_at: datetime) -> lis
         f" · gagal: {int(notifications.get('failed', 0))}"
         f" · kedaluwarsa: {int(notifications.get('expired', 0))}",
         f"• Pesan di dead-letter: {int(data.get('dead_letters', 0))}",
+        f"• Host berhenti sementara (tidur/pause): {int(data.get('host_pauses_24h', 0))} kali",
         f"• Alert pasar: terkirim {int(alerts.get('SENT', 0))} · shadow {int(alerts.get('SHADOW', 0))}"
         f" · ditahan {int(alerts.get('SUPPRESSED', 0))}",
         "",
@@ -208,7 +299,7 @@ def _render_health_report(data: Mapping[str, Any], produced_at: datetime) -> lis
         f"• Database: {esc(format_bytes(data.get('db_size_bytes', 0)))}",
         f"• Redis: {esc(format_bytes(data.get('redis_used_bytes', 0)))} dari "
         f"{esc(format_bytes(data.get('redis_max_bytes', 0)))}",
-        f"• Backup: {esc(data.get('backup_status', 'belum dikonfigurasi'))}",
+        *_backup_report_lines(data.get("backup")),
     ]
     return lines + _footer(produced_at)
 
@@ -387,6 +478,10 @@ _RENDERERS: dict[NotificationKind, Callable[[Mapping[str, Any], datetime], list[
     NotificationKind.PRICE_MOVEMENT: _render_price_movement,
     NotificationKind.VOLUME_ANOMALY: _render_volume_anomaly,
     NotificationKind.TEST: _render_test,
+    NotificationKind.DATABASE_DOWN: _render_database_down,
+    NotificationKind.DATABASE_RECOVERED: _render_database_recovered,
+    NotificationKind.BACKUP_FAILED: _render_backup_failed,
+    NotificationKind.BACKUP_RECOVERED: _render_backup_recovered,
 }
 
 

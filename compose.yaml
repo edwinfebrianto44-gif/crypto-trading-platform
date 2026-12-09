@@ -38,6 +38,48 @@ x-backend-env: &backend-env
   DB_NAME: crypto_intel
   REDIS_HOST: redis
 
+# Backups (docs/BACKUP.md): the TimescaleDB image plus openssl, so pg_dump matches the server version.
+# Files go to ./backups on the host (git-ignored), readable by root only, except the encrypted off-host
+# copies in ./backups/offsite.
+x-backup: &backup
+  image: crypto-intel/backup:local
+  build:
+    context: ./infrastructure/backup
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp
+    # The base image declares a data volume; a tmpfs here keeps Docker from creating an empty one.
+    - /var/lib/postgresql/data
+  cap_drop: [ALL]
+  # Root in this container must write into ./backups even when the host user who deploys owns that
+  # folder (deploy.sh creates it before Docker would). Its only writable mount is ./backups.
+  cap_add: [DAC_OVERRIDE]
+  security_opt:
+    - no-new-privileges:true
+  environment:
+    PGHOST: timescaledb
+    PGDATABASE: crypto_intel
+    PGUSER: crypto_intel_owner
+    PGPASSWORD: ${DB_OWNER_PASSWORD:?Set DB_OWNER_PASSWORD in .env}
+    # Only the monthly restore test uses the superuser: it creates and drops a scratch database.
+    BACKUP_SUPERUSER: postgres
+    BACKUP_SUPERUSER_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?Set POSTGRES_SUPERUSER_PASSWORD in .env}
+    # Key for the weekly encrypted copy sent to Telegram. Keep a copy outside this machine.
+    BACKUP_ENCRYPTION_PASSPHRASE: ${BACKUP_ENCRYPTION_PASSPHRASE:-}
+    BACKUP_HOUR_WIB: ${BACKUP_HOUR_WIB:-3}
+    BACKUP_KEEP_DAILY: ${BACKUP_KEEP_DAILY:-14}
+    BACKUP_KEEP_WEEKLY: ${BACKUP_KEEP_WEEKLY:-8}
+    # Emergency switch only: 1 lets migrations run when the pre-migration backup cannot be taken.
+    BACKUP_PREMIGRATE_SKIP: ${BACKUP_PREMIGRATE_SKIP:-0}
+  volumes:
+    - ./backups:/backups
+  depends_on:
+    timescaledb:
+      condition: service_healthy
+  mem_limit: 128m
+  logging: *logging
+
 x-service: &service
   <<: *backend
   restart: unless-stopped
@@ -102,6 +144,18 @@ services:
     mem_limit: 320m
     logging: *logging
 
+  # One-shot job before every migration: a critical dump. A failed dump blocks the migration.
+  backup-premigrate:
+    <<: *backup
+    restart: "no"
+    command: ["premigrate"]
+
+  # Scheduler: daily critical dump, weekly full dump and encrypted copy, monthly restore test.
+  backup:
+    <<: *backup
+    restart: unless-stopped
+    command: ["loop"]
+
   # One-shot job: apply migrations as the owner role, then seed the watchlist. Services wait for it.
   migrate:
     <<: *backend
@@ -115,6 +169,8 @@ services:
     depends_on:
       timescaledb:
         condition: service_healthy
+      backup-premigrate:
+        condition: service_completed_successfully
 
   ingestor:
     <<: *service
@@ -158,6 +214,13 @@ services:
       # May be empty during setup; the notifier refuses to start until it is set.
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
       NOTIFY_DAILY_REPORT_HOUR_WIB: ${NOTIFY_DAILY_REPORT_HOUR_WIB:-7}
+      # A development PC behind a filtering network can watch fewer sources (see .env.example).
+      NOTIFY_MONITORED_SOURCES: ${NOTIFY_MONITORED_SOURCES:-binance.ws,binance.book,indodax.rest,okx.rest,coingecko}
+      NOTIFY_BACKUP_OFFSITE_DIR: /backups-offsite
+    volumes:
+      - ./config:/app/config:ro
+      # Encrypted weekly backup copies written by the backup service; the notifier sends them to Telegram.
+      - ./backups/offsite:/backups-offsite:ro
     mem_limit: 256m
 
 volumes:

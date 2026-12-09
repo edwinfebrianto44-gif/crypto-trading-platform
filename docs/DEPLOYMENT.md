@@ -60,7 +60,7 @@ stack baru tidak mem-publish port, tidak ada bentrokan dan stack lama tidak dise
 | Log satu service | `docker compose logs -f --tail 100 notifier` |
 | Restart service | `docker compose restart ingestor` |
 | Stop semua (graceful) | `docker compose stop` |
-| Update kode | `docker compose up -d --build` (menjalankan `migrate` ulang sebelum service) |
+| Update kode | `bash infrastructure/scripts/deploy.sh` (lihat [Memperbarui ke versi baru](#memperbarui-ke-versi-baru)) |
 | Ubah watchlist | edit `config/watchlist.yaml`, lalu `docker compose run --rm migrate` dan `docker compose restart ingestor analysis` |
 | Status data pasar | `bash infrastructure/scripts/market-status.sh` (candle, lubang, order book, alert 24 jam, heartbeat sumber) |
 | Akhiri shadow mode | set `ALERT_SHADOW_MODE=false` di `.env`, lalu `docker compose up -d analysis` |
@@ -99,10 +99,102 @@ systemd dan container memakai `restart: unless-stopped`. Setelah Windows reboot,
 
 Untuk produksi 24/7, VPS lebih disarankan daripada laptop/PC.
 
-## Backup
+## Memperbarui ke versi baru
 
-Backup terjadwal dibangun di Fase 6. Sampai saat itu, backup manual:
+[`infrastructure/scripts/deploy.sh`](../infrastructure/scripts/deploy.sh) memperbarui stack di mesin ini dan
+mengirim hasilnya ke Telegram. Jalankan sebagai user biasa (anggota grup `docker`), bukan dengan `sudo`.
 
 ```bash
-docker compose exec -T timescaledb pg_dump -U postgres -Fc crypto_intel > backup_$(date +%F).dump
+bash infrastructure/scripts/deploy.sh            # ambil origin/master, lalu deploy
+bash infrastructure/scripts/deploy.sh --no-pull  # deploy kode yang sudah di-checkout (setelah git pull)
+bash infrastructure/scripts/deploy.sh --check    # hanya cek apakah deploy bisa jalan
 ```
+
+| Langkah | Isi |
+|---|---|
+| Pemeriksaan | Docker, `.env`, tidak ada perubahan lokal pada file yang dilacak git, ruang disk minimal ukuran database + 2 GiB |
+| 1/6 | Dump penuh database yang sedang jalan ke `backups/predeploy/` (3 terbaru disimpan) |
+| 2/6 | Kode baru: fast-forward ke `origin/master`, atau kode yang sudah di-checkout (`--no-pull`) |
+| 3/6 | Kunci rahasia baru ditambahkan ke `.env` (`init_env.py --add-missing`) |
+| 4/6 | Build image. Image sebelumnya disimpan sebagai `crypto-intel/backend:rollback` dan `crypto-intel/backup:rollback` |
+| 5/6 | `docker compose up -d`: backup pra-migrasi, `migrate`, lalu semua service. Ditunggu sampai semua sehat, maksimal 5 menit |
+| 6/6 | Uji rantai backup (`backup-smoke.sh`), lalu pesan Telegram "✅ Deploy … selesai" |
+
+Build berjalan saat stack lama masih hidup. Container baru menggantikan yang lama dalam sekitar 1 menit;
+candle yang terlewat diambil ulang otomatis oleh perbaikan gap. Uji backup membuat satu salinan terenkripsi,
+dan notifier mengirimnya ke chat sebagai "SALINAN BACKUP MINGGUAN". Itu normal.
+
+### Bila deploy gagal
+
+Bila satu langkah gagal, skrip mengembalikan commit dan image sebelumnya lalu menjalankan stack lama lagi.
+Pesan Telegram: "❌ Deploy … gagal: …; kembali ke versi …". Bila kegagalan terjadi sebelum container diganti,
+stack yang berjalan tidak tersentuh sama sekali. Setelah rollback, folder repo berada di commit lama; ulangi
+deploy setelah masalahnya diperbaiki.
+
+Pengecualian: bila versi skema database (`alembic_version`) sudah berubah, kode lama tidak boleh jalan di
+skema baru. Skrip berhenti dan melapor "Tidak di-rollback otomatis karena skema database sudah berubah".
+Pilihan pertama: perbaiki kode dan deploy ulang. Bila harus kembali ke versi lama, pulihkan dump pra-deploy:
+
+```bash
+dump=$(ls -1t backups/predeploy/*.dump | head -n 1)
+docker compose stop ingestor analysis notifier backup
+docker compose exec -T timescaledb psql -U postgres \
+  -c "DROP DATABASE crypto_intel WITH (FORCE)" -c "CREATE DATABASE crypto_intel OWNER crypto_intel_owner"
+docker compose exec -T timescaledb psql -U postgres -d crypto_intel \
+  -c "CREATE EXTENSION IF NOT EXISTS timescaledb" -c "SELECT timescaledb_pre_restore()"
+docker compose exec -T timescaledb pg_restore -U postgres -d crypto_intel < "$dump"
+docker compose exec -T timescaledb psql -U postgres -d crypto_intel -c "SELECT timescaledb_post_restore()"
+git reset --keep "$(cat logs/running-commit)"
+docker tag crypto-intel/backend:rollback crypto-intel/backend:local
+docker tag crypto-intel/backup:rollback crypto-intel/backup:local   # bila tag ini ada
+docker compose up -d --remove-orphans
+```
+
+Data yang masuk setelah dump pra-deploy hilang (untuk candle: diambil ulang dari Binance). Langkah restore
+ini sudah diuji ke database sementara: 0 error, 4 hypertable, versi skema sama.
+
+### Deploy terjadwal (sekali)
+
+Untuk deploy pada jam tertentu, misalnya dini hari setelah uji stabilitas selesai:
+
+```bash
+git pull --ff-only
+bash infrastructure/scripts/schedule-deploy.sh "2026-12-12 03:30"   # waktu WIB; tanpa argumen: 2026-12-12 03:30
+```
+
+[`schedule-deploy.sh`](../infrastructure/scripts/schedule-deploy.sh):
+
+- mencatat commit yang sedang jalan di `logs/running-commit` (target rollback). Dari `ORIG_HEAD` setelah
+  `git pull`, atau tentukan sendiri dengan `--rollback <commit>`. Periksa baris "running now" di output;
+- menambah kunci rahasia baru ke `.env` dan menjalankan `deploy.sh --check`;
+- memasang satu baris cron untuk user ini. Pada waktunya cron menjalankan `deploy.sh --no-pull`, dan baris itu
+  menghapus dirinya sendiri. Bila mesin mati atau tidur dan deploy baru mulai lebih dari 6 jam terlambat,
+  deploy dibatalkan dan bot mengirim pesan.
+
+Cek: `crontab -l | grep crypto-intel`. Batalkan: `bash infrastructure/scripts/schedule-deploy.sh --cancel`.
+Ganti jam: jalankan lagi dengan waktu baru.
+
+Selama menunggu, folder repo sudah berisi kode baru tetapi container masih versi lama. Sampai deploy selesai,
+jangan jalankan `docker compose up`, `build`, atau `run`, dan jangan jalankan skrip `*-smoke.sh`.
+`status.sh`, `market-status.sh`, `docker compose ps`, `logs`, dan `exec` aman.
+
+### Masalah umum
+
+| Pesan | Solusi |
+|---|---|
+| `no access to Docker for <user>` | `sudo usermod -aG docker $USER`, lalu logout dan login lagi. Jangan menjalankan skrip dengan `sudo` |
+| `tracked files have local changes` | `git status` dan `git diff`; simpan dengan `git stash` atau buang perubahan yang tidak perlu |
+| `the cron service is not running` | `sudo systemctl enable --now cron` |
+| `backups/predeploy is not writable` | Folder pernah dibuat Docker sebagai root: `sudo chown $USER backups backups/predeploy` |
+| `not enough free disk space` | Kosongkan disk, misalnya `docker image prune` (hanya image tanpa tag yang tidak dipakai container) |
+
+### File
+
+- `logs/deploy-*.log`: log setiap deploy (git-ignored).
+- `logs/running-commit`: commit yang sedang jalan, diperbarui setiap deploy sukses.
+- `backups/predeploy/`: dump penuh sebelum setiap deploy, 3 terbaru, hanya bisa dibaca user yang menjalankan
+  deploy.
+
+## Backup
+
+Backup otomatis, salinan terenkripsi ke Telegram, dan cara memulihkan: [`BACKUP.md`](BACKUP.md).

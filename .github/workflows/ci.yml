@@ -45,3 +45,10 @@ jobs:
         run: docker compose -f compose.test.yaml down -v --remove-orphans
       - name: Build runtime image
         run: docker build --target runtime -t crypto-intel/backend:ci backend
+      - name: Build backup image and check the shell scripts
+        run: |
+          docker build -t crypto-intel/backup:ci infrastructure/backup
+          docker run --rm --entrypoint sh crypto-intel/backup:ci -n /opt/backup/backup.sh
+          for script in infrastructure/scripts/*.sh; do bash -n "$script"; done
+          docker run --rm -v "$PWD:/mnt:ro" -w /mnt koalaman/shellcheck:stable -S warning \
+            infrastructure/backup/backup.sh infrastructure/scripts/*.sh

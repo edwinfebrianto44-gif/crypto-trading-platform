@@ -30,6 +30,10 @@ class NotificationKind(StrEnum):
     PRICE_MOVEMENT = "price_movement"
     VOLUME_ANOMALY = "volume_anomaly"
     TEST = "test"
+    DATABASE_DOWN = "database_down"
+    DATABASE_RECOVERED = "database_recovered"
+    BACKUP_FAILED = "backup_failed"
+    BACKUP_RECOVERED = "backup_recovered"
 
 
 class Severity(StrEnum):

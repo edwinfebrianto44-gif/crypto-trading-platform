@@ -118,3 +118,35 @@ async def test_recent_private_chats_ignores_groups_and_deduplicates() -> None:
     async with http:
         chats = await client.recent_private_chats()
     assert [(c.chat_id, c.username) for c in chats] == [(7, "me")]
+
+
+async def test_send_document_uploads_multipart_with_caption() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={"ok": True, "result": {"message_id": 7}})
+
+    client, http = make_client(handler)
+    async with http:
+        message_id = await client.send_document(
+            248936256, "backup.dump.enc", b"\x00secret", caption="<b>x</b>"
+        )
+    assert message_id == 7
+    request = seen[0]
+    assert request.url.path.endswith("/sendDocument")
+    assert request.headers["content-type"].startswith("multipart/form-data")
+    body = request.content
+    assert b'name="chat_id"' in body
+    assert b"248936256" in body
+    assert b'filename="backup.dump.enc"' in body
+    assert b"\x00secret" in body
+    assert b'name="parse_mode"' in body
+    assert b"HTML" in body
+
+
+async def test_oversized_document_is_rejected_before_sending() -> None:
+    client, http = make_client(lambda _r: pytest.fail("must not send"))
+    async with http:
+        with pytest.raises(ValueError, match="Telegram allows"):
+            await client.send_document(1, "big.bin", b"\x00" * (50 * 1024 * 1024 + 1))

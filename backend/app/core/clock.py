@@ -73,3 +73,9 @@ class FakeClock:
         self.sleeps.append(seconds)
         self.advance(seconds)
         await asyncio.sleep(0)
+
+    def suspend(self, seconds: float) -> None:
+        """Simulate a host suspend: the wall clock jumps, monotonic time stands still."""
+        if seconds < 0:
+            raise ValueError("cannot move time backwards")
+        self._now += timedelta(seconds=seconds)

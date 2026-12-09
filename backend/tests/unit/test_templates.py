@@ -131,6 +131,14 @@ def test_every_kind_renders_with_minimal_data() -> None:
             ],
         },
         NotificationKind.TEST: {},
+        NotificationKind.DATABASE_DOWN: {"database": "database", "down_since": NOW.isoformat()},
+        NotificationKind.DATABASE_RECOVERED: {
+            "database": "database",
+            "down_since": NOW.isoformat(),
+            "recovered_at": NOW.isoformat(),
+        },
+        NotificationKind.BACKUP_FAILED: {"problems": [{"job": "backup_critical", "kind": "stale"}]},
+        NotificationKind.BACKUP_RECOVERED: {},
     }
     assert set(minimal) == set(NotificationKind)
     for kind, data in minimal.items():

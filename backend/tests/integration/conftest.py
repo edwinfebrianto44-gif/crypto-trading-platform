@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 import subprocess
 import sys
@@ -38,6 +39,24 @@ def run_alembic(*args: str) -> None:
     )
 
 
+# Retention and compression policies run as TimescaleDB background jobs. Tests write rows stamped with
+# FakeClock time (2026-01-01), which a 90-day retention job deletes as soon as it runs (T1). Pausing the
+# jobs keeps tests deterministic; the policies themselves are still created and checked by the migrations.
+PAUSE_POLICY_JOBS = text(
+    "SELECT alter_job(job_id, scheduled => false) FROM timescaledb_information.jobs "
+    "WHERE proc_name IN ('policy_retention', 'policy_compression')"
+)
+
+
+async def _pause_policy_jobs(settings: DatabaseSettings) -> None:
+    engine = create_engine(settings, application_name="tests")
+    try:
+        async with engine.begin() as connection:
+            await connection.execute(PAUSE_POLICY_JOBS)
+    finally:
+        await engine.dispose()
+
+
 @pytest.fixture(scope="session")
 def migrated_database() -> DatabaseSettings:
     if not RUN_INTEGRATION:
@@ -47,6 +66,7 @@ def migrated_database() -> DatabaseSettings:
         pytest.fail("integration tests must run against a database whose name ends with _test")
     run_alembic("downgrade", "base")
     run_alembic("upgrade", "head")
+    asyncio.run(_pause_policy_jobs(settings))
     return settings
 
 
