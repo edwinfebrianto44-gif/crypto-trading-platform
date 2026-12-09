@@ -1,0 +1,132 @@
+{
+ "aiogram": "3.34.0",
+ "pydantic": "2.14.4",
+ "aiohttp": "3.14.5",
+ "a_feed_raw_update": {
+  "sendMessage_calls": 11,
+  "replies_to_stranger": 0,
+  "dropped_by_gate": [
+   1001
+  ],
+  "ledger": [
+   {
+    "id": "1003",
+    "intent": "beli",
+    "asset": "BTC",
+    "amount_idr": "10000",
+    "price_idr": "1500000000"
+   }
+  ],
+  "answerCallbackQuery": 2,
+  "edits": [
+   "Transaksi tercatat.",
+   "Dibatalkan."
+  ],
+  "llm_fallbacks": 1,
+  "keyboard_sent": {
+   "inline_keyboard": [
+    [
+     {
+      "text": "Konfirmasi",
+      "callback_data": "trx:ok:1003"
+     },
+     {
+      "text": "Batal",
+      "callback_data": "trx:no:1003"
+     }
+    ]
+   ]
+  },
+  "parse_mode_sent": "HTML",
+  "elapsed_s": 0.032
+ },
+ "b1_polling_handle_as_tasks_True_default": {
+  "sendMessage_calls": 7,
+  "replies_to_stranger": 0,
+  "dropped_by_gate": [
+   1001
+  ],
+  "ledger": [],
+  "answerCallbackQuery": 0,
+  "edits": [],
+  "llm_fallbacks": 0,
+  "keyboard_sent": {
+   "inline_keyboard": [
+    [
+     {
+      "text": "Konfirmasi",
+      "callback_data": "trx:ok:1003"
+     },
+     {
+      "text": "Batal",
+      "callback_data": "trx:no:1003"
+     }
+    ]
+   ]
+  },
+  "parse_mode_sent": "HTML",
+  "getUpdates_offsets_sent": [
+   null,
+   1005,
+   1011,
+   1011,
+   1011
+  ],
+  "getUpdates_calls": 52,
+  "elapsed_s": 1.044
+ },
+ "b2_polling_handle_as_tasks_False": {
+  "sendMessage_calls": 11,
+  "replies_to_stranger": 0,
+  "dropped_by_gate": [
+   1001
+  ],
+  "ledger": [
+   {
+    "id": "1003",
+    "intent": "beli",
+    "asset": "BTC",
+    "amount_idr": "10000",
+    "price_idr": "1500000000"
+   }
+  ],
+  "answerCallbackQuery": 2,
+  "edits": [
+   "Transaksi tercatat.",
+   "Dibatalkan."
+  ],
+  "llm_fallbacks": 1,
+  "keyboard_sent": {
+   "inline_keyboard": [
+    [
+     {
+      "text": "Konfirmasi",
+      "callback_data": "trx:ok:1003"
+     },
+     {
+      "text": "Batal",
+      "callback_data": "trx:no:1003"
+     }
+    ]
+   ]
+  },
+  "parse_mode_sent": "HTML",
+  "getUpdates_offsets_sent": [
+   null,
+   1005,
+   1011,
+   1011,
+   1011
+  ],
+  "getUpdates_calls": 52,
+  "elapsed_s": 1.067
+ },
+ "checks": {
+  "a_no_reply_to_stranger": true,
+  "a_ledger_once": true,
+  "a_llm_fallback_once": true,
+  "b2_ledger_once": true,
+  "b2_llm_fallback_once": true,
+  "b2_offset_advanced_to_1011": true
+ }
+}

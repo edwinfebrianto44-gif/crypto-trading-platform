@@ -1,0 +1,6 @@
+{
+  "version": "1.46.0",
+  "ok": false,
+  "error": "ValueError: Your API ID or Hash cannot be empty or None. Refer to telethon.rtfd.io for more information.",
+  "note": "needs api_id/api_hash from my.telegram.org + phone login; not attempted"
+}

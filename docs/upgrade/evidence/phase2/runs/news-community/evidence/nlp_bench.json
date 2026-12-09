@@ -1,0 +1,450 @@
+{
+  "env": {
+    "python": "3.12.10",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.27.0",
+    "onnxruntime": "1.32.0",
+    "cpu_count": 12,
+    "torch_cpu_capability": "AVX2"
+  },
+  "finbert": {
+    "torch": {
+      "repo": "ProsusAI/finbert",
+      "load_s": 12.06,
+      "rss_after_load_mb": 792.2,
+      "rss_delta_load_mb": 540.4,
+      "params_m": 109.5,
+      "labels": {
+        "0": "positive",
+        "1": "negative",
+        "2": "neutral"
+      },
+      "torch_2t_100_headlines_s": 10.82,
+      "torch_2t_single_ms_avg": 203.9,
+      "torch_4t_100_headlines_s": 7.61,
+      "torch_4t_single_ms_avg": 179.5,
+      "rss_peak_after_infer_mb": 808.8,
+      "accuracy_30_vs_manual": 0.567,
+      "preds_30": [
+        {
+          "title": "U.S. derivatives agency aims to shield blockchain developers with pending proposal",
+          "expected": "pos",
+          "pred": "neg"
+        },
+        {
+          "title": "Wall Street heavyweight Broadridge tokenizes its own stock as it builds out blockchain bus",
+          "expected": "pos",
+          "pred": "neu"
+        },
+        {
+          "title": "GameStop exits its entire bitcoin position at nearly 20% below purchase price",
+          "expected": "neg",
+          "pred": "neg"
+        },
+        {
+          "title": "Crypto’s Wild West lending era is ending as Wall Street-style risk managers take over in 2",
+          "expected": "neu",
+          "pred": "neu"
+        },
+        {
+          "title": "U.S. finalizes 401(k) rule allowing crypto in retirement plans, even as market slides",
+          "expected": "pos",
+          "pred": "neu"
+        },
+        {
+          "title": "Microsoft warns AI could crack encryption ahead of quantum computers, seeks new laws",
+          "expected": "neg",
+          "pred": "neu"
+        },
+        {
+          "title": "U.S. SEC pushes framework for broker-dealers handling tokenized assets, non-security crypt",
+          "expected": "pos",
+          "pred": "neu"
+        },
+        {
+          "title": "Beyond bitcoin: How Wall Street’s biggest firms are shaping their crypto plans for 2027",
+          "expected": "neu",
+          "pred": "neu"
+        },
+        {
+          "title": "The crypto-Congress honeymoon is over. Next up in 2027: scrutiny",
+          "expected": "neg",
+          "pred": "neu"
+        },
+        {
+          "title": "Tether plans to bring stablecoins and tokenized gold deeper into DeFi with Ethena investme",
+          "expected": "pos",
+          "pred": "neu"
+        },
+        {
+          "title": "Trump’s Crypto and Truth Social Bets Shed $3.3 Billion in 2026",
+          "expected": "neg",
+          "pred": "neg"
+        },
+        {
+          "title": "Robinhood Bets on 10x Crypto Futures After Trading Volume Plunges 51%",
+          "expected": "neg",
+          "pred": "neg"
+        },
+        {
+          "title": "Cloudflare Sets 2027 Quantum Security Target. Can Bitcoin Keep Up?",
+          "expected": "neg",
+          "pred": "neu"
+        },
+        {
+          "title": "Binance Earn Expands US ETF List to 43, Including 3x Stock Bets",
+          "expected": "neu",
+          "pred": "neu"
+        },
+        {
+          "title": "Bitcoin Long Liquidations on Binance Break a 5-Year Record by One Measure",
+          "expected": "neg",
+          "pred": "pos"
+        },
+        {
+          "title": "KuCoin Faces Potential EU Wide Ban Under New Russia Sanctions",
+          "expected": "neg",
+          "pred": "neg"
+        },
+        {
+          "title": "Congress on track to pass export controls blocking Nvidia and ASML sales to China",
+          "expected": "neu",
+          "pred": "neg"
+        },
+        {
+          "title": "Treasuries gain as traders eye AI trade risks",
+          "expected": "neu",
+          "pred": "neg"
+        },
+        {
+          "title": "GPT-5.6 Sol finished a simulated network attack about five times faster than top student h",
+          "expected": "neu",
+          "pred": "neu"
+        },
+        {
+          "title": "Nvidia to equip open AI-RAN research hub at Yonsei under South Korea deal",
+          "expected": "neu",
+          "pred": "neu"
+        },
+        {
+          "title": "Synopsys CEO says AI models enhance chip design tools, not replace them",
+          "expected": "neu",
+          "pred": "neu"
+        },
+        {
+          "title": "Gold prices may struggle for 3-6 months amid Fed tightening: Metals Focus",
+          "expected": "neg",
+          "pred": "neg"
+        },
+        {
+          "title": "Morgan Stanley cuts Brent crude forecast citing 2027 surplus",
+          "expected": "neu",
+          "pred": "neg"
+        },
+        {
+          "title": "Quantum computing threats spark debate over freezing Satoshi’s dormant Bitcoin",
+          "expected": "neg",
+          "pred": "neg"
+        },
+        {
+          "title": "Higher oil prices support Canadian dollar amid geopolitical risks: FX",
+          "expected": "neu",
+          "pred": "pos"
+        },
+        {
+          "title": "SpaceX trades below IPO and unlocks another $100 billion tonight",
+          "expected": "neu",
+          "pred": "neu"
+        },
+        {
+          "title": "Lil Pump thinks Anthropic should short bitcoin with $10B",
+          "expected": "neu",
+          "pred": "neu"
+        },
+        {
+          "title": "EU proposes KuCoin transaction ban amid Russia sanctions, report",
+          "expected": "neg",
+          "pred": "neg"
+        },
+        {
+          "title": "Latitude server outage hits Solana validators, users report stolen funds",
+          "expected": "neg",
+          "pred": "neg"
+        },
+        {
+          "title": "Clavicular might stop smashing his face with a hammer to appear at Bitcoin 2027",
+          "expected": "neu",
+          "pred": "neu"
+        }
+      ],
+      "onnx_export": "ok (dynamo=False)"
+    },
+    "onnx": {
+      "fp32_mb": 438.2,
+      "int8_mb": 110.3,
+      "int8_load_s_2t": 1.12,
+      "int8_rss_delta_mb_2t": 134.2,
+      "ort_int8_2t_100_headlines_s": 5.81,
+      "int8_load_s_4t": 1.42,
+      "int8_rss_delta_mb_4t": 129.5,
+      "ort_int8_4t_100_headlines_s": 4.91,
+      "int8_accuracy_30_vs_manual": 0.4
+    }
+  },
+  "cryptobert": {
+    "torch": {
+      "repo": "ElKulako/cryptobert",
+      "load_s": 1.76,
+      "rss_after_load_mb": 837.0,
+      "rss_delta_load_mb": 505.6,
+      "params_m": 124.6,
+      "labels": {
+        "0": "Bearish",
+        "1": "Neutral",
+        "2": "Bullish"
+      },
+      "torch_2t_100_headlines_s": 11.05,
+      "torch_2t_single_ms_avg": 176.8,
+      "torch_4t_100_headlines_s": 7.15,
+      "torch_4t_single_ms_avg": 150.3,
+      "rss_peak_after_infer_mb": 849.4,
+      "accuracy_30_vs_manual": 0.333,
+      "preds_30": [
+        {
+          "title": "U.S. derivatives agency aims to shield blockchain developers with pending proposal",
+          "expected": "pos",
+          "pred": "neu"
+        },
+        {
+          "title": "Wall Street heavyweight Broadridge tokenizes its own stock as it builds out blockchain bus",
+          "expected": "pos",
+          "pred": "neu"
+        },
+        {
+          "title": "GameStop exits its entire bitcoin position at nearly 20% below purchase price",
+          "expected": "neg",
+          "pred": "neu"
+        },
+        {
+          "title": "Crypto’s Wild West lending era is ending as Wall Street-style risk managers take over in 2",
+          "expected": "neu",
+          "pred": "neu"
+        },
+        {
+          "title": "U.S. finalizes 401(k) rule allowing crypto in retirement plans, even as market slides",
+          "expected": "pos",
+          "pred": "neu"
+        },
+        {
+          "title": "Microsoft warns AI could crack encryption ahead of quantum computers, seeks new laws",
+          "expected": "neg",
+          "pred": "neu"
+        },
+        {
+          "title": "U.S. SEC pushes framework for broker-dealers handling tokenized assets, non-security crypt",
+          "expected": "pos",
+          "pred": "neu"
+        },
+        {
+          "title": "Beyond bitcoin: How Wall Street’s biggest firms are shaping their crypto plans for 2027",
+          "expected": "neu",
+          "pred": "neu"
+        },
+        {
+          "title": "The crypto-Congress honeymoon is over. Next up in 2027: scrutiny",
+          "expected": "neg",
+          "pred": "neu"
+        },
+        {
+          "title": "Tether plans to bring stablecoins and tokenized gold deeper into DeFi with Ethena investme",
+          "expected": "pos",
+          "pred": "neu"
+        },
+        {
+          "title": "Trump’s Crypto and Truth Social Bets Shed $3.3 Billion in 2026",
+          "expected": "neg",
+          "pred": "neu"
+        },
+        {
+          "title": "Robinhood Bets on 10x Crypto Futures After Trading Volume Plunges 51%",
+          "expected": "neg",
+          "pred": "neu"
+        },
+        {
+          "title": "Cloudflare Sets 2027 Quantum Security Target. Can Bitcoin Keep Up?",
+          "expected": "neg",
+          "pred": "neu"
+        },
+        {
+          "title": "Binance Earn Expands US ETF List to 43, Including 3x Stock Bets",
+          "expected": "neu",
+          "pred": "pos"
+        },
+        {
+          "title": "Bitcoin Long Liquidations on Binance Break a 5-Year Record by One Measure",
+          "expected": "neg",
+          "pred": "pos"
+        },
+        {
+          "title": "KuCoin Faces Potential EU Wide Ban Under New Russia Sanctions",
+          "expected": "neg",
+          "pred": "neu"
+        },
+        {
+          "title": "Congress on track to pass export controls blocking Nvidia and ASML sales to China",
+          "expected": "neu",
+          "pred": "neu"
+        },
+        {
+          "title": "Treasuries gain as traders eye AI trade risks",
+          "expected": "neu",
+          "pred": "neu"
+        },
+        {
+          "title": "GPT-5.6 Sol finished a simulated network attack about five times faster than top student h",
+          "expected": "neu",
+          "pred": "neu"
+        },
+        {
+          "title": "Nvidia to equip open AI-RAN research hub at Yonsei under South Korea deal",
+          "expected": "neu",
+          "pred": "neu"
+        },
+        {
+          "title": "Synopsys CEO says AI models enhance chip design tools, not replace them",
+          "expected": "neu",
+          "pred": "neu"
+        },
+        {
+          "title": "Gold prices may struggle for 3-6 months amid Fed tightening: Metals Focus",
+          "expected": "neg",
+          "pred": "neu"
+        },
+        {
+          "title": "Morgan Stanley cuts Brent crude forecast citing 2027 surplus",
+          "expected": "neu",
+          "pred": "neu"
+        },
+        {
+          "title": "Quantum computing threats spark debate over freezing Satoshi’s dormant Bitcoin",
+          "expected": "neg",
+          "pred": "neu"
+        },
+        {
+          "title": "Higher oil prices support Canadian dollar amid geopolitical risks: FX",
+          "expected": "neu",
+          "pred": "neu"
+        },
+        {
+          "title": "SpaceX trades below IPO and unlocks another $100 billion tonight",
+          "expected": "neu",
+          "pred": "pos"
+        },
+        {
+          "title": "Lil Pump thinks Anthropic should short bitcoin with $10B",
+          "expected": "neu",
+          "pred": "neu"
+        },
+        {
+          "title": "EU proposes KuCoin transaction ban amid Russia sanctions, report",
+          "expected": "neg",
+          "pred": "neu"
+        },
+        {
+          "title": "Latitude server outage hits Solana validators, users report stolen funds",
+          "expected": "neg",
+          "pred": "neu"
+        },
+        {
+          "title": "Clavicular might stop smashing his face with a hammer to appear at Bitcoin 2027",
+          "expected": "neu",
+          "pred": "pos"
+        }
+      ],
+      "onnx_export": "ok (dynamo=False)"
+    },
+    "onnx": {
+      "fp32_mb": 498.9,
+      "int8_mb": 125.5,
+      "int8_load_s_2t": 0.88,
+      "int8_rss_delta_mb_2t": 139.7,
+      "ort_int8_2t_100_headlines_s": 0.96,
+      "int8_load_s_4t": 0.36,
+      "int8_rss_delta_mb_4t": 144.6,
+      "ort_int8_4t_100_headlines_s": 0.66,
+      "int8_accuracy_30_vs_manual": 0.333
+    }
+  },
+  "indo_roberta": {
+    "torch": {
+      "repo": "w11wo/indonesian-roberta-base-sentiment-classifier",
+      "load_s": 1.87,
+      "rss_after_load_mb": 856.9,
+      "rss_delta_load_mb": 525.3,
+      "params_m": 124.6,
+      "labels": {
+        "0": "positive",
+        "1": "neutral",
+        "2": "negative"
+      },
+      "torch_2t_100_headlines_s": 11.2,
+      "torch_2t_single_ms_avg": 171.7,
+      "torch_4t_100_headlines_s": 7.88,
+      "torch_4t_single_ms_avg": 160.0,
+      "rss_peak_after_infer_mb": 827.6,
+      "preds_id_sample": [
+        {
+          "title": "OJK Ungkap Kabar Terbaru Merger 3 Asuransi BUMN",
+          "pred": "neutral"
+        },
+        {
+          "title": "Proyek Raksasa Danantara, Bangun 13 Menara Hotel dan Mal di Makkah Arab",
+          "pred": "neutral"
+        },
+        {
+          "title": "BI Ramal Ekonomi Dunia Melambat, Inflasi Global Tembus 4,6%",
+          "pred": "neutral"
+        },
+        {
+          "title": "RI 'Buang Dolar' US$55,72 Miliar Pakai LCT, Transaksi Meroket 116,5%",
+          "pred": "neutral"
+        },
+        {
+          "title": "Breaking! IHSG Turun 1%, Ini Penyebabnya",
+          "pred": "negative"
+        },
+        {
+          "title": "Terkuak! Modus Goreng Saham ARTI, Pakai Rekening Pegawai-Wash Sale",
+          "pred": "negative"
+        },
+        {
+          "title": "Bank Dunia Beberkan Biang Kerok Rupiah Lampaui Level Rp18.000/US$",
+          "pred": "neutral"
+        },
+        {
+          "title": "Bumi Atsiri (BUAT) Resmi IPO, Saham Naik Tipis 2,38%",
+          "pred": "neutral"
+        },
+        {
+          "title": "Rupiah Pagi Ini Dibuka ke Rp18.375 per Dolar AS",
+          "pred": "neutral"
+        },
+        {
+          "title": "IHSG Dibuka Melemah 0,22% ke Level 5.341,03",
+          "pred": "neutral"
+        }
+      ],
+      "onnx_export": "ok (dynamo=False)"
+    },
+    "onnx": {
+      "fp32_mb": 498.9,
+      "int8_mb": 125.5,
+      "int8_load_s_2t": 0.87,
+      "int8_rss_delta_mb_2t": 139.5,
+      "ort_int8_2t_100_headlines_s": 1.04,
+      "int8_load_s_4t": 0.35,
+      "int8_rss_delta_mb_4t": 140.1,
+      "ort_int8_4t_100_headlines_s": 0.54
+    }
+  }
+}

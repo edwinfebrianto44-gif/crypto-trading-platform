@@ -1,0 +1,201 @@
+{
+ "started_utc": "2026-12-09T04:01:45+00:00",
+ "indodax_legacy_ticker_usdtidr": {
+  "url": "https://indodax.com/api/ticker/usdtidr",
+  "fetched_utc": "2026-12-09T04:01:46+00:00",
+  "seconds": 0.21,
+  "error": "ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)"
+ },
+ "indodax_tapi2_bookTicker_usdtidr": {
+  "url": "https://api.indodax.com/api/v2/ticker/bookTicker?symbol=USDTIDR",
+  "fetched_utc": "2026-12-09T04:01:46+00:00",
+  "seconds": 0.29,
+  "error": "ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)"
+ },
+ "binance_bookTicker_usdtidr": {
+  "url": "https://data-api.binance.vision/api/v3/ticker/bookTicker?symbol=USDTIDR",
+  "fetched_utc": "2026-12-09T04:01:46+00:00",
+  "seconds": 0.51,
+  "status": 200,
+  "content_type": "application/json;charset=UTF-8",
+  "bid": 18414.0,
+  "ask": 18415.0,
+  "value": 18414.5,
+  "source_time": "Wed, 09 Dec 2026 04:01:46 GMT",
+  "kind": "USDT/IDR crypto market, mid"
+ },
+ "frankfurter_dev_v1": {
+  "url": "https://api.frankfurter.dev/v1/latest?base=USD&symbols=IDR",
+  "fetched_utc": "2026-12-09T04:01:47+00:00",
+  "seconds": 0.31,
+  "status": 200,
+  "content_type": "application/json; charset=utf-8",
+  "value": 18398,
+  "source_time": "2026-12-08",
+  "body": {
+   "amount": 1.0,
+   "base": "USD",
+   "date": "2026-12-08",
+   "rates": {
+    "IDR": 18398
+   }
+  },
+  "kind": "USD/IDR derived from ECB EUR reference rates (daily ~16:00 CET)"
+ },
+ "frankfurter_app": {
+  "url": "https://api.frankfurter.app/latest?from=USD&to=IDR",
+  "fetched_utc": "2026-12-09T04:01:47+00:00",
+  "seconds": 0.34,
+  "status": 200,
+  "content_type": "application/json; charset=utf-8",
+  "value": 18398,
+  "source_time": "2026-12-08",
+  "body": {
+   "amount": 1.0,
+   "base": "USD",
+   "date": "2026-12-08",
+   "rates": {
+    "IDR": 18398
+   }
+  },
+  "kind": "USD/IDR derived from ECB EUR reference rates (daily ~16:00 CET)"
+ },
+ "frankfurter_currencies_has_IDR": {
+  "url": "https://api.frankfurter.dev/v1/currencies",
+  "fetched_utc": "2026-12-09T04:01:48+00:00",
+  "seconds": 0.46,
+  "status": 200,
+  "content_type": "application/json; charset=utf-8",
+  "IDR": "Indonesian Rupiah",
+  "n": 30
+ },
+ "fawaz_jsdelivr_usd": {
+  "url": "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json",
+  "fetched_utc": "2026-12-09T04:01:48+00:00",
+  "seconds": 0.21,
+  "status": 200,
+  "content_type": "application/json; charset=utf-8",
+  "value": 18392.66148064,
+  "source_time": "2026-12-08",
+  "n_currencies": 339
+ },
+ "fawaz_pages_usd": {
+  "url": "https://latest.currency-api.pages.dev/v1/currencies/usd.json",
+  "fetched_utc": "2026-12-09T04:01:48+00:00",
+  "seconds": 0.27,
+  "status": 200,
+  "content_type": "application/json",
+  "value": 18392.66148064,
+  "source_time": "2026-12-08",
+  "n_currencies": 339
+ },
+ "fawaz_jsdelivr_usdt": {
+  "url": "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usdt.json",
+  "fetched_utc": "2026-12-09T04:01:48+00:00",
+  "seconds": 0.04,
+  "status": 200,
+  "content_type": "application/json; charset=utf-8",
+  "value": 18409.17423772,
+  "source_time": "2026-12-07",
+  "n_currencies": 340
+ },
+ "open_er_api": {
+  "url": "https://open.er-api.com/v6/latest/USD",
+  "fetched_utc": "2026-12-09T04:01:49+00:00",
+  "seconds": 1.05,
+  "status": 200,
+  "content_type": "application/json",
+  "value": 18369.959357,
+  "source_time": "Wed, 09 Dec 2026 00:02:32 +0000",
+  "next_update": "Thu, 10 Dec 2026 00:10:22 +0000",
+  "provider": "https://www.exchangerate-api.com",
+  "terms": "https://www.exchangerate-api.com/terms",
+  "result": "success"
+ },
+ "bank_indonesia_jisdor_html": {
+  "url": "https://www.bi.go.id/id/statistik/informasi-kurs/jisdor/default.aspx",
+  "fetched_utc": "2026-12-09T04:01:52+00:00",
+  "seconds": 2.96,
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "len": 644296,
+  "rows_found": [],
+  "title": "\r\n\tJISDOR\r\n"
+ },
+ "tokocrypto_symbols": {
+  "url": "https://www.tokocrypto.com/open/v1/common/symbols",
+  "fetched_utc": "2026-12-09T04:01:52+00:00",
+  "seconds": 0.16,
+  "status": 200,
+  "content_type": "application/json; charset=utf-8",
+  "n_symbols": 904,
+  "picked": [
+   {
+    "symbol": "BTC_IDR",
+    "type": 1,
+    "baseAsset": "BTC",
+    "quoteAsset": "IDR",
+    "spotTradingEnable": 1
+   },
+   {
+    "symbol": "BTC_USDT",
+    "type": 1,
+    "baseAsset": "BTC",
+    "quoteAsset": "USDT",
+    "spotTradingEnable": 1
+   },
+   {
+    "symbol": "ETH_IDR",
+    "type": 1,
+    "baseAsset": "ETH",
+    "quoteAsset": "IDR",
+    "spotTradingEnable": 1
+   },
+   {
+    "symbol": "USDT_IDR",
+    "type": 1,
+    "baseAsset": "USDT",
+    "quoteAsset": "IDR",
+    "spotTradingEnable": 1
+   }
+  ],
+  "type_counts": {
+   "3": 17,
+   "1": 887
+  }
+ },
+ "pintu_price_changes_unofficial": {
+  "url": "https://api.pintu.co.id/v2/trade/price-changes",
+  "fetched_utc": "2026-12-09T04:01:53+00:00",
+  "seconds": 0.26,
+  "error": "ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)"
+ },
+ "reku_price_guess": {
+  "url": "https://api.reku.id/v2/price",
+  "fetched_utc": "2026-12-09T04:01:53+00:00",
+  "seconds": 0.29,
+  "status": 200,
+  "content_type": "application/json",
+  "body_head": "[dipangkas: 300 karakter teks pihak ketiga]"
+ },
+ "floatrates_daily": {
+  "url": "https://www.floatrates.com/daily/usd.json",
+  "fetched_utc": "2026-12-09T04:01:55+00:00",
+  "seconds": 1.81,
+  "status": 200,
+  "content_type": "application/json; charset=UTF-8",
+  "value": "18358.28005529",
+  "source_time": "Tue, 8 Dec 2026 23:59:00 GMT"
+ },
+ "yahoo_chart_IDR=X": {
+  "url": "https://query1.finance.yahoo.com/v8/finance/chart/IDR=X?interval=1m&range=1d",
+  "fetched_utc": "2026-12-09T04:01:55+00:00",
+  "seconds": 0.13,
+  "status": 200,
+  "content_type": "application/json;charset=utf-8",
+  "value": 18311.0,
+  "source_time": "2026-12-09T03:33:58+00:00",
+  "exchangeName": "CCY",
+  "dataGranularity": "1m"
+ }
+}

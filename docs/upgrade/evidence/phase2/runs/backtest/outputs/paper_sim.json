@@ -1,0 +1,27 @@
+{
+ "params": {
+  "detector": "bull_engulf_rsi",
+  "version": 1,
+  "rsi_n": 14,
+  "rsi_max": 35.0,
+  "horizon": 4,
+  "entry": "open[t+1]",
+  "exit": "close[t+N]",
+  "fee_side": 0.001,
+  "slip_side": 0.0005
+ },
+ "params_hash": "e05b96bc1cfd",
+ "closed_trades": 12,
+ "hit_rate": 0.3333333333333333,
+ "mean_net": -0.0009050532079299215,
+ "replay_equals_batch": true,
+ "max_abs_diff_vs_batch": 0.0,
+ "manual_example": {
+  "source": "user_manual",
+  "linked_signal_time": 1793645100000,
+  "user_fill_px": 77114.436412,
+  "virtual_fill_px": 77022.01,
+  "shortfall_bps": 12.000000000000899,
+  "note": "user price is typed in; nothing is sent to any broker"
+ }
+}

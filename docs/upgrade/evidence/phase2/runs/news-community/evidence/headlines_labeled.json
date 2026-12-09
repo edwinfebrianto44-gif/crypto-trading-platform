@@ -1,0 +1,212 @@
+[
+  {
+    "idx": 0,
+    "source": "CoinDesk (FeedBurner)",
+    "title": "U.S. derivatives agency aims to shield blockchain developers with pending proposal",
+    "expected": "pos",
+    "crypto_relevant": true
+  },
+  {
+    "idx": 1,
+    "source": "CoinDesk (FeedBurner)",
+    "title": "Wall Street heavyweight Broadridge tokenizes its own stock as it builds out blockchain business",
+    "expected": "pos",
+    "crypto_relevant": true
+  },
+  {
+    "idx": 2,
+    "source": "CoinDesk (FeedBurner)",
+    "title": "GameStop exits its entire bitcoin position at nearly 20% below purchase price",
+    "expected": "neg",
+    "crypto_relevant": true
+  },
+  {
+    "idx": 3,
+    "source": "CoinDesk (FeedBurner)",
+    "title": "Crypto’s Wild West lending era is ending as Wall Street-style risk managers take over in 2027",
+    "expected": "neu",
+    "crypto_relevant": true
+  },
+  {
+    "idx": 4,
+    "source": "CoinDesk (FeedBurner)",
+    "title": "U.S. finalizes 401(k) rule allowing crypto in retirement plans, even as market slides",
+    "expected": "pos",
+    "crypto_relevant": true
+  },
+  {
+    "idx": 5,
+    "source": "CoinDesk (FeedBurner)",
+    "title": "Microsoft warns AI could crack encryption ahead of quantum computers, seeks new laws",
+    "expected": "neg",
+    "crypto_relevant": true
+  },
+  {
+    "idx": 6,
+    "source": "CoinDesk (FeedBurner)",
+    "title": "U.S. SEC pushes framework for broker-dealers handling tokenized assets, non-security crypto",
+    "expected": "pos",
+    "crypto_relevant": true
+  },
+  {
+    "idx": 7,
+    "source": "CoinDesk (FeedBurner)",
+    "title": "Beyond bitcoin: How Wall Street’s biggest firms are shaping their crypto plans for 2027",
+    "expected": "neu",
+    "crypto_relevant": true
+  },
+  {
+    "idx": 8,
+    "source": "CoinDesk (FeedBurner)",
+    "title": "The crypto-Congress honeymoon is over. Next up in 2027: scrutiny",
+    "expected": "neg",
+    "crypto_relevant": true
+  },
+  {
+    "idx": 9,
+    "source": "CoinDesk (FeedBurner)",
+    "title": "Tether plans to bring stablecoins and tokenized gold deeper into DeFi with Ethena investment",
+    "expected": "pos",
+    "crypto_relevant": true
+  },
+  {
+    "idx": 25,
+    "source": "NewsBTC",
+    "title": "Trump’s Crypto and Truth Social Bets Shed $3.3 Billion in 2026",
+    "expected": "neg",
+    "crypto_relevant": true
+  },
+  {
+    "idx": 26,
+    "source": "NewsBTC",
+    "title": "Robinhood Bets on 10x Crypto Futures After Trading Volume Plunges 51%",
+    "expected": "neg",
+    "crypto_relevant": true
+  },
+  {
+    "idx": 27,
+    "source": "NewsBTC",
+    "title": "Cloudflare Sets 2027 Quantum Security Target. Can Bitcoin Keep Up?",
+    "expected": "neg",
+    "crypto_relevant": true
+  },
+  {
+    "idx": 28,
+    "source": "NewsBTC",
+    "title": "Binance Earn Expands US ETF List to 43, Including 3x Stock Bets",
+    "expected": "neu",
+    "crypto_relevant": true
+  },
+  {
+    "idx": 29,
+    "source": "NewsBTC",
+    "title": "Bitcoin Long Liquidations on Binance Break a 5-Year Record by One Measure",
+    "expected": "neg",
+    "crypto_relevant": true
+  },
+  {
+    "idx": 30,
+    "source": "NewsBTC",
+    "title": "KuCoin Faces Potential EU Wide Ban Under New Russia Sanctions",
+    "expected": "neg",
+    "crypto_relevant": true
+  },
+  {
+    "idx": 35,
+    "source": "CryptoBriefing",
+    "title": "Congress on track to pass export controls blocking Nvidia and ASML sales to China",
+    "expected": "neu",
+    "crypto_relevant": false
+  },
+  {
+    "idx": 36,
+    "source": "CryptoBriefing",
+    "title": "Treasuries gain as traders eye AI trade risks",
+    "expected": "neu",
+    "crypto_relevant": false
+  },
+  {
+    "idx": 37,
+    "source": "CryptoBriefing",
+    "title": "GPT-5.6 Sol finished a simulated network attack about five times faster than top student hackers, study finds",
+    "expected": "neu",
+    "crypto_relevant": false
+  },
+  {
+    "idx": 38,
+    "source": "CryptoBriefing",
+    "title": "Nvidia to equip open AI-RAN research hub at Yonsei under South Korea deal",
+    "expected": "neu",
+    "crypto_relevant": false
+  },
+  {
+    "idx": 39,
+    "source": "CryptoBriefing",
+    "title": "Synopsys CEO says AI models enhance chip design tools, not replace them",
+    "expected": "neu",
+    "crypto_relevant": false
+  },
+  {
+    "idx": 40,
+    "source": "CryptoBriefing",
+    "title": "Gold prices may struggle for 3-6 months amid Fed tightening: Metals Focus",
+    "expected": "neg",
+    "crypto_relevant": false
+  },
+  {
+    "idx": 41,
+    "source": "CryptoBriefing",
+    "title": "Morgan Stanley cuts Brent crude forecast citing 2027 surplus",
+    "expected": "neu",
+    "crypto_relevant": false
+  },
+  {
+    "idx": 42,
+    "source": "CryptoBriefing",
+    "title": "Quantum computing threats spark debate over freezing Satoshi’s dormant Bitcoin",
+    "expected": "neg",
+    "crypto_relevant": true
+  },
+  {
+    "idx": 43,
+    "source": "CryptoBriefing",
+    "title": "Higher oil prices support Canadian dollar amid geopolitical risks: FX",
+    "expected": "neu",
+    "crypto_relevant": false
+  },
+  {
+    "idx": 65,
+    "source": "Protos",
+    "title": "SpaceX trades below IPO and unlocks another $100 billion tonight",
+    "expected": "neu",
+    "crypto_relevant": false
+  },
+  {
+    "idx": 66,
+    "source": "Protos",
+    "title": "Lil Pump thinks Anthropic should short bitcoin with $10B",
+    "expected": "neu",
+    "crypto_relevant": true
+  },
+  {
+    "idx": 67,
+    "source": "Protos",
+    "title": "EU proposes KuCoin transaction ban amid Russia sanctions, report",
+    "expected": "neg",
+    "crypto_relevant": true
+  },
+  {
+    "idx": 68,
+    "source": "Protos",
+    "title": "Latitude server outage hits Solana validators, users report stolen funds",
+    "expected": "neg",
+    "crypto_relevant": true
+  },
+  {
+    "idx": 69,
+    "source": "Protos",
+    "title": "Clavicular might stop smashing his face with a hammer to appear at Bitcoin 2027",
+    "expected": "neu",
+    "crypto_relevant": true
+  }
+]

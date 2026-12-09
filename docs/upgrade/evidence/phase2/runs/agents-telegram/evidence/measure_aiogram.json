@@ -1,0 +1,47 @@
+{
+ "venv": "aiogram",
+ "site_packages_bytes": 74208918,
+ "delta_vs_base_bytes": 12629773,
+ "dist_count": 35,
+ "new_dists_vs_base": [
+  "aiofiles-25.1.0",
+  "aiogram-3.34.0",
+  "aiohappyeyeballs-2.7.1",
+  "aiohttp-3.14.5",
+  "aiosignal-1.4.0",
+  "attrs-26.1.0",
+  "frozenlist-1.8.0",
+  "magic_filter-1.0.12",
+  "multidict-7.2.1",
+  "propcache-0.5.4",
+  "yarl-1.25.1"
+ ],
+ "new_dist_count": 11,
+ "import_stmt": "import aiogram; from aiogram import Dispatcher; from aiogram.fsm.storage.memory import MemoryStorage",
+ "import_s_median": 14.297,
+ "pip_audit": {
+  "audited": 35,
+  "vulnerable": [
+   {
+    "name": "pip",
+    "version": "25.0.1",
+    "vulns": [
+     "PYSEC-2026-1795",
+     "PYSEC-2026-1796",
+     "PYSEC-2026-2875",
+     "PYSEC-2026-2876",
+     "PYSEC-2026-196",
+     "PYSEC-2026-1795",
+     "PYSEC-2026-1796",
+     "PYSEC-2026-196",
+     "PYSEC-2026-2875",
+     "PYSEC-2026-2876",
+     "PYSEC-2026-3721",
+     "PYSEC-2026-3721"
+    ]
+   }
+  ],
+  "skipped": [],
+  "returncode": 1
+ }
+}

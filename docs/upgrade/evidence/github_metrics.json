@@ -1,0 +1,973 @@
+{
+  "retrieved_utc": "2026-12-09T03:10:38+00:00",
+  "results": [
+    {
+      "area": "market-data",
+      "repo": "ccxt/ccxt",
+      "pypi": "ccxt",
+      "github": {
+        "status": 200,
+        "rate_remaining": "53",
+        "full_name": "ccxt/ccxt",
+        "stars": 45137,
+        "forks": 9033,
+        "open_issues_and_prs": 851,
+        "pushed_at": "2026-12-08T16:25:59Z",
+        "archived": false,
+        "license": "MIT",
+        "description": "A unified trading API with more than 100 crypto exchanges and prediction markets in JavaScript / TypeScript / Python / C",
+        "open_prs": 573
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "4.5.96",
+        "released": "2026-12-04",
+        "requires_python": ">=3.10",
+        "license": "MIT",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "market-data",
+      "repo": "ranaroussi/yfinance",
+      "pypi": "yfinance",
+      "github": {
+        "status": 200,
+        "rate_remaining": "52",
+        "full_name": "ranaroussi/yfinance",
+        "stars": 26131,
+        "forks": 3528,
+        "open_issues_and_prs": 119,
+        "pushed_at": "2026-12-03T19:25:40Z",
+        "archived": false,
+        "license": "Apache-2.0",
+        "description": "Download market data from Yahoo! Finance's API",
+        "open_prs": 66
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "1.8.0",
+        "released": "2026-11-03",
+        "requires_python": null,
+        "license": "Apache-2.0",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "market-data",
+      "repo": "fawazahmed0/exchange-api",
+      "pypi": null,
+      "github": {
+        "status": 200,
+        "rate_remaining": "51",
+        "full_name": "fawazahmed0/exchange-api",
+        "stars": 2763,
+        "forks": 236,
+        "open_issues_and_prs": 48,
+        "pushed_at": "2026-10-01T07:54:33Z",
+        "archived": false,
+        "license": "CC0-1.0",
+        "description": "Free Currency Exchange Rates API with 200+ Currencies & No Rate Limits",
+        "open_prs": 4
+      }
+    },
+    {
+      "area": "market-data",
+      "repo": "lineofflight/frankfurter",
+      "pypi": null,
+      "github": {
+        "status": 200,
+        "rate_remaining": "50",
+        "full_name": "lineofflight/frankfurter",
+        "stars": 2185,
+        "forks": 203,
+        "open_issues_and_prs": 3,
+        "pushed_at": "2026-12-04T13:08:14Z",
+        "archived": false,
+        "license": "MIT",
+        "description": "\ud83d\udcb1 Currency data API",
+        "open_prs": 0
+      }
+    },
+    {
+      "area": "ta-patterns",
+      "repo": "TA-Lib/ta-lib-python",
+      "pypi": "TA-Lib",
+      "github": {
+        "status": 200,
+        "rate_remaining": "49",
+        "full_name": "TA-Lib/ta-lib-python",
+        "stars": 12484,
+        "forks": 2017,
+        "open_issues_and_prs": 88,
+        "pushed_at": "2026-12-05T00:08:20Z",
+        "archived": false,
+        "license": "BSD-2-Clause",
+        "description": "Python wrapper for TA-Lib (http://ta-lib.org/).",
+        "open_prs": 7
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "0.8.4",
+        "released": "2026-12-05",
+        "requires_python": ">=3.9",
+        "license": "",
+        "wheel": "cp312-linux"
+      }
+    },
+    {
+      "area": "ta-patterns",
+      "repo": "TA-Lib/ta-lib",
+      "pypi": null,
+      "github": {
+        "status": 200,
+        "rate_remaining": "48",
+        "full_name": "TA-Lib/ta-lib",
+        "stars": 1763,
+        "forks": 316,
+        "open_issues_and_prs": 27,
+        "pushed_at": "2026-12-08T16:39:48Z",
+        "archived": false,
+        "license": "BSD-3-Clause",
+        "description": "Technical analysis library: indicators and candlestick patterns, batch and streaming, native in C, Rust, Java, C#... and",
+        "open_prs": 5
+      }
+    },
+    {
+      "area": "ta-patterns",
+      "repo": "twopirllc/pandas-ta",
+      "pypi": "pandas-ta",
+      "github": {
+        "status": 404,
+        "rate_remaining": "47",
+        "error": "Not Found"
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "0.4.71b0",
+        "released": "2025-09-14",
+        "requires_python": ">=3.12",
+        "license": "",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "ta-patterns",
+      "repo": "bukosabino/ta",
+      "pypi": "ta",
+      "github": {
+        "status": 200,
+        "rate_remaining": "46",
+        "full_name": "bukosabino/ta",
+        "stars": 5277,
+        "forks": 1162,
+        "open_issues_and_prs": 160,
+        "pushed_at": "2026-03-18T13:04:55Z",
+        "archived": false,
+        "license": "MIT",
+        "description": "Technical Analysis Library using Pandas and Numpy",
+        "open_prs": 37
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "0.11.0",
+        "released": "2023-11-02",
+        "requires_python": null,
+        "license": "The MIT License (MIT)",
+        "wheel": "sdist-only?"
+      }
+    },
+    {
+      "area": "ta-patterns",
+      "repo": "nardew/talipp",
+      "pypi": "talipp",
+      "github": {
+        "status": 200,
+        "rate_remaining": "45",
+        "full_name": "nardew/talipp",
+        "stars": 547,
+        "forks": 82,
+        "open_issues_and_prs": 30,
+        "pushed_at": "2025-09-09T21:15:33Z",
+        "archived": false,
+        "license": "MIT",
+        "description": "talipp - incremental technical analysis library for python",
+        "open_prs": 6
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "2.7.0",
+        "released": "2025-09-09",
+        "requires_python": ">=3.8.0",
+        "license": "",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "ta-patterns",
+      "repo": "facioquo/stock-indicators-python",
+      "pypi": "stock-indicators",
+      "github": {
+        "status": 200,
+        "rate_remaining": "44",
+        "full_name": "facioquo/stock-indicators-python",
+        "stars": 406,
+        "forks": 65,
+        "open_issues_and_prs": 4,
+        "pushed_at": "2026-12-02T22:55:45Z",
+        "archived": false,
+        "license": "Apache-2.0",
+        "description": "Stock Indicators for Python.  Maintained by @LeeDongGeon1996",
+        "open_prs": 0
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "1.3.5",
+        "released": "2025-06-02",
+        "requires_python": ">=3.8",
+        "license": "Apache 2.0",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "ta-patterns",
+      "repo": "cirla/tulipy",
+      "pypi": "tulipy",
+      "github": {
+        "status": 200,
+        "rate_remaining": "43",
+        "full_name": "cirla/tulipy",
+        "stars": 93,
+        "forks": 19,
+        "open_issues_and_prs": 0,
+        "pushed_at": "2019-04-11T03:31:56Z",
+        "archived": false,
+        "license": "LGPL-3.0",
+        "description": "[NOT ACTIVELY MAINTAINED] Tulipy - Financial Technical Analysis Indicator Library (Python bindings for Tulip Charts)",
+        "open_prs": 0
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "0.4.0",
+        "released": "2019-04-11",
+        "requires_python": "",
+        "license": "LGPL-3.0",
+        "wheel": "sdist-only?"
+      }
+    },
+    {
+      "area": "ta-patterns",
+      "repo": "peerchemist/finta",
+      "pypi": "finta",
+      "github": {
+        "status": 200,
+        "rate_remaining": "42",
+        "full_name": "peerchemist/finta",
+        "stars": 2266,
+        "forks": 715,
+        "open_issues_and_prs": 24,
+        "pushed_at": "2022-07-24T08:40:51Z",
+        "archived": true,
+        "license": "LGPL-3.0",
+        "description": "Common financial technical indicators implemented in Pandas.",
+        "open_prs": 2
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "1.3",
+        "released": "2021-04-03",
+        "requires_python": "",
+        "license": "LGPLv3+",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "backtest",
+      "repo": "mementum/backtrader",
+      "pypi": "backtrader",
+      "github": {
+        "status": 200,
+        "rate_remaining": "41",
+        "full_name": "mementum/backtrader",
+        "stars": 23882,
+        "forks": 5327,
+        "open_issues_and_prs": 64,
+        "pushed_at": "2024-08-19T17:47:36Z",
+        "archived": false,
+        "license": "GPL-3.0",
+        "description": "Python Backtesting library for trading strategies",
+        "open_prs": 64
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "1.9.78.123",
+        "released": "2023-04-19",
+        "requires_python": "",
+        "license": "GPLv3+",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "backtest",
+      "repo": "kernc/backtesting.py",
+      "pypi": "backtesting",
+      "github": {
+        "status": 200,
+        "rate_remaining": "40",
+        "full_name": "kernc/backtesting.py",
+        "stars": 9376,
+        "forks": 1602,
+        "open_issues_and_prs": 118,
+        "pushed_at": "2026-08-05T12:39:16Z",
+        "archived": false,
+        "license": "AGPL-3.0",
+        "description": "\ud83d\udd0e \ud83d\udcc8 \ud83d\udc0d \ud83d\udcb0  Backtest trading strategies in Python.",
+        "open_prs": 68
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "0.6.6",
+        "released": "2026-07-22",
+        "requires_python": ">=3.9",
+        "license": "AGPL-3.0",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "backtest",
+      "repo": "polakowo/vectorbt",
+      "pypi": "vectorbt",
+      "github": {
+        "status": 200,
+        "rate_remaining": "39",
+        "full_name": "polakowo/vectorbt",
+        "stars": 10075,
+        "forks": 1361,
+        "open_issues_and_prs": 140,
+        "pushed_at": "2026-11-28T12:57:51Z",
+        "archived": false,
+        "license": "NOASSERTION",
+        "description": "The research engine that gives you an unfair advantage. Run thousands of trading ideas before others finish one.",
+        "open_prs": 29
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "1.2.2",
+        "released": "2026-11-28",
+        "requires_python": "<3.15,>=3.11",
+        "license": "",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "backtest",
+      "repo": "freqtrade/freqtrade",
+      "pypi": "freqtrade",
+      "github": {
+        "status": 200,
+        "rate_remaining": "38",
+        "full_name": "freqtrade/freqtrade",
+        "stars": 57697,
+        "forks": 11879,
+        "open_issues_and_prs": 23,
+        "pushed_at": "2026-12-08T12:13:41Z",
+        "archived": false,
+        "license": "GPL-3.0",
+        "description": "Free, open source crypto trading bot",
+        "open_prs": 4
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "2026.11",
+        "released": "2026-11-30",
+        "requires_python": ">=3.12",
+        "license": "GPL-3.0-only",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "backtest",
+      "repo": "nautechsystems/nautilus_trader",
+      "pypi": "nautilus_trader",
+      "github": {
+        "status": 200,
+        "rate_remaining": "37",
+        "full_name": "nautechsystems/nautilus_trader",
+        "stars": 32154,
+        "forks": 4435,
+        "open_issues_and_prs": 103,
+        "pushed_at": "2026-12-09T02:15:20Z",
+        "archived": false,
+        "license": "LGPL-3.0",
+        "description": "Production-grade Rust-native trading engine with deterministic event-driven architecture",
+        "open_prs": 4
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "1.231.0",
+        "released": "2026-08-02",
+        "requires_python": "<3.15,>=3.12",
+        "license": "LGPL-3.0-or-later",
+        "wheel": "cp312-linux"
+      }
+    },
+    {
+      "area": "backtest",
+      "repo": "ranaroussi/quantstats",
+      "pypi": "quantstats",
+      "github": {
+        "status": 200,
+        "rate_remaining": "36",
+        "full_name": "ranaroussi/quantstats",
+        "stars": 7973,
+        "forks": 1316,
+        "open_issues_and_prs": 40,
+        "pushed_at": "2026-11-02T14:00:34Z",
+        "archived": false,
+        "license": "Apache-2.0",
+        "description": "Portfolio analytics for quants, written in Python",
+        "open_prs": 29
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "0.0.86",
+        "released": "2026-09-27",
+        "requires_python": ">=3.10",
+        "license": "Apache-2.0",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "news-community",
+      "repo": "kurtmckee/feedparser",
+      "pypi": "feedparser",
+      "github": {
+        "status": 200,
+        "rate_remaining": "35",
+        "full_name": "kurtmckee/feedparser",
+        "stars": 2462,
+        "forks": 398,
+        "open_issues_and_prs": 126,
+        "pushed_at": "2026-11-02T23:56:41Z",
+        "archived": false,
+        "license": "NOASSERTION",
+        "description": "Parse feeds in Python",
+        "open_prs": 36
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "6.0.14",
+        "released": "2026-07-30",
+        "requires_python": ">=3.10",
+        "license": "BSD-2-Clause",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "news-community",
+      "repo": "adbar/trafilatura",
+      "pypi": "trafilatura",
+      "github": {
+        "status": 200,
+        "rate_remaining": "34",
+        "full_name": "adbar/trafilatura",
+        "stars": 7309,
+        "forks": 544,
+        "open_issues_and_prs": 76,
+        "pushed_at": "2026-12-07T17:38:54Z",
+        "archived": false,
+        "license": "Apache-2.0",
+        "description": "Python & Command-line tool to gather text and metadata on the Web: Crawling, scraping, extraction, output as CSV, JSON, ",
+        "open_prs": 26
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "2.4.0",
+        "released": "2026-11-23",
+        "requires_python": ">=3.10",
+        "license": "Apache-2.0",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "news-community",
+      "repo": "AndyTheFactory/newspaper4k",
+      "pypi": "newspaper4k",
+      "github": {
+        "status": 200,
+        "rate_remaining": "33",
+        "full_name": "AndyTheFactory/newspaper4k",
+        "stars": 1173,
+        "forks": 126,
+        "open_issues_and_prs": 137,
+        "pushed_at": "2026-11-01T20:59:20Z",
+        "archived": false,
+        "license": "MIT",
+        "description": "\ud83d\udcf0 Newspaper4k a fork of the beloved Newspaper3k. Extraction of articles, titles, and metadata from news websites. ",
+        "open_prs": 8
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "0.9.6.1",
+        "released": "2026-11-01",
+        "requires_python": ">=3.10",
+        "license": "MIT",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "news-community",
+      "repo": "alex9smith/gdelt-doc-api",
+      "pypi": "gdeltdoc",
+      "github": {
+        "status": 200,
+        "rate_remaining": "32",
+        "full_name": "alex9smith/gdelt-doc-api",
+        "stars": 233,
+        "forks": 53,
+        "open_issues_and_prs": 2,
+        "pushed_at": "2025-04-22T07:56:43Z",
+        "archived": false,
+        "license": "MIT",
+        "description": "A Python client for the GDELT 2.0 Doc API",
+        "open_prs": 1
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "1.12.0",
+        "released": "2025-04-03",
+        "requires_python": ">=3.10",
+        "license": "",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "news-community",
+      "repo": "mortada/fredapi",
+      "pypi": "fredapi",
+      "github": {
+        "status": 200,
+        "rate_remaining": "31",
+        "full_name": "mortada/fredapi",
+        "stars": 1685,
+        "forks": 245,
+        "open_issues_and_prs": 36,
+        "pushed_at": "2026-01-28T02:23:56Z",
+        "archived": false,
+        "license": "Apache-2.0",
+        "description": "Python API for FRED (Federal Reserve Economic Data) and ALFRED (Archival FRED)",
+        "open_prs": 7
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "0.5.2",
+        "released": "2024-05-05",
+        "requires_python": null,
+        "license": "",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "news-community",
+      "repo": "MarshalX/atproto",
+      "pypi": "atproto",
+      "github": {
+        "status": 200,
+        "rate_remaining": "30",
+        "full_name": "MarshalX/atproto",
+        "stars": 664,
+        "forks": 81,
+        "open_issues_and_prs": 3,
+        "pushed_at": "2026-12-06T03:48:52Z",
+        "archived": false,
+        "license": "MIT",
+        "description": "The AT Protocol (Bluesky) SDK for Python",
+        "open_prs": 0
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "0.0.75",
+        "released": "2026-11-14",
+        "requires_python": "<3.16,>=3.9",
+        "license": "MIT",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "news-community",
+      "repo": "bluesky-social/jetstream",
+      "pypi": null,
+      "github": {
+        "status": 200,
+        "rate_remaining": "29",
+        "full_name": "bluesky-social/jetstream",
+        "stars": 51,
+        "forks": 8,
+        "open_issues_and_prs": 17,
+        "pushed_at": "2026-12-03T17:42:49Z",
+        "archived": false,
+        "license": "Apache-2.0",
+        "description": "Full-network archive and streaming service for atproto.",
+        "open_prs": 4
+      }
+    },
+    {
+      "area": "news-community",
+      "repo": "praw-dev/praw",
+      "pypi": "praw",
+      "github": {
+        "status": 200,
+        "rate_remaining": "28",
+        "full_name": "praw-dev/praw",
+        "stars": 4313,
+        "forks": 505,
+        "open_issues_and_prs": 1,
+        "pushed_at": "2026-12-01T05:20:50Z",
+        "archived": false,
+        "license": "BSD-2-Clause",
+        "description": "PRAW, an acronym for \"Python Reddit API Wrapper\", is a python package that allows for simple access to Reddit's API.",
+        "open_prs": 1
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "8.0.3",
+        "released": "2026-08-12",
+        "requires_python": ">=3.10",
+        "license": "Copyright (c) 2016, Bryce Boe\n        Al",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "news-community",
+      "repo": "praw-dev/asyncpraw",
+      "pypi": "asyncpraw",
+      "github": {
+        "status": 200,
+        "rate_remaining": "27",
+        "full_name": "praw-dev/asyncpraw",
+        "stars": 157,
+        "forks": 23,
+        "open_issues_and_prs": 1,
+        "pushed_at": "2026-12-01T05:38:10Z",
+        "archived": false,
+        "license": "BSD-2-Clause",
+        "description": "Async PRAW, an abbreviation for \"Asynchronous Python Reddit API Wrapper\", is a python package that allows for simple acc",
+        "open_prs": 1
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "8.0.3",
+        "released": "2026-08-12",
+        "requires_python": ">=3.10",
+        "license": "Copyright (c) 2020, Joel Payne\n        A",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "news-community",
+      "repo": "cjhutto/vaderSentiment",
+      "pypi": "vaderSentiment",
+      "github": {
+        "status": 200,
+        "rate_remaining": "26",
+        "full_name": "cjhutto/vaderSentiment",
+        "stars": 5107,
+        "forks": 1057,
+        "open_issues_and_prs": 62,
+        "pushed_at": "2026-03-02T15:09:02Z",
+        "archived": false,
+        "license": "MIT",
+        "description": "VADER Sentiment Analysis. VADER (Valence Aware Dictionary and sEntiment Reasoner) is a lexicon and rule-based sentiment ",
+        "open_prs": 15
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "3.3.2",
+        "released": "2020-05-22",
+        "requires_python": "",
+        "license": "MIT License",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "news-community",
+      "repo": "ProsusAI/finBERT",
+      "pypi": null,
+      "github": {
+        "status": 200,
+        "rate_remaining": "25",
+        "full_name": "ProsusAI/finBERT",
+        "stars": 2303,
+        "forks": 551,
+        "open_issues_and_prs": 8,
+        "pushed_at": "2026-10-12T08:18:25Z",
+        "archived": false,
+        "license": "Apache-2.0",
+        "description": "Financial Sentiment Analysis with BERT",
+        "open_prs": 2
+      }
+    },
+    {
+      "area": "news-community",
+      "repo": "LonamiWebs/Telethon",
+      "pypi": "telethon",
+      "github": {
+        "status": 200,
+        "rate_remaining": "24",
+        "full_name": "LonamiWebs/Telethon",
+        "stars": 12065,
+        "forks": 1661,
+        "open_issues_and_prs": 1,
+        "pushed_at": "2026-02-21T21:11:58Z",
+        "archived": true,
+        "license": "MIT",
+        "description": "Pure Python 3 MTProto API Telegram client library, for bots too!",
+        "open_prs": 0
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "1.46.0",
+        "released": "2026-11-17",
+        "requires_python": ">=3.5",
+        "license": "MIT",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "agents-telegram",
+      "repo": "langchain-ai/langgraph",
+      "pypi": "langgraph",
+      "github": {
+        "status": 200,
+        "rate_remaining": "23",
+        "full_name": "langchain-ai/langgraph",
+        "stars": 46016,
+        "forks": 7989,
+        "open_issues_and_prs": 530,
+        "pushed_at": "2026-12-09T01:56:51Z",
+        "archived": false,
+        "license": "MIT",
+        "description": "Build resilient agents.",
+        "open_prs": 141
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "1.3.0",
+        "released": "2026-12-08",
+        "requires_python": ">=3.11",
+        "license": "MIT",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "agents-telegram",
+      "repo": "googleapis/python-genai",
+      "pypi": "google-genai",
+      "github": {
+        "status": 200,
+        "rate_remaining": "22",
+        "full_name": "googleapis/python-genai",
+        "stars": 4135,
+        "forks": 1083,
+        "open_issues_and_prs": 375,
+        "pushed_at": "2026-12-09T01:00:31Z",
+        "archived": false,
+        "license": "Apache-2.0",
+        "description": "Google Gen AI Python SDK provides an interface for developers to integrate Google's generative models into their Python ",
+        "open_prs": 138
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "3.8.0",
+        "released": "2026-12-08",
+        "requires_python": ">=3.11",
+        "license": "Apache-2.0",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "agents-telegram",
+      "repo": "pydantic/pydantic-ai",
+      "pypi": "pydantic-ai",
+      "github": {
+        "status": 200,
+        "rate_remaining": "21",
+        "full_name": "pydantic/pydantic-ai",
+        "stars": 21606,
+        "forks": 3420,
+        "open_issues_and_prs": 2602,
+        "pushed_at": "2026-12-09T03:13:24Z",
+        "archived": false,
+        "license": "MIT",
+        "description": "How Python does AI. Agents, realtime voice, image generation, embeddings. Every model, every interface, typed end to end",
+        "open_prs": 757
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "2.80.0",
+        "released": "2026-12-09",
+        "requires_python": ">=3.11",
+        "license": "MIT",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "agents-telegram",
+      "repo": "python-telegram-bot/python-telegram-bot",
+      "pypi": "python-telegram-bot",
+      "github": {
+        "status": 200,
+        "rate_remaining": "20",
+        "full_name": "python-telegram-bot/python-telegram-bot",
+        "stars": 29639,
+        "forks": 6200,
+        "open_issues_and_prs": 40,
+        "pushed_at": "2026-12-08T20:32:54Z",
+        "archived": false,
+        "license": "GPL-3.0",
+        "description": "We have made you a wrapper you can't refuse",
+        "open_prs": 19
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "22.8",
+        "released": "2026-06-12",
+        "requires_python": ">=3.10",
+        "license": "LGPL-3.0-only",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "agents-telegram",
+      "repo": "aiogram/aiogram",
+      "pypi": "aiogram",
+      "github": {
+        "status": 200,
+        "rate_remaining": "19",
+        "full_name": "aiogram/aiogram",
+        "stars": 5969,
+        "forks": 982,
+        "open_issues_and_prs": 62,
+        "pushed_at": "2026-12-07T03:38:26Z",
+        "archived": false,
+        "license": "MIT",
+        "description": "aiogram is a modern and fully asynchronous framework for Telegram Bot API written in Python using asyncio",
+        "open_prs": 29
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "3.34.0",
+        "released": "2026-11-22",
+        "requires_python": "<3.16,>=3.11",
+        "license": "MIT",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "agents-telegram",
+      "repo": "matplotlib/mplfinance",
+      "pypi": "mplfinance",
+      "github": {
+        "status": 200,
+        "rate_remaining": "18",
+        "full_name": "matplotlib/mplfinance",
+        "stars": 4477,
+        "forks": 681,
+        "open_issues_and_prs": 178,
+        "pushed_at": "2024-08-08T17:23:11Z",
+        "archived": false,
+        "license": "NOASSERTION",
+        "description": "Financial Markets Data Visualization using Matplotlib",
+        "open_prs": 23
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "0.12.10b0",
+        "released": "2023-08-02",
+        "requires_python": "",
+        "license": "BSD-style",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "agents-telegram",
+      "repo": "modelcontextprotocol/python-sdk",
+      "pypi": "mcp",
+      "github": {
+        "status": 200,
+        "rate_remaining": "17",
+        "full_name": "modelcontextprotocol/python-sdk",
+        "stars": 25094,
+        "forks": 4225,
+        "open_issues_and_prs": 477,
+        "pushed_at": "2026-12-01T16:52:41Z",
+        "archived": false,
+        "license": "MIT",
+        "description": "The official Python SDK for Model Context Protocol servers and clients",
+        "open_prs": 126
+      },
+      "pypi_info": {
+        "status": 200,
+        "version": "2.3.0",
+        "released": "2026-10-02",
+        "requires_python": ">=3.10",
+        "license": "MIT",
+        "wheel": "pure"
+      }
+    },
+    {
+      "area": "agents-telegram",
+      "repo": "modelcontextprotocol/servers",
+      "pypi": null,
+      "github": {
+        "status": 200,
+        "rate_remaining": "16",
+        "full_name": "modelcontextprotocol/servers",
+        "stars": 92665,
+        "forks": 12048,
+        "open_issues_and_prs": 43,
+        "pushed_at": "2026-12-08T06:32:44Z",
+        "archived": false,
+        "license": "NOASSERTION",
+        "description": "Model Context Protocol Reference Servers",
+        "open_prs": 0
+      }
+    },
+    {
+      "area": "agents-telegram",
+      "repo": "anthropics/skills",
+      "pypi": null,
+      "github": {
+        "status": 200,
+        "rate_remaining": "15",
+        "full_name": "anthropics/skills",
+        "stars": 205980,
+        "forks": 24129,
+        "open_issues_and_prs": 1622,
+        "pushed_at": "2026-12-04T17:29:03Z",
+        "archived": false,
+        "license": null,
+        "description": "Public repository for Agent Skills",
+        "open_prs": 1137
+      }
+    },
+    {
+      "area": "agents-telegram",
+      "repo": "agentskills/agentskills",
+      "pypi": null,
+      "github": {
+        "status": 200,
+        "rate_remaining": "14",
+        "full_name": "agentskills/agentskills",
+        "stars": 28011,
+        "forks": 2128,
+        "open_issues_and_prs": 138,
+        "pushed_at": "2026-11-04T19:47:27Z",
+        "archived": false,
+        "license": "Apache-2.0",
+        "description": "Specification and documentation for Agent Skills",
+        "open_prs": 75
+      }
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+ "Kontan /feed": {
+  "group": "id",
+  "name": "Kontan /feed",
+  "url": "https://www.kontan.co.id/feed",
+  "robots": "allowed",
+  "latency_ms": 55,
+  "status": 200,
+  "final_url": "https://www.kontan.co.id/feed",
+  "content_type": "text/html; charset=UTF-8",
+  "bytes": 40573,
+  "etag": false,
+  "last_modified": false,
+  "cache_control": null,
+  "bozo": true,
+  "bozo_exception": "SAXParseException: <unknown>:9:1513: not well-formed (invalid token)",
+  "feed_title": null,
+  "entries": 0,
+  "ok": false,
+  "error": "no entries",
+  "body_head": "[dipangkas: 200 karakter teks pihak ketiga]"
+ },
+ "DL News /rss/": {
+  "group": "crypto-en",
+  "name": "DL News /rss/",
+  "url": "https://www.dlnews.com/rss/",
+  "robots": "allowed",
+  "latency_ms": 294,
+  "status": 200,
+  "final_url": "https://www.dlnews.com/rss/",
+  "content_type": "text/html; charset=utf-8",
+  "bytes": 328818,
+  "etag": true,
+  "last_modified": false,
+  "cache_control": "s-maxage=86400, stale-while-revalidate=31449600",
+  "bozo": true,
+  "bozo_exception": "SAXParseException: <unknown>:2:111055: not well-formed (invalid token)",
+  "feed_title": null,
+  "entries": 0,
+  "ok": false,
+  "error": "no entries",
+  "body_head": "[dipangkas: 200 karakter teks pihak ketiga]"
+ },
+ "rekt.news top dates": [
+  "Tue, 06 May 2025 00:00:00 GMT",
+  "Thu, 09 Apr 2026 00:00:00 GMT",
+  "Mon, 28 Apr 2025 00:00:00 GMT"
+ ],
+ "DL News arc top dates": [
+  "Wed, 29 Apr 2026 22:38:14 +0000",
+  "Wed, 29 Apr 2026 16:26:36 +0000",
+  "Wed, 29 Apr 2026 16:20:54 +0000"
+ ],
+ "bls_ics_upcoming_cpi": [
+  "20261110T083000",
+  "20261210T083000"
+ ],
+ "bls_ics_years": [
+  "2025",
+  "2026"
+ ],
+ "fomc_2026": [
+  "January 27-28",
+  "March 17-18*",
+  "April 28-29",
+  "June 16-17*",
+  "July 28-29",
+  "September 15-16*",
+  "October 27-28",
+  "December 8-9*"
+ ]
+}

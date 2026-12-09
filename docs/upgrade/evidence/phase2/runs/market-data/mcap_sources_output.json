@@ -1,0 +1,185 @@
+{
+ "started_utc": "2026-12-09T04:27:28+00:00",
+ "coingecko_markets": {
+  "url": "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=10&page=1",
+  "fetched_utc": "2026-12-09T04:27:29+00:00",
+  "error": "ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)"
+ },
+ "coinpaprika_tickers": {
+  "url": "https://api.coinpaprika.com/v1/tickers",
+  "fetched_utc": "2026-12-09T04:27:29+00:00",
+  "error": "ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)"
+ },
+ "coinpaprika_global": {
+  "url": "https://api.coinpaprika.com/v1/global",
+  "fetched_utc": "2026-12-09T04:27:29+00:00",
+  "error": "ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)"
+ },
+ "coincap_v2_assets": {
+  "url": "https://api.coincap.io/v2/assets?limit=10",
+  "fetched_utc": "2026-12-09T04:27:29+00:00",
+  "error": "ConnectError: [Errno 11001] getaddrinfo failed"
+ },
+ "coincap_v3_assets_nokey": {
+  "url": "https://rest.coincap.io/v3/assets?limit=10",
+  "fetched_utc": "2026-12-09T04:27:30+00:00",
+  "status": 401,
+  "seconds": 0.97,
+  "bytes": 24,
+  "ratelimit_headers": {},
+  "body_head": "{\"error\":\"Unauthorized\"}"
+ },
+ "coinlore_tickers": {
+  "url": "https://api.coinlore.net/api/tickers/?start=0&limit=100",
+  "fetched_utc": "2026-12-09T04:27:31+00:00",
+  "status": 200,
+  "seconds": 0.3,
+  "bytes": 37140,
+  "ratelimit_headers": {},
+  "n": 100,
+  "top10": [
+   [
+    "BTC",
+    1,
+    "946361223292.09"
+   ],
+   [
+    "ETH",
+    2,
+    "173720433717.54"
+   ],
+   [
+    "USDT",
+    3,
+    "173622735937.39"
+   ],
+   [
+    "USDC",
+    4,
+    "74026772570.49"
+   ],
+   [
+    "BNB",
+    5,
+    "61864502217.67"
+   ],
+   [
+    "XRP",
+    6,
+    "47109381303.09"
+   ],
+   [
+    "SOL",
+    7,
+    "32335299750.40"
+   ],
+   [
+    "TRX",
+    8,
+    "25421187796.41"
+   ],
+   [
+    "HYPE",
+    9,
+    "19790453944.61"
+   ],
+   [
+    "USDe",
+    10,
+    "14080509470.34"
+   ]
+  ],
+  "info": {
+   "coins_num": 15045,
+   "time": 1796790302
+  }
+ },
+ "alternative_me_ticker": {
+  "url": "https://api.alternative.me/v2/ticker/?limit=10&structure=array",
+  "fetched_utc": "2026-12-09T04:27:31+00:00",
+  "status": 200,
+  "seconds": 0.9,
+  "bytes": 6746,
+  "ratelimit_headers": {},
+  "top10": [
+   [
+    "BTC",
+    1,
+    952765997045
+   ],
+   [
+    "ETH",
+    2,
+    173433397513
+   ],
+   [
+    "USDT",
+    3,
+    171811836240
+   ],
+   [
+    "BNB",
+    5,
+    58437656566
+   ],
+   [
+    "XRP",
+    6,
+    50252330584
+   ],
+   [
+    "SOL",
+    7,
+    35349457731
+   ],
+   [
+    "TRX",
+    8,
+    25538368879
+   ],
+   [
+    "ZEC",
+    10,
+    12886760951
+   ],
+   [
+    "DOGE",
+    13,
+    7577195511
+   ],
+   [
+    "XMR",
+    14,
+    6477249124
+   ]
+  ],
+  "metadata": {
+   "timestamp": 1796790222,
+   "num_cryptocurrencies": 194,
+   "error": null
+  }
+ },
+ "alternative_me_ticker_idr": {
+  "url": "https://api.alternative.me/v2/ticker/1/?convert=IDR",
+  "fetched_utc": "2026-12-09T04:27:32+00:00",
+  "status": 200,
+  "seconds": 0.26,
+  "bytes": 775,
+  "ratelimit_headers": {},
+  "btc_idr": null,
+  "metadata": {
+   "timestamp": 1796790222,
+   "num_cryptocurrencies": 194,
+   "error": null
+  }
+ },
+ "coinmarketcap_nokey": {
+  "url": "https://pro-api.coinmarketcap.com/v1/cryptocurrency/listings/latest?limit=10",
+  "fetched_utc": "2026-12-09T04:27:32+00:00",
+  "status": 401,
+  "seconds": 0.92,
+  "bytes": 147,
+  "ratelimit_headers": {},
+  "body_head": "[dipangkas: 147 karakter teks pihak ketiga]"
+ }
+}

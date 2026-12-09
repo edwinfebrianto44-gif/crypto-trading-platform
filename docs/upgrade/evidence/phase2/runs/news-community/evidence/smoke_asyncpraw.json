@@ -1,0 +1,5 @@
+{
+  "version": "8.0.3",
+  "ok": false,
+  "error": "MissingRequiredAttributeException: Required configuration setting 'client_id' missing. \nThis setting can be provided in a praw.ini file, as a keyword argument to the Reddit class constructor, or as an environment variable."
+}

@@ -1,0 +1,376 @@
+{
+ "alternative_me_fng": {
+  "url": "https://api.alternative.me/fng/?limit=3&format=json",
+  "robots": "robots HTTP 404",
+  "latency_ms": 262,
+  "status": 200,
+  "content_type": "application/json",
+  "bytes": 411,
+  "parsed": {
+   "data": [
+    {
+     "value": "5",
+     "value_classification": "Extreme Fear",
+     "timestamp": "1796774400",
+     "time_until_update": "72250"
+    },
+    {
+     "value": "7",
+     "value_classification": "Extreme Fear",
+     "timestamp": "1796688000"
+    },
+    {
+     "value": "6",
+     "value_classification": "Extreme Fear",
+     "timestamp": "1796601600"
+    }
+   ],
+   "metadata": {
+    "error": null
+   }
+  }
+ },
+ "forexfactory_thisweek_json": {
+  "url": "https://nfs.faireconomy.media/ff_calendar_thisweek.json",
+  "robots": "allowed",
+  "latency_ms": 43,
+  "status": 200,
+  "content_type": "application/json",
+  "bytes": 14184,
+  "headers": {
+   "cache-control": "public, max-age=60",
+   "age": "0",
+   "last-modified": "Wed, 09 Dec 2026 03:42:15 GMT",
+   "etag": "W/\"6b18ce17-3768\""
+  },
+  "parsed": {
+   "events": 105,
+   "high": 23,
+   "fields": [
+    "country",
+    "date",
+    "forecast",
+    "impact",
+    "previous",
+    "title"
+   ],
+   "usd_high_sample": [
+    [
+     "2026-12-09T14:00:00-05:00",
+     "Federal Funds Rate",
+     "4.25%",
+     "4.00%"
+    ],
+    [
+     "2026-12-09T14:00:00-05:00",
+     "FOMC Economic Projections",
+     "",
+     ""
+    ],
+    [
+     "2026-12-09T14:00:00-05:00",
+     "FOMC Statement",
+     "",
+     ""
+    ],
+    [
+     "2026-12-09T14:30:00-05:00",
+     "FOMC Press Conference",
+     "",
+     ""
+    ],
+    [
+     "2026-12-10T08:30:00-05:00",
+     "Core CPI m/m",
+     "0.2%",
+     "0.3%"
+    ],
+    [
+     "2026-12-10T08:30:00-05:00",
+     "Core CPI y/y",
+     "2.9%",
+     "2.6%"
+    ],
+    [
+     "2026-12-10T08:30:00-05:00",
+     "CPI m/m",
+     "-0.1%",
+     "0.4%"
+    ],
+    [
+     "2026-12-10T08:30:00-05:00",
+     "CPI y/y",
+     "3.7%",
+     "3.7%"
+    ]
+   ]
+  }
+ },
+ "fomc_calendar_page": {
+  "url": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+  "robots": "robots HTTP 404",
+  "latency_ms": 313,
+  "status": 200,
+  "content_type": "text/html",
+  "bytes": 166359,
+  "headers": {
+   "last-modified": "Wed, 18 Nov 2026 19:00:32 GMT"
+  },
+  "parsed": {
+   "years_listed": [
+    "2026",
+    "2025",
+    "2024",
+    "2023",
+    "2022",
+    "2021"
+   ],
+   "2026": [
+    "January 27-28",
+    "March 17-18*",
+    "April 28-29",
+    "June 16-17*"
+   ],
+   "2027": [
+    "January 26-27",
+    "March 16-17",
+    "April 27-28",
+    "June 8-9",
+    "July 27-28",
+    "September 14-15",
+    "October 26-27",
+    "November 16-17"
+   ]
+  }
+ },
+ "bls_schedule_ics": {
+  "url": "https://www.bls.gov/schedule/news_release/bls.ics",
+  "robots": "allowed",
+  "latency_ms": 27,
+  "status": 200,
+  "content_type": "text/calendar",
+  "bytes": 80672,
+  "headers": {
+   "last-modified": "Wed, 10 Jun 2026 16:56:37 GMT",
+   "etag": "\"8090a419faf8dc1:0\""
+  },
+  "parsed": {
+   "events": 313,
+   "cpi_events": [
+    [
+     "20250115T083000",
+     "Consumer Price Index"
+    ],
+    [
+     "20250212T083000",
+     "Consumer Price Index"
+    ],
+    [
+     "20250312T083000",
+     "Consumer Price Index"
+    ],
+    [
+     "20250410T083000",
+     "Consumer Price Index"
+    ],
+    [
+     "20250513T083000",
+     "Consumer Price Index"
+    ],
+    [
+     "20250611T083000",
+     "Consumer Price Index"
+    ]
+   ],
+   "has_tzid": true
+  }
+ },
+ "bi_news_release_page": {
+  "url": "https://www.bi.go.id/id/publikasi/ruang-media/news-release/default.aspx",
+  "robots": "allowed",
+  "latency_ms": 1165,
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "bytes": 682715,
+  "headers": {
+   "cache-control": "private, max-age=0",
+   "last-modified": "Wed, 09 Dec 2026 03:55:52 GMT"
+  },
+  "parsed": {
+   "title": "Berita Terkini (Siaran Pers)",
+   "len": 682700
+  }
+ },
+ "ojk_siaran_pers_page": {
+  "url": "https://www.ojk.go.id/id/berita-dan-kegiatan/siaran-pers/Default.aspx",
+  "robots": "robots HTTP 404",
+  "latency_ms": 2695,
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "bytes": 397139,
+  "headers": {
+   "cache-control": "private, max-age=0",
+   "last-modified": "Wed, 09 Dec 2026 03:55:54 GMT"
+  },
+  "parsed": {
+   "title": "Siaran Pers",
+   "len": 397125
+  }
+ },
+ "binance_cms_announcements": {
+  "url": "https://www.binance.com/bapi/composite/v1/public/cms/article/list/query?type=1&pageNo=1&pageSize=5",
+  "robots": "robots error ConnectError",
+  "latency_ms": 104,
+  "error": "ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)"
+ },
+ "binance_system_status": {
+  "url": "https://api.binance.com/sapi/v1/system/status",
+  "latency_ms": 225,
+  "error": "ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)"
+ },
+ "indodax_server_time": {
+  "url": "https://indodax.com/api/server_time",
+  "robots": "robots error ConnectError",
+  "latency_ms": 100,
+  "error": "ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)"
+ },
+ "defillama_hacks": {
+  "url": "https://api.llama.fi/hacks",
+  "robots": "robots error ConnectError",
+  "latency_ms": 107,
+  "error": "ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)"
+ },
+ "defillama_emissions": {
+  "url": "https://api.llama.fi/emissions",
+  "latency_ms": 106,
+  "error": "ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)"
+ },
+ "coindesk_data_news_nokey": {
+  "url": "https://data-api.coindesk.com/news/v1/article/list?lang=EN&limit=5",
+  "robots": "robots error ConnectError",
+  "latency_ms": 105,
+  "error": "ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)"
+ },
+ "cryptocompare_minapi_news_nokey": {
+  "url": "https://min-api.cryptocompare.com/data/v2/news/?lang=EN",
+  "robots": "robots error ConnectError",
+  "latency_ms": 142,
+  "error": "ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)"
+ },
+ "cryptopanic_api_public": {
+  "url": "https://cryptopanic.com/api/developer/v2/posts/?public=true",
+  "robots": "robots error ConnectError",
+  "latency_ms": 123,
+  "error": "ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)"
+ },
+ "reddit_rss": {
+  "url": "https://www.reddit.com/r/CryptoCurrency/.rss",
+  "robots": "DISALLOWED for *",
+  "latency_ms": 272,
+  "status": 404,
+  "content_type": "application/atom+xml; charset=UTF-8",
+  "bytes": 266,
+  "headers": {
+   "x-ratelimit-remaining": "0.0",
+   "x-ratelimit-used": "1",
+   "x-ratelimit-reset": "0",
+   "cache-control": "private, no-store"
+  },
+  "body_head": "[dipangkas: 266 karakter teks pihak ketiga]"
+ },
+ "reddit_new_json": {
+  "url": "https://www.reddit.com/r/CryptoCurrency/new.json?limit=25",
+  "latency_ms": 345,
+  "status": 403,
+  "content_type": "text/html",
+  "bytes": 189908,
+  "headers": {
+   "retry-after": "0",
+   "cache-control": "private, no-store"
+  },
+  "body_head": "[dipangkas: 300 karakter teks pihak ketiga]"
+ },
+ "reddit_old_json": {
+  "url": "https://old.reddit.com/r/CryptoCurrency/new.json?limit=25",
+  "robots": "DISALLOWED for *",
+  "latency_ms": 1025,
+  "status": 403,
+  "content_type": "text/html",
+  "bytes": 189908,
+  "headers": {
+   "retry-after": "0",
+   "cache-control": "private, no-store"
+  },
+  "body_head": "[dipangkas: 300 karakter teks pihak ketiga]"
+ },
+ "bsky_public_searchPosts": {
+  "url": "https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=bitcoin&limit=25&sort=latest",
+  "robots": "allowed",
+  "latency_ms": 17,
+  "status": 403,
+  "content_type": "text/html",
+  "bytes": 2334,
+  "headers": {
+   "cache-control": "no-cache, no-store, max-age=0"
+  },
+  "body_head": "[dipangkas: 300 karakter teks pihak ketiga]"
+ },
+ "tme_s_preview_binance_announcements": {
+  "url": "https://t.me/s/binance_announcements",
+  "robots": "robots HTTP 404",
+  "latency_ms": 339,
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "bytes": 132777,
+  "headers": {
+   "cache-control": "no-store"
+  },
+  "parsed": {
+   "messages": 20,
+   "last_dates": [
+    "2026-12-08T09:33:38+00:00",
+    "2026-12-08T11:01:33+00:00",
+    "2026-12-08T12:01:44+00:00"
+   ],
+   "sample": " Introducing Strategy Hub on Binance AI Pro   Binance is excited to announce the launch of Strategy Hub on Binance AI Pro, a curated selection of popular strate"
+  }
+ },
+ "tme_s_preview_whale_alert": {
+  "url": "https://t.me/s/whale_alert_io",
+  "latency_ms": 253,
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "bytes": 96716,
+  "headers": {
+   "cache-control": "no-store"
+  },
+  "parsed": {
+   "messages": 20,
+   "last_dates": [
+    "2026-12-09T03:12:12+00:00",
+    "2026-12-09T03:12:12+00:00",
+    "2026-12-09T03:31:59+00:00"
+   ],
+   "sample": "  📉     📉     📉   Megaport says five  Latitude.sh  servers were compromised in a cyber incident affecting Solana validator hosting  Read Analysis "
+  }
+ },
+ "_run_utc": "2026-12-09T03:56:04+00:00",
+ "_robots_cache": {
+  "https://api.alternative.me": "robots HTTP 404",
+  "https://nfs.faireconomy.media": "parsed",
+  "https://www.federalreserve.gov": "robots HTTP 404",
+  "https://www.bls.gov": "parsed",
+  "https://www.bi.go.id": "parsed",
+  "https://www.ojk.go.id": "robots HTTP 404",
+  "https://www.binance.com": "robots error ConnectError",
+  "https://indodax.com": "robots error ConnectError",
+  "https://api.llama.fi": "robots error ConnectError",
+  "https://data-api.coindesk.com": "robots error ConnectError",
+  "https://min-api.cryptocompare.com": "robots error ConnectError",
+  "https://cryptopanic.com": "robots error ConnectError",
+  "https://www.reddit.com": "parsed",
+  "https://old.reddit.com": "parsed",
+  "https://public.api.bsky.app": "parsed",
+  "https://t.me": "robots HTTP 404"
+ }
+}

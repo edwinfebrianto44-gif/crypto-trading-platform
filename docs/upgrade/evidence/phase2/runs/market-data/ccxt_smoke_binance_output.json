@@ -1,0 +1,231 @@
+{
+  "started_utc": "2026-12-09T03:58:09+00:00",
+  "rest": {
+    "load_markets_s": 2.33,
+    "markets_total": 3763,
+    "spot_usdt_active": 536,
+    "idr_markets_active": [
+      "ADA/IDR",
+      "ARB/IDR",
+      "ASTER/IDR",
+      "AVAX/IDR",
+      "BNB/IDR",
+      "BTC/IDR",
+      "DOGE/IDR",
+      "DOGS/IDR",
+      "ETH/IDR",
+      "FLOKI/IDR",
+      "GRAM/IDR",
+      "HBAR/IDR",
+      "MANTA/IDR",
+      "ONDO/IDR",
+      "POL/IDR",
+      "RENDER/IDR",
+      "SCR/IDR",
+      "SOL/IDR",
+      "SUI/IDR",
+      "TAO/IDR",
+      "TKO/IDR",
+      "U/IDR",
+      "USDC/IDR",
+      "USDT/IDR",
+      "VIRTUAL/IDR",
+      "WIF/IDR",
+      "WLD/IDR",
+      "XRP/IDR",
+      "ZIL/IDR"
+    ],
+    "unified_market_sample": {
+      "id": "BTCUSDT",
+      "symbol": "BTC/USDT",
+      "base": "BTC",
+      "quote": "USDT",
+      "type": "spot",
+      "active": true,
+      "precision": {
+        "amount": 1e-05,
+        "price": 0.01,
+        "base": 1e-08,
+        "quote": 1e-08
+      },
+      "limits": {
+        "leverage": {
+          "min": null,
+          "max": null
+        },
+        "amount": {
+          "min": 1e-05,
+          "max": 9000.0
+        },
+        "price": {
+          "min": 0.01,
+          "max": 1000000.0
+        },
+        "cost": {
+          "min": 5.0,
+          "max": 9000000.0
+        },
+        "market": {
+          "min": 0.0,
+          "max": 143.93131401
+        }
+      }
+    },
+    "fetch_ticker": {
+      "symbol": "BTC/USDT",
+      "datetime": "2026-12-09T03:58:11.001Z",
+      "bid": 47407.55,
+      "ask": 47407.56,
+      "last": 47407.56,
+      "baseVolume": 23847.00835,
+      "quoteVolume": 1127878960.569163,
+      "percentage": 0.763
+    },
+    "fetch_ticker_usdt_idr": {
+      "symbol": "USDT/IDR",
+      "datetime": "2026-12-09T03:58:09.043Z",
+      "bid": 18417.0,
+      "ask": 18418.0,
+      "last": 18418.0,
+      "quoteVolume": 28501465381.76
+    },
+    "fetch_tickers_symbols": [
+      "BTC/USDT",
+      "ETH/USDT",
+      "SOL/USDT"
+    ],
+    "fetch_order_book": {
+      "bids": [
+        [
+          47405.23,
+          1.24512
+        ],
+        [
+          47405.22,
+          0.00077
+        ],
+        [
+          47405.0,
+          0.00022
+        ]
+      ],
+      "asks": [
+        [
+          47405.24,
+          0.92902
+        ],
+        [
+          47405.25,
+          0.00088
+        ],
+        [
+          47405.99,
+          0.00024
+        ]
+      ],
+      "nonce": 104941017072,
+      "datetime": null
+    },
+    "fetch_ohlcv_1m": [
+      [
+        "2026-12-09T03:56:00+00:00",
+        47407.13,
+        47465.94,
+        47398.48,
+        47401.47,
+        28.18212
+      ],
+      [
+        "2026-12-09T03:57:00+00:00",
+        47401.47,
+        47462.37,
+        47388.79,
+        47407.68,
+        12.21602
+      ],
+      [
+        "2026-12-09T03:58:00+00:00",
+        47407.68,
+        47416.54,
+        47403.0,
+        47405.24,
+        1.21007
+      ]
+    ],
+    "fetch_trades": [
+      {
+        "datetime": "2026-12-09T03:58:12.200Z",
+        "side": "sell",
+        "price": 47405.23,
+        "amount": 0.00082,
+        "takerOrMaker": null
+      },
+      {
+        "datetime": "2026-12-09T03:58:12.201Z",
+        "side": "sell",
+        "price": 47405.23,
+        "amount": 0.00082,
+        "takerOrMaker": null
+      },
+      {
+        "datetime": "2026-12-09T03:58:12.266Z",
+        "side": "sell",
+        "price": 47405.23,
+        "amount": 0.00422,
+        "takerOrMaker": null
+      }
+    ],
+    "20_parallel_fetch_ticker_s": 0.8,
+    "rateLimit_ms": 50,
+    "http_calls": [
+      "GET https://data-api.binance.vision/api/v3/exchangeInfo",
+      "GET https://data-api.binance.vision/api/v3/ticker/24hr",
+      "GET https://data-api.binance.vision/api/v3/ticker/24hr",
+      "GET https://data-api.binance.vision/api/v3/ticker/24hr",
+      "GET https://data-api.binance.vision/api/v3/depth",
+      "GET https://data-api.binance.vision/api/v3/klines",
+      "GET https://data-api.binance.vision/api/v3/aggTrades",
+      "GET https://data-api.binance.vision/api/v3/ticker/24hr",
+      "GET https://data-api.binance.vision/api/v3/ticker/24hr",
+      "GET https://data-api.binance.vision/api/v3/ticker/24hr",
+      "GET https://data-api.binance.vision/api/v3/ticker/24hr",
+      "GET https://data-api.binance.vision/api/v3/ticker/24hr",
+      "... 27 total"
+    ],
+    "last_response_headers_weight": "77"
+  },
+  "ws": {
+    "ccxt_pro_ws_url_default_spot": "wss://stream.binance.com:9443/ws",
+    "watch_ticker_3_updates": [
+      {
+        "datetime": "2026-12-09T03:58:17.013Z",
+        "last": 47405.97,
+        "bid": 47405.96,
+        "ask": 47405.97
+      },
+      {
+        "datetime": "2026-12-09T03:58:18.013Z",
+        "last": 47409.69,
+        "bid": 47409.68,
+        "ask": 47409.69
+      },
+      {
+        "datetime": "2026-12-09T03:58:19.003Z",
+        "last": 47409.69,
+        "bid": 47409.68,
+        "ask": 47409.69
+      }
+    ],
+    "watch_ticker_s": 5.36,
+    "watch_order_book_top": {
+      "bid": [
+        47409.68,
+        0.71617
+      ],
+      "ask": [
+        47409.69,
+        0.96027
+      ]
+    }
+  }
+}

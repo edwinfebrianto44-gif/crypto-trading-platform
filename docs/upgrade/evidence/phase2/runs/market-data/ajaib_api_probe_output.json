@@ -1,0 +1,29 @@
+{
+ "fetched_utc": "2026-12-09T04:20:19+00:00",
+ "openapi_market_info": {
+  "status": 200,
+  "bytes": 7390
+ },
+ "authentication": {
+  "status": 200,
+  "bytes": 2350
+ },
+ "apis_index": {
+  "status": 200,
+  "bytes": 8596
+ },
+ "https://api.ajaib.co.id/coin/internal/v1/public/time": {
+  "status": 403,
+  "content_type": "text/html; charset=UTF-8",
+  "bytes": 4546,
+  "server": "cloudflare",
+  "body_head": "[dipangkas: 600 karakter teks pihak ketiga]"
+ },
+ "https://api.ajaib.co.id/coin/internal/v1/public/exchange-info": {
+  "status": 403,
+  "content_type": "text/html; charset=UTF-8",
+  "bytes": 4546,
+  "server": "cloudflare",
+  "body_head": "[dipangkas: 600 karakter teks pihak ketiga]"
+ }
+}

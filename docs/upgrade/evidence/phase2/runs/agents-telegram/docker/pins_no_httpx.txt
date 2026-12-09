@@ -1,0 +1,10 @@
+# pins.txt without the httpx pin (to let python-telegram-bot choose its own httpx).
+sqlalchemy[asyncio]==2.1.10
+asyncpg==0.32.0
+alembic==1.20.1
+redis==8.2.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+structlog==26.1.0
+pyyaml==6.0.4
+websockets==17.4

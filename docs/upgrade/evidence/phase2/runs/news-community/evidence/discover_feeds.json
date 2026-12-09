@@ -1,0 +1,79 @@
+{
+  "https://rekt.news/": {
+    "status": 200,
+    "final_url": "https://rekt.news/",
+    "latency_ms": 167,
+    "alternate_feeds": [],
+    "rss_like_hrefs": []
+  },
+  "https://hacked.slowmist.io/": {
+    "status": 200,
+    "final_url": "https://hacked.slowmist.io/",
+    "latency_ms": 1330,
+    "alternate_feeds": [],
+    "rss_like_hrefs": []
+  },
+  "https://www.kontan.co.id/": {
+    "status": 200,
+    "final_url": "https://www.kontan.co.id/",
+    "latency_ms": 252,
+    "alternate_feeds": [],
+    "rss_like_hrefs": [
+      "https://www.kontan.co.id/feed"
+    ]
+  },
+  "https://www.bisnis.com/": {
+    "status": 403,
+    "final_url": "https://www.bisnis.com/",
+    "latency_ms": 199,
+    "alternate_feeds": [],
+    "rss_like_hrefs": []
+  },
+  "https://market.bisnis.com/": {
+    "status": 403,
+    "final_url": "https://market.bisnis.com/",
+    "latency_ms": 315,
+    "alternate_feeds": [],
+    "rss_like_hrefs": []
+  },
+  "https://www.cnbcindonesia.com/cryptocurrency": {
+    "status": 404,
+    "final_url": "https://www.cnbcindonesia.com/cryptocurrency",
+    "latency_ms": 168,
+    "alternate_feeds": [],
+    "rss_like_hrefs": []
+  },
+  "https://www.bi.go.id/id/default.aspx": {
+    "status": 200,
+    "final_url": "https://www.bi.go.id/id/default.aspx",
+    "latency_ms": 9517,
+    "alternate_feeds": [],
+    "rss_like_hrefs": []
+  },
+  "https://www.ojk.go.id/id/Default.aspx": {
+    "status": 200,
+    "final_url": "https://www.ojk.go.id/id/Default.aspx",
+    "latency_ms": 2132,
+    "alternate_feeds": [],
+    "rss_like_hrefs": []
+  },
+  "https://www.dlnews.com/": {
+    "status": 200,
+    "final_url": "https://www.dlnews.com/",
+    "latency_ms": 973,
+    "alternate_feeds": [],
+    "rss_like_hrefs": [
+      "/rss/"
+    ]
+  },
+  "https://ofac.treasury.gov/recent-actions": {
+    "status": 200,
+    "final_url": "https://ofac.treasury.gov/recent-actions",
+    "latency_ms": 587,
+    "alternate_feeds": [],
+    "rss_like_hrefs": []
+  },
+  "https://www.coinglass.com/": {
+    "error": "ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)"
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "updated": "2026-12-09T05:14:13+00:00",
+  "interval_s": 120,
+  "stats": {
+    "CNBC Indonesia (all)": {
+      "polls": 37,
+      "not_modified": 0,
+      "errors": 0,
+      "bytes": 4273362,
+      "new_items": 33
+    },
+    "CNBC Indonesia market": {
+      "polls": 37,
+      "not_modified": 0,
+      "errors": 0,
+      "bytes": 4418212,
+      "new_items": 5
+    },
+    "Antara ekonomi-finansial": {
+      "polls": 37,
+      "not_modified": 0,
+      "errors": 0,
+      "bytes": 1135530,
+      "new_items": 0
+    },
+    "Protos": {
+      "polls": 37,
+      "not_modified": 36,
+      "errors": 0,
+      "bytes": 110165,
+      "new_items": 0
+    },
+    "DL News": {
+      "polls": 37,
+      "not_modified": 0,
+      "errors": 0,
+      "bytes": 10124347,
+      "new_items": 0
+    },
+    "SEC press releases": {
+      "polls": 37,
+      "not_modified": 33,
+      "errors": 0,
+      "bytes": 74120,
+      "new_items": 0
+    },
+    "Fed press_all": {
+      "polls": 37,
+      "not_modified": 36,
+      "errors": 0,
+      "bytes": 14541,
+      "new_items": 0
+    }
+  },
+  "delay_min": {
+    "CNBC Indonesia (all)": {
+      "n": 33,
+      "median": 2.7,
+      "min": 1.2,
+      "max": 63.0
+    },
+    "CNBC Indonesia market": {
+      "n": 5,
+      "median": 2.9,
+      "min": 2.2,
+      "max": 4.1
+    },
+    "Antara ekonomi-finansial": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    },
+    "Protos": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    },
+    "DL News": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    },
+    "SEC press releases": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    },
+    "Fed press_all": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    }
+  }
+}

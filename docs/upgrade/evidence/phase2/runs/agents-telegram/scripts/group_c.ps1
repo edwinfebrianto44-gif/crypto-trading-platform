@@ -1,0 +1,6 @@
+$s = "d:\projectIndividu\ctp-research-tmp\agents-telegram\scripts\mkvenv.ps1"
+$p = "d:\projectIndividu\ctp-research-tmp\agents-telegram\pins.txt"
+powershell -NoProfile -ExecutionPolicy Bypass -File $s mpl -r $p "matplotlib==3.11.2"
+powershell -NoProfile -ExecutionPolicy Bypass -File $s mplfinance -r $p "mplfinance==0.12.10b0"
+powershell -NoProfile -ExecutionPolicy Bypass -File $s pillow -r $p "pillow==13.0.0"
+"GROUP C DONE"

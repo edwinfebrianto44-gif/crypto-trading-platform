@@ -1,0 +1,8 @@
+$s = "d:\projectIndividu\ctp-research-tmp\agents-telegram\scripts\mkvenv.ps1"
+$p = "d:\projectIndividu\ctp-research-tmp\agents-telegram\pins.txt"
+$pn = "d:\projectIndividu\ctp-research-tmp\agents-telegram\pins_no_httpx.txt"
+powershell -NoProfile -ExecutionPolicy Bypass -File $s langgraph -r $p "langgraph==1.3.0"
+powershell -NoProfile -ExecutionPolicy Bypass -File $s ptb -r $p "python-telegram-bot==22.8"
+powershell -NoProfile -ExecutionPolicy Bypass -File $s ptbnopin -r $pn "python-telegram-bot==22.8"
+powershell -NoProfile -ExecutionPolicy Bypass -File $s aiogram -r $p "aiogram==3.34.0"
+"GROUP B DONE"

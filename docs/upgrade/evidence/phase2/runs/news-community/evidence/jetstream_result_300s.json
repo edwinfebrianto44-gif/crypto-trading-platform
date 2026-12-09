@@ -1,0 +1,77 @@
+{
+  "url": "wss://jetstream2.us-east.bsky.network/subscribe?wantedCollections=app.bsky.feed.post",
+  "seconds": 310.1,
+  "connect_ms": 1371,
+  "totals": {
+    "events": 18686,
+    "posts_created": 10702,
+    "kind_identity": 7472,
+    "op_delete": 424,
+    "match_cashtag": 7,
+    "kind_account": 85,
+    "match_btc": 16,
+    "match_any_btc_eth_crypto": 30,
+    "match_crypto_word": 20,
+    "match_eth": 3,
+    "op_update": 3
+  },
+  "posts_per_min": 2070.4,
+  "btc_eth_crypto_mentions_per_min": 5.8,
+  "btc_mentions_per_min": 3.1,
+  "eth_mentions_per_min": 0.6,
+  "per_minute": {
+    "0": {
+      "posts": 1853,
+      "cashtag": 1,
+      "btc": 2,
+      "any": 3,
+      "crypto_word": 1
+    },
+    "1": {
+      "posts": 3003,
+      "btc": 10,
+      "any": 18,
+      "eth": 2,
+      "crypto_word": 11,
+      "cashtag": 1
+    },
+    "2": {
+      "posts": 2126,
+      "btc": 2,
+      "eth": 1,
+      "crypto_word": 2,
+      "any": 3,
+      "cashtag": 1
+    },
+    "3": {
+      "posts": 1905,
+      "cashtag": 4,
+      "crypto_word": 2,
+      "any": 2
+    },
+    "4": {
+      "posts": 1815,
+      "btc": 2,
+      "crypto_word": 4,
+      "any": 4
+    },
+    "5": {}
+  },
+  "langs_of_matches": {
+    "en": 16,
+    "(none)": 14
+  },
+  "bytes_rx": 11205393,
+  "mb_per_min": 2.17,
+  "event_lag_ms_median": 758.0,
+  "samples_truncated": [
+    "coin - bsv, ticker - bsv, name - Bitcoin SV, algo - SHA256, hashrate - 4.5612551344922E+16, workers ",
+    "Can Microsoft’s push for AI regulation help Bitcoin recover? share.google/G4RfrRgwR5f6...",
+    "🧠 Smart Money ACCUMULATED $16,285 of #NEAR 💵 Price: $2.843000 Size: 5.73K NEAR 📈 Trend: 15m +0.53% |",
+    "💵 Bitcoin Fiat Price 🇺🇸 BTCUSDT 🔼 0.82% $47,434.06 🇧🇷 BTCBRL 🔼 1.30% R$ 272.084,00 #Bitcoin",
+    "#Bitcoin is currently trading at: 💰 $47,398.34 (0.77% in the last 1h)",
+    "teckel Web3 API hourly update Eth price (USD): 1418.71 (+0.1% 1 hr, -1.3% 24 hr) Click for API detai",
+    "🧾 Estimated fee for 140 vB tx: 256.34 sats (0.12 USD) 📦 Fee rate from node: 0.00001831 BTC/kvB 📏 Con",
+    "⚡ Make Bitcoin payments easier! Integrate Bitcoin QR code generation directly into your website or a"
+  ]
+}

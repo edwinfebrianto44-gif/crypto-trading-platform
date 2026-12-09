@@ -1,0 +1,109 @@
+{
+  "ccxt_version": "4.5.96",
+  "market": {
+    "id": "btcidr",
+    "symbol": "BTC/IDR",
+    "base": "BTC",
+    "quote": "IDR",
+    "active": true,
+    "taker": 0.3,
+    "maker": 0,
+    "precision": {
+      "amount": 1e-08,
+      "price": 1e-08,
+      "cost": 1.0
+    },
+    "limits": {
+      "leverage": {
+        "min": null,
+        "max": null
+      },
+      "amount": {
+        "min": 0.0001,
+        "max": null
+      },
+      "price": {
+        "min": 50000.0,
+        "max": null
+      },
+      "cost": {
+        "min": null,
+        "max": null
+      }
+    }
+  },
+  "ticker": {
+    "symbol": "BTC/IDR",
+    "timestamp": 1571206340000,
+    "bid": 116938000.0,
+    "ask": 117136000.0,
+    "last": 117136000.0,
+    "high": 120009000.0,
+    "low": 116735000.0,
+    "baseVolume": 218.31103295,
+    "quoteVolume": 25831203178.0
+  },
+  "order_book": {
+    "bids": [
+      [
+        116938000.0,
+        0.5
+      ],
+      [
+        116900000.0,
+        1.2
+      ]
+    ],
+    "asks": [
+      [
+        117136000.0,
+        0.3
+      ],
+      [
+        117200000.0,
+        2.0
+      ]
+    ]
+  },
+  "trades": [
+    {
+      "id": "1623489",
+      "timestamp": 1571207236000,
+      "side": "buy",
+      "price": 117100000.0,
+      "amount": 0.02,
+      "cost": 2342000.0
+    },
+    {
+      "id": "1623490",
+      "timestamp": 1571207255000,
+      "side": "sell",
+      "price": 117136000.0,
+      "amount": 0.0123,
+      "cost": 1440772.8
+    }
+  ],
+  "ohlcv": [
+    [
+      1699328700000,
+      117000000.0,
+      117200000.0,
+      116900000.0,
+      117136000.0,
+      1.234
+    ]
+  ],
+  "ohlcv_5m": "accepted",
+  "fetch_tickers_symbols": [
+    "BTC/IDR"
+  ],
+  "urls_called": [
+    "GET https://indodax.com/api/pairs",
+    "GET https://indodax.com/api/ticker/btcidr",
+    "GET https://indodax.com/api/depth/btcidr",
+    "GET https://indodax.com/api/trades/btcidr",
+    "GET https://indodax.com/tradingview/history_v2?to=1796788743&tf=1&symbol=btcidr&from=1699328700",
+    "GET https://indodax.com/tradingview/history_v2?to=1796788743&tf=5m&symbol=btcidr&from=1796788442",
+    "GET https://indodax.com/api/ticker_all"
+  ]
+}

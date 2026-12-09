@@ -1,0 +1,35 @@
+base site_packages_bytes=81467705 dist_info=24 import_median_s=1.748 first_s=2.925
+genai site_packages_bytes=123960592 dist_info=40 import_median_s=1.824 first_s=1.767
+pydai site_packages_bytes=152980577 dist_info=46 import_median_s=3.464 first_s=4.140
+langgraph site_packages_bytes=135746563 dist_info=49 import_median_s=2.259 first_s=2.982
+langgraph_lcgenai site_packages_bytes=175449524 dist_info=58 import_median_s=4.692 first_s=5.100
+ptb site_packages_bytes=88643417 dist_info=25 import_median_s=1.053 first_s=1.356
+aiogram site_packages_bytes=103050677 dist_info=35 import_median_s=7.194 first_s=6.502
+mpl site_packages_bytes=249758575 dist_info=35 import_median_s=1.608 first_s=2.276
+pillow site_packages_bytes=103301355 dist_info=25 import_median_s=0.216 first_s=0.251
+--- smoke tests on Linux
+smoke_own_httpx on base: exit=0 7 true-flags, 0 false-flags
+smoke_rest_gemini on base: exit=0 6 true-flags, 4 false-flags
+smoke_genai on genai: exit=0 11 true-flags, 0 false-flags
+smoke_pydai on pydai: exit=0 7 true-flags, 0 false-flags
+smoke_langgraph on langgraph: exit=0 3 true-flags, 0 false-flags
+smoke_ptb on ptb: exit=0 5 true-flags, 0 false-flags
+smoke_aiogram on aiogram: exit=0 6 true-flags, 0 false-flags
+--- charts on Linux (user app, HOME=/app not writable)
+mkdir -p failed for path /app/.config/matplotlib: [Errno 13] Permission denied: '/app/.config'
+Matplotlib created a temporary cache directory at /tmp/matplotlib-cyy1j0_q because there was an issue with the default path (/app/.config/matplotlib); it is highly recommended to set the MPLCONFIGDIR environment variable to a writable directory, in particular to speed up the import of Matplotlib and to better support multiprocessing.
+{"lib": "matplotlib 3.11.2", "auto_backend": "agg", "backend": "Agg", "font": "DejaVuSans.ttf", "font_in_mpl_data": true, "mplconfigdir": "/tmp/matplotlib-cyy1j0_q", "cachedir": "/tmp/matplotlib-cyy1j0_q", "import_s": 2.638, "first_render_s": 0.38, "warm_render_s": 0.41, "png_bytes": 58864, "peak_rss_mb": 89.7, "out": "/work/evidence/charts/mpl_linux.png"}
+mpl with MPLCONFIGDIR=/tmp/mpl, run 1 then run 2 in the same container:
+{"lib": "matplotlib 3.11.2", "auto_backend": "agg", "backend": "Agg", "font": "DejaVuSans.ttf", "font_in_mpl_data": true, "mplconfigdir": "/tmp/mpl", "cachedir": "/tmp/mpl", "import_s": 1.46, "first_render_s": 0.396, "warm_render_s": 0.414, "png_bytes": 58864, "peak_rss_mb": 89.4, "out": "/work/evidence/charts/mpl_linux2.png"}
+{"lib": "matplotlib 3.11.2", "auto_backend": "agg", "backend": "Agg", "font": "DejaVuSans.ttf", "font_in_mpl_data": true, "mplconfigdir": "/tmp/mpl", "cachedir": "/tmp/mpl", "import_s": 1.808, "first_render_s": 0.567, "warm_render_s": 0.425, "png_bytes": 58864, "peak_rss_mb": 91.6, "out": "/work/evidence/charts/mpl_linux2.png"}
+{"lib": "pillow 13.0.0", "freetype": true, "import_s": 0.069, "first_render_s": 0.326, "warm_render_s": 0.069, "png_bytes": 21170, "peak_rss_mb": 26.4, "out": "/work/evidence/charts/pillow_linux.png"}
+mplfinance as shipped:
+{"lib": "mplfinance", "import_error": "ModuleNotFoundError: No module named 'six'"}
+mplfinance after 'pip install six' (ephemeral container, root):
+findfont: Failed to find font weight semibold for DejaVu Sans, now using 700.
+{"lib": "mplfinance 0.12.10b0 pandas 3.1.2 matplotlib 3.11.2", "import_s": 2.608, "first_render_s": 0.425, "warm_render_s": 0.319, "png_bytes": 55051, "peak_rss_mb": 127.3, "warnings": [], "out": "/work/evidence/charts/mplfinance_linux_six.png"}
+fonts / certificates in the slim image:
+ls: cannot access '/usr/share/fonts': No such file or directory
+/etc/ssl/certs/ca-certificates.crt
+ii  ca-certificates 20250419~deb12u2 all          Common CA certificates
+ALL MEASUREMENTS DONE

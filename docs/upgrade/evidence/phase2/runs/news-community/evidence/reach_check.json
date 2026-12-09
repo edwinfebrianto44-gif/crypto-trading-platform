@@ -1,0 +1,337 @@
+{
+  "hf finbert": {
+    "url": "https://huggingface.co/api/models/ProsusAI/finbert",
+    "latency_ms": 551,
+    "status": 200,
+    "id": "ProsusAI/finbert",
+    "lastModified": "2026-10-12T09:04:17.000Z",
+    "downloads": 3286955,
+    "likes": 1299,
+    "pipeline_tag": "text-classification",
+    "license": [
+      "license:cc-by-nc-sa-4.0"
+    ],
+    "files": [
+      ".gitattributes",
+      "README.md",
+      "config.json",
+      "flax_model.msgpack",
+      "model.safetensors",
+      "pytorch_model.bin",
+      "special_tokens_map.json",
+      "tf_model.h5",
+      "tokenizer_config.json",
+      "vocab.txt"
+    ],
+    "tags": [
+      "transformers",
+      "pytorch",
+      "tf",
+      "jax",
+      "safetensors",
+      "bert",
+      "text-classification",
+      "financial-sentiment-analysis",
+      "sentiment-analysis",
+      "finance",
+      "en",
+      "arxiv:1908.10063",
+      "license:cc-by-nc-sa-4.0",
+      "endpoints_compatible",
+      "deploy:azure",
+      "region:us"
+    ],
+    "cardData": {
+      "language": "en",
+      "license": "cc-by-nc-sa-4.0",
+      "tags": [
+        "financial-sentiment-analysis",
+        "sentiment-analysis",
+        "finance"
+      ],
+      "widget": [
+        {
+          "text": "Stocks rallied and the British pound gained."
+        }
+      ]
+    }
+  },
+  "hf cryptobert": {
+    "url": "https://huggingface.co/api/models/ElKulako/cryptobert",
+    "latency_ms": 277,
+    "status": 200,
+    "id": "ElKulako/cryptobert",
+    "lastModified": "2025-05-26T11:52:00.000Z",
+    "downloads": 240124,
+    "likes": 199,
+    "pipeline_tag": "text-classification",
+    "license": [
+      "license:mit"
+    ],
+    "files": [
+      ".gitattributes",
+      "README.md",
+      "config.json",
+      "merges.txt",
+      "model.safetensors",
+      "pytorch_model.bin",
+      "special_tokens_map.json",
+      "tokenizer.json",
+      "tokenizer_config.json",
+      "vocab.json"
+    ],
+    "tags": [
+      "transformers",
+      "pytorch",
+      "safetensors",
+      "roberta",
+      "text-classification",
+      "cryptocurrency",
+      "crypto",
+      "BERT",
+      "sentiment classification",
+      "NLP",
+      "bitcoin",
+      "ethereum",
+      "shib",
+      "social media",
+      "sentiment analysis",
+      "cryptocurrency sentiment analysis",
+      "en",
+      "dataset:ElKulako/stocktwits-crypto",
+      "license:mit",
+      "text-embeddings-inference",
+      "endpoints_compatible",
+      "deploy:azure",
+      "region:us"
+    ],
+    "cardData": {
+      "datasets": [
+        "ElKulako/stocktwits-crypto"
+      ],
+      "language": [
+        "en"
+      ],
+      "tags": [
+        "cryptocurrency",
+        "crypto",
+        "BERT",
+        "sentiment classification",
+        "NLP",
+        "bitcoin",
+        "ethereum",
+        "shib",
+        "social media",
+        "sentiment analysis",
+        "cryptocurrency sentiment analysis"
+      ],
+      "license": "mit"
+    }
+  },
+  "hf indo search": {
+    "url": "https://huggingface.co/api/models?search=indonesian%20sentiment&sort=downloads&direction=-1&limit=8",
+    "latency_ms": 279,
+    "status": 200,
+    "models": [
+      {
+        "id": "w11wo/indonesian-roberta-base-sentiment-classifier",
+        "downloads": 40490,
+        "likes": 64,
+        "lastModified": "2022-03-02T23:29:05.000Z",
+        "pipeline_tag": "text-classification"
+      },
+      {
+        "id": "ayameRushia/bert-base-indonesian-1.5G-sentiment-analysis-smsa",
+        "downloads": 3337,
+        "likes": 21,
+        "lastModified": "2022-03-02T23:29:05.000Z",
+        "pipeline_tag": "text-classification"
+      },
+      {
+        "id": "taufiqdp/indonesian-sentiment",
+        "downloads": 1245,
+        "likes": 3,
+        "lastModified": "2023-10-25T04:31:40.000Z",
+        "pipeline_tag": "text-classification"
+      },
+      {
+        "id": "Aardiiiiy/indobertweet-base-Indonesian-sentiment-analysis",
+        "downloads": 799,
+        "likes": 8,
+        "lastModified": "2024-08-04T20:09:39.000Z",
+        "pipeline_tag": "text-classification"
+      },
+      {
+        "id": "intanm/indonesian_financial_sentiment_analysis",
+        "downloads": 536,
+        "likes": 1,
+        "lastModified": "2023-03-15T06:56:05.000Z",
+        "pipeline_tag": "text-classification"
+      },
+      {
+        "id": "ayameRushia/roberta-base-indonesian-sentiment-analysis-smsa",
+        "downloads": 461,
+        "likes": 0,
+        "lastModified": "2022-03-02T23:29:05.000Z",
+        "pipeline_tag": "text-classification"
+      },
+      {
+        "id": "hanifnoerr/Fine-tuned-Indonesian-Sentiment-Classifier",
+        "downloads": 109,
+        "likes": 1,
+        "lastModified": "2023-04-07T01:10:10.000Z",
+        "pipeline_tag": "text-classification"
+      },
+      {
+        "id": "ayameRushia/roberta-base-indonesian-1.5G-sentiment-analysis-smsa",
+        "downloads": 57,
+        "likes": 4,
+        "lastModified": "2022-03-02T23:29:05.000Z",
+        "pipeline_tag": "text-classification"
+      }
+    ]
+  },
+  "hf indo search2": {
+    "url": "https://huggingface.co/api/models?search=indonesia%20sentiment&sort=downloads&direction=-1&limit=8",
+    "latency_ms": 268,
+    "status": 200,
+    "models": [
+      {
+        "id": "w11wo/indonesian-roberta-base-sentiment-classifier",
+        "downloads": 40490,
+        "likes": 64,
+        "lastModified": "2022-03-02T23:29:05.000Z",
+        "pipeline_tag": "text-classification"
+      },
+      {
+        "id": "mdhugol/indonesia-bert-sentiment-classification",
+        "downloads": 4451,
+        "likes": 35,
+        "lastModified": "2022-03-02T23:29:05.000Z",
+        "pipeline_tag": "text-classification"
+      },
+      {
+        "id": "ayameRushia/bert-base-indonesian-1.5G-sentiment-analysis-smsa",
+        "downloads": 3337,
+        "likes": 21,
+        "lastModified": "2022-03-02T23:29:05.000Z",
+        "pipeline_tag": "text-classification"
+      },
+      {
+        "id": "taufiqdp/indonesian-sentiment",
+        "downloads": 1245,
+        "likes": 3,
+        "lastModified": "2023-10-25T04:31:40.000Z",
+        "pipeline_tag": "text-classification"
+      },
+      {
+        "id": "Aardiiiiy/indobertweet-base-Indonesian-sentiment-analysis",
+        "downloads": 799,
+        "likes": 8,
+        "lastModified": "2024-08-04T20:09:39.000Z",
+        "pipeline_tag": "text-classification"
+      },
+      {
+        "id": "intanm/indonesian_financial_sentiment_analysis",
+        "downloads": 536,
+        "likes": 1,
+        "lastModified": "2023-03-15T06:56:05.000Z",
+        "pipeline_tag": "text-classification"
+      },
+      {
+        "id": "ayameRushia/roberta-base-indonesian-sentiment-analysis-smsa",
+        "downloads": 461,
+        "likes": 0,
+        "lastModified": "2022-03-02T23:29:05.000Z",
+        "pipeline_tag": "text-classification"
+      },
+      {
+        "id": "hanifnoerr/Fine-tuned-Indonesian-Sentiment-Classifier",
+        "downloads": 109,
+        "likes": 1,
+        "lastModified": "2023-04-07T01:10:10.000Z",
+        "pipeline_tag": "text-classification"
+      }
+    ]
+  },
+  "pypi torch": {
+    "url": "https://pypi.org/pypi/torch/json",
+    "latency_ms": 562,
+    "status": 200,
+    "version": "2.15.0",
+    "requires_python": ">=3.11",
+    "license": "Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib",
+    "upload_time": "2026-10-28T15:16:30",
+    "files": [
+      [
+        "torch-2.15.0-cp312-cp312-manylinux_2_28_x86_64.whl",
+        539.2
+      ],
+      [
+        "torch-2.15.0-cp312-cp312-win_amd64.whl",
+        126.7
+      ]
+    ],
+    "requires_dist_count": 17
+  },
+  "pypi onnxruntime": {
+    "url": "https://pypi.org/pypi/onnxruntime/json",
+    "latency_ms": 229,
+    "status": 200,
+    "version": "1.32.0",
+    "requires_python": ">=3.11",
+    "license": "MIT License",
+    "upload_time": "2026-11-13T11:05:56",
+    "files": [
+      [
+        "onnxruntime-1.32.0-cp312-cp312-manylinux_2_28_x86_64.whl",
+        27.8
+      ],
+      [
+        "onnxruntime-1.32.0-cp312-cp312-win_amd64.whl",
+        16.7
+      ]
+    ],
+    "requires_dist_count": 6
+  },
+  "pypi transformers": {
+    "url": "https://pypi.org/pypi/transformers/json",
+    "latency_ms": 131,
+    "status": 200,
+    "version": "5.27.0",
+    "requires_python": ">=3.11.0",
+    "license": "Apache 2.0 License",
+    "upload_time": "2026-12-07T17:05:09",
+    "files": [
+      [
+        "transformers-5.27.0-py3-none-any.whl",
+        14.0
+      ]
+    ],
+    "requires_dist_count": 250
+  },
+  "pypi tokenizers": {
+    "url": "https://pypi.org/pypi/tokenizers/json",
+    "latency_ms": 419,
+    "status": 200,
+    "version": "0.23.3",
+    "requires_python": ">=3.10",
+    "license": "",
+    "upload_time": "2026-10-09T10:00:51",
+    "files": [],
+    "requires_dist_count": 12
+  },
+  "pytorch cpu index": {
+    "url": "https://download.pytorch.org/whl/cpu/torch/",
+    "latency_ms": 1151,
+    "status": 200,
+    "cp312_cpu_wheels_tail": [
+      "torch-2.9.0+cpu-cp312-cp312-win_amd64.whl",
+      "torch-2.9.0+cpu-cp312-cp312-win_arm64.whl",
+      "torch-2.9.1+cpu-cp312-cp312-manylinux_2_28_aarch64.whl",
+      "torch-2.9.1+cpu-cp312-cp312-manylinux_2_28_x86_64.whl",
+      "torch-2.9.1+cpu-cp312-cp312-win_amd64.whl",
+      "torch-2.9.1+cpu-cp312-cp312-win_arm64.whl"
+    ]
+  }
+}

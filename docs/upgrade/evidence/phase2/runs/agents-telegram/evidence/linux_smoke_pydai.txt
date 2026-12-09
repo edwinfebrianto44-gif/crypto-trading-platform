@@ -1,0 +1,79 @@
+{
+ "pydantic-ai-slim": "2.80.0",
+ "google-genai": "2.34.0",
+ "httpx2": "2.18.1",
+ "TestModel_output": {
+  "intent": "beli",
+  "asset": "a",
+  "amount_idr": 0,
+  "quantity": 0.0,
+  "price_idr": 0
+ },
+ "FunctionModel_output": {
+  "intent": "beli",
+  "asset": "BTC",
+  "amount_idr": 10000,
+  "quantity": null,
+  "price_idr": null
+ },
+ "override_works": true,
+ "GoogleModelSettings_keys": [
+  "google_cached_content",
+  "google_cloud_service_tier",
+  "google_labels",
+  "google_logprobs",
+  "google_model_armor_config",
+  "google_safety_settings",
+  "google_thinking_config",
+  "google_top_logprobs",
+  "google_video_resolution"
+ ],
+ "GoogleProvider_init_params": [
+  "self",
+  "api_key",
+  "client",
+  "http_client",
+  "base_url",
+  "retry_options"
+ ],
+ "GoogleModel_tool_output": {
+  "ok": true,
+  "request_keys": [
+   "contents",
+   "generationConfig",
+   "systemInstruction",
+   "toolConfig",
+   "tools"
+  ],
+  "generationConfig": {
+   "temperature": 0.0,
+   "responseModalities": [
+    "TEXT"
+   ],
+   "thinkingConfig": {
+    "thinking_level": "MINIMAL"
+   }
+  },
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
+ },
+ "GoogleModel_native_output": {
+  "ok": true,
+  "generationConfig_keys": [
+   "responseJsonSchema",
+   "responseMimeType",
+   "responseModalities",
+   "temperature",
+   "thinkingConfig"
+  ],
+  "thinkingConfig": {
+   "thinking_level": "MINIMAL"
+  }
+ },
+ "google_elapsed_s": 0.102,
+ "checks": {
+  "TestModel_valid": true,
+  "FunctionModel_exact": true,
+  "GoogleModel_tool_ok": true,
+  "GoogleModel_native_ok": true
+ }
+}

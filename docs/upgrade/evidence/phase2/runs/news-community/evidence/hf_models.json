@@ -1,0 +1,170 @@
+{
+  "models": {
+    "ProsusAI/finbert": {
+      "license": "cc-by-nc-sa-4.0",
+      "lastModified": "2026-10-12T09:04:17.000Z",
+      "downloads": 3286955,
+      "base_model": null,
+      "weights_mb": {
+        "model.safetensors": 438.0,
+        "pytorch_model.bin": 438.0
+      },
+      "labels": null,
+      "model_type": "bert"
+    },
+    "ElKulako/cryptobert": {
+      "license": "mit",
+      "lastModified": "2025-05-26T11:52:00.000Z",
+      "downloads": 240124,
+      "base_model": null,
+      "weights_mb": {
+        "model.safetensors": 498.6,
+        "pytorch_model.bin": 498.7
+      },
+      "labels": null,
+      "model_type": "roberta"
+    },
+    "w11wo/indonesian-roberta-base-sentiment-classifier": {
+      "license": "mit",
+      "lastModified": "2023-05-13T04:10:11.000Z",
+      "downloads": 40490,
+      "base_model": null,
+      "weights_mb": {
+        "model.safetensors": 498.6,
+        "pytorch_model.bin": 498.7
+      },
+      "labels": null,
+      "model_type": "roberta"
+    },
+    "mdhugol/indonesia-bert-sentiment-classification": {
+      "license": [],
+      "lastModified": "2021-09-14T08:24:28.000Z",
+      "downloads": 4451,
+      "base_model": null,
+      "weights_mb": {
+        "pytorch_model.bin": 497.9
+      },
+      "labels": null,
+      "model_type": "bert"
+    },
+    "intanm/indonesian_financial_sentiment_analysis": {
+      "license": "mit",
+      "lastModified": "2023-03-15T06:59:09.000Z",
+      "downloads": 536,
+      "base_model": null,
+      "weights_mb": {
+        "pytorch_model.bin": 497.8,
+        "training_args.bin": 0.0
+      },
+      "labels": null,
+      "model_type": "bert"
+    },
+    "ayameRushia/bert-base-indonesian-1.5G-sentiment-analysis-smsa": {
+      "license": "mit",
+      "lastModified": "2025-08-23T02:42:01.000Z",
+      "downloads": 3337,
+      "base_model": null,
+      "weights_mb": {
+        "pytorch_model.bin": 442.6,
+        "training_args.bin": 0.0
+      },
+      "labels": null,
+      "model_type": "bert"
+    }
+  },
+  "search": {
+    "finbert onnx": [
+      [
+        "jonngan/finbert-onnx",
+        701
+      ],
+      [
+        "nicechester/finbert-sentiment-onnx-quantized",
+        256
+      ],
+      [
+        "ristihan/finbert-ner-onnx",
+        128
+      ],
+      [
+        "irychkov/finbert-ner-onnx",
+        3
+      ],
+      [
+        "benjamalegni/finbertonnx",
+        0
+      ],
+      [
+        "Kushhhie/c2c-finbert-onnx",
+        0
+      ]
+    ],
+    "cryptobert": [
+      [
+        "ElKulako/cryptobert",
+        240124
+      ],
+      [
+        "kk08/CryptoBERT",
+        2590
+      ],
+      [
+        "FurkanFatihCiftci/crypto_bert_sentiment",
+        91
+      ],
+      [
+        "Neomac21/cryptobert-finetuned-sentiment",
+        90
+      ],
+      [
+        "HiyawErtiro/cryptobert-finetuned_on_news_headlines",
+        46
+      ],
+      [
+        "Circlewet/cryptobert-onnx",
+        10
+      ]
+    ],
+    "finbert-tone": [
+      [
+        "yiyanghkust/finbert-tone",
+        355139
+      ],
+      [
+        "nickmuchi/finbert-tone-finetuned-finance-topic-classification",
+        83548
+      ],
+      [
+        "yiyanghkust/finbert-tone-chinese",
+        19689
+      ],
+      [
+        "nickmuchi/finbert-tone-finetuned-fintwitter-classification",
+        146
+      ],
+      [
+        "LorenzoAleCon29/finbert-tone-ecb-hawkish-dovish",
+        84
+      ],
+      [
+        "nickmuchi/finbert-tone-finetuned-finance-text-classification",
+        59
+      ]
+    ],
+    "indonesian sentiment onnx": [
+      [
+        "izzanfr/telaah-indonesian-sentiment-onnx",
+        29
+      ],
+      [
+        "Anjab9201/indonesian-sentiment-onnx",
+        24
+      ]
+    ]
+  },
+  "throughput_probe": {
+    "bytes": 21000000,
+    "seconds": 2.5,
+    "MB_per_s": 8.38
+  }
+}

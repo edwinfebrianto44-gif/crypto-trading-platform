@@ -1,0 +1,17 @@
+2026-12-09T10:58:04 tools: exit=0 install_s=452.8 venv_MB=39.5 added_MB=28.0 packages=28
+2026-12-09T10:58:27 numpy: exit=0 install_s=12.2 venv_MB=63.2 added_MB=51.7 packages=1
+2026-12-09T10:59:58 stats: exit=0 install_s=79.2 venv_MB=326.6 added_MB=315.1 packages=13
+2026-12-09T11:01:09 btpy: exit=0 install_s=55.6 venv_MB=192.1 added_MB=180.7 packages=14
+2026-12-09T11:01:25 bt: exit=0 install_s=6.1 venv_MB=14.1 added_MB=2.6 packages=1
+2026-12-09T11:07:29 qs: exit=0 install_s=215.9 venv_MB=365.6 added_MB=354.2 packages=34
+2026-12-09T11:21:50 vbt: exit=0 install_s=529.6 venv_MB=657.7 added_MB=646.3 packages=67
+2026-12-09T11:22:03 audit tools: exit=1 :: pip  25.0.1  PYSEC-2026-2876 26.1 | pip  25.0.1  PYSEC-2026-3721 26.2 | pip  25.0.1  PYSEC-2026-3721 26.2.0
+2026-12-09T11:22:05 audit numpy: exit=1 :: pip  25.0.1  PYSEC-2026-2876 26.1 | pip  25.0.1  PYSEC-2026-3721 26.2 | pip  25.0.1  PYSEC-2026-3721 26.2.0
+2026-12-09T11:22:09 audit stats: exit=1 :: pip  25.0.1  PYSEC-2026-2876 26.1 | pip  25.0.1  PYSEC-2026-3721 26.2 | pip  25.0.1  PYSEC-2026-3721 26.2.0
+2026-12-09T11:22:12 audit btpy: exit=1 :: pip  25.0.1  PYSEC-2026-2876 26.1 | pip  25.0.1  PYSEC-2026-3721 26.2 | pip  25.0.1  PYSEC-2026-3721 26.2.0
+2026-12-09T11:22:15 audit bt: exit=1 :: pip  25.0.1  PYSEC-2026-2876 26.1 | pip  25.0.1  PYSEC-2026-3721 26.2 | pip  25.0.1  PYSEC-2026-3721 26.2.0
+2026-12-09T11:22:24 audit qs: exit=1 :: pip  25.0.1  PYSEC-2026-2876 26.1 | pip  25.0.1  PYSEC-2026-3721 26.2 | pip  25.0.1  PYSEC-2026-3721 26.2.0
+2026-12-09T11:22:33 audit vbt: exit=1 :: pip  25.0.1  PYSEC-2026-2876 26.1 | pip  25.0.1  PYSEC-2026-3721 26.2 | pip  25.0.1  PYSEC-2026-3721 26.2.0
+2026-12-09T11:22:33 done
+2026-12-09T11:26:21 done
+2026-12-09T11:27:41 done

@@ -1,0 +1,9 @@
+pip_audit_v-asyncpraw: Found 12 known vulnerabilities in 1 package | non-pip: none
+pip_audit_v-atproto: Found 12 known vulnerabilities in 1 package | non-pip: none
+pip_audit_v-feedparser: Found 12 known vulnerabilities in 1 package | non-pip: none
+pip_audit_v-gdeltdoc: Found 12 known vulnerabilities in 1 package | non-pip: none
+pip_audit_v-newspaper4k: Found 12 known vulnerabilities in 1 package | non-pip: none
+pip_audit_v-pytrends: Found 12 known vulnerabilities in 1 package | non-pip: none
+pip_audit_v-telethon: Found 12 known vulnerabilities in 1 package | non-pip: none
+pip_audit_v-trafilatura: Found 12 known vulnerabilities in 1 package | non-pip: none
+pip_audit_v-vader: Found 12 known vulnerabilities in 1 package | non-pip: none

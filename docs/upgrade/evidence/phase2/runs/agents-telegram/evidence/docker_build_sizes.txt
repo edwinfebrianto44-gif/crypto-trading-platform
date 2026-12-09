@@ -1,0 +1,12 @@
+base image python:3.12.16-slim-bookworm size_bytes=185294953
+base size_bytes=288182777 dists_incl_pip=24 build_s=54 extra=[]
+genai size_bytes=347854110 dists_incl_pip=40 build_s=74 extra=[google-genai==3.8.0]
+pydai size_bytes=388682069 dists_incl_pip=46 build_s=59 extra=[pydantic-ai-slim[google]==2.80.0]
+langgraph size_bytes=362402207 dists_incl_pip=49 build_s=52 extra=[langgraph==1.3.0]
+langgraph_lcgenai size_bytes=417699366 dists_incl_pip=58 build_s=84 extra=[langgraph==1.3.0 langchain-google-genai==4.6.0]
+ptb size_bytes=297695913 dists_incl_pip=25 build_s=32 extra=[python-telegram-bot==22.8]
+aiogram size_bytes=320418562 dists_incl_pip=35 build_s=38 extra=[aiogram==3.34.0]
+mpl size_bytes=519810152 dists_incl_pip=35 build_s=67 extra=[matplotlib==3.11.2]
+mplfinance size_bytes=628177978 dists_incl_pip=37 build_s=94 extra=[mplfinance==0.12.10b0]
+pillow size_bytes=318381885 dists_incl_pip=25 build_s=60 extra=[pillow==13.0.0]
+ALL BUILDS DONE

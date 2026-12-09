@@ -1,0 +1,34 @@
+{
+ "_import_ms": 1969,
+ "Protos": {
+  "version": "2.4.0",
+  "ms": 157,
+  "text_len": 2915,
+  "text_head": "[dipangkas: 200 karakter teks pihak ketiga]",
+  "title": "SpaceX trades below IPO and unlocks another $100 billion tonight",
+  "date": "2026-12-08",
+  "author": "Aaron Wise",
+  "sitename": "Protos"
+ },
+ "CNBC Indonesia market": {
+  "version": "2.4.0",
+  "ms": 147,
+  "text_len": 3516,
+  "text_head": "[dipangkas: 200 karakter teks pihak ketiga]",
+  "title": "BI Ramal Ekonomi Dunia Melambat, Inflasi Global Tembus 4,6%",
+  "date": "2026-12-09",
+  "author": "Haa",
+  "sitename": "cnbcindonesia.com"
+ },
+ "Antara ekonomi-finansial": {
+  "version": "2.4.0",
+  "ms": 158,
+  "text_len": 2271,
+  "text_head": "[dipangkas: 200 karakter teks pihak ketiga]",
+  "title": "Rupiah diprediksi melemah seiring potensi The Fed naikkan suku bunga",
+  "date": "2026-12-09",
+  "author": "Antaranews Com; M Baqir Idrus Alatas",
+  "sitename": "Antara News"
+ },
+ "_peak_python_alloc_mb": 16.7
+}

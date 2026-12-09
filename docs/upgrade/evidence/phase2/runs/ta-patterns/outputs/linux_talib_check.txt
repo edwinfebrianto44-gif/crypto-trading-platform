@@ -1,0 +1,38 @@
+date: 2026-12-09T10:55:49+07:00
+
+docker.io/library/python:3.12.16-slim-bookworm
+image id sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 created 2026-11-24T05:03:04.108685316Z
+== image
+Python 3.12.16
+PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"
+x86_64
+== system ta-lib / compiler present?
+/usr/lib/x86_64-linux-gnu/libtasn1.so.6
+/usr/lib/x86_64-linux-gnu/libtasn1.so.6.6.3
+no libta* in /usr/lib, /usr/local/lib
+ldconfig: no ta-lib
+no gcc
+== install (wheel only, no build)
+numpy==2.5.5
+pip==25.0.1
+TA-Lib==0.8.4
+== sizes
+37M	/tmp/v/lib/python3.12/site-packages/talib
+60K	/tmp/v/lib/python3.12/site-packages/ta_lib-0.8.4.dist-info
+43M	/tmp/v/lib/python3.12/site-packages/numpy
+23M	/tmp/v/lib/python3.12/site-packages/numpy.libs
+115M	/tmp/v/lib/python3.12/site-packages
+== shared objects and their links
+-- /tmp/v/lib/python3.12/site-packages/talib/_ta_lib.cpython-312-x86_64-linux-gnu.so (11M)
+	linux-vdso.so.1 (0x000078cd93bbe000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x000078cd93033000)
+	libpthread.so.0 => /lib/x86_64-linux-gnu/libpthread.so.0 (0x000078cd9302e000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x000078cd92e4c000)
+	/lib64/ld-linux-x86-64.so.2 (0x000078cd93bc0000)
+== smoke test
+talib 0.8.4 C b'0.8.4 (Dec  5 2026 00:22:23)'
+RSI last 35.478798
+ATR last 2.134428
+functions 250 CDL 61
+CDLENGULFING nonzero 75
+== done

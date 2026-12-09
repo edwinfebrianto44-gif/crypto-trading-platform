@@ -1,0 +1,105 @@
+{
+ "python-telegram-bot": "22.8",
+ "httpx": "0.28.1",
+ "a_process_update": {
+  "sendMessage_calls": 11,
+  "replies_to_stranger": 0,
+  "dropped_by_gate": [
+   1001
+  ],
+  "ledger": [
+   {
+    "id": "1003",
+    "intent": "beli",
+    "asset": "BTC",
+    "amount_idr": "10000",
+    "price_idr": "1500000000"
+   }
+  ],
+  "answerCallbackQuery": 2,
+  "edits": [
+   "Transaksi tercatat.",
+   "Dibatalkan."
+  ],
+  "llm_fallbacks": 1,
+  "keyboard_sent": {
+   "inline_keyboard": [
+    [
+     {
+      "callback_data": "trx:ok:1003",
+      "text": "Konfirmasi"
+     },
+     {
+      "callback_data": "trx:no:1003",
+      "text": "Batal"
+     }
+    ]
+   ]
+  },
+  "elapsed_s": 0.013
+ },
+ "b_polling": {
+  "sendMessage_calls": 11,
+  "replies_to_stranger": 0,
+  "dropped_by_gate": [
+   1001
+  ],
+  "ledger": [
+   {
+    "id": "1003",
+    "intent": "beli",
+    "asset": "BTC",
+    "amount_idr": "10000",
+    "price_idr": "1500000000"
+   }
+  ],
+  "answerCallbackQuery": 2,
+  "edits": [
+   "Transaksi tercatat.",
+   "Dibatalkan."
+  ],
+  "llm_fallbacks": 1,
+  "keyboard_sent": {
+   "inline_keyboard": [
+    [
+     {
+      "callback_data": "trx:ok:1003",
+      "text": "Konfirmasi"
+     },
+     {
+      "callback_data": "trx:no:1003",
+      "text": "Batal"
+     }
+    ]
+   ]
+  },
+  "getUpdates_offsets_sent": [
+   0,
+   1005,
+   1011,
+   1011,
+   1011,
+   1011,
+   "...",
+   1011,
+   1011
+  ],
+  "getUpdates_calls": 9,
+  "elapsed_s": 0.144,
+  "api_methods_seen": [
+   "answerCallbackQuery",
+   "deleteWebhook",
+   "editMessageText",
+   "getMe",
+   "getUpdates",
+   "sendMessage"
+  ]
+ },
+ "checks": {
+  "a_no_reply_to_stranger": true,
+  "a_ledger_once": true,
+  "a_llm_fallback_once": true,
+  "b_all_processed": true,
+  "b_offset_advanced_to_1011": true
+ }
+}

@@ -1,0 +1,29 @@
+{
+ "backtesting": "0.6.6",
+ "pandas": "3.1.2",
+ "numpy": "2.5.5",
+ "comparison": {
+  "n_trades_btpy": 11,
+  "n_trades_numpy": 11,
+  "same_n": true,
+  "entry_bars_equal": true,
+  "exit_bars_equal": true,
+  "max_abs_entry_px_diff": 1.4551915228366852e-11,
+  "max_abs_return_diff_pp": 0.05173869779114132,
+  "max_abs_diff_pp_if_exit_unslipped": 3.43908929112402e-14,
+  "arith_mean_return_btpy_pct": -0.006234082573106092,
+  "win_rate_btpy_pct": 36.36363636363637,
+  "avg_trade_btpy_pct": -0.013295464490159503,
+  "numpy_hit_pct": 36.36363636363637,
+  "numpy_mean_net_pct": -0.056224740791010024,
+  "return_pct": -0.1459308875334682,
+  "max_dd_pct": -3.199830546025473,
+  "commissions": 218.10576432681253
+ },
+ "timing_s": {
+  "import": 2.444,
+  "run": 0.075,
+  "total": 2.55
+ },
+ "peak_rss_mib": 95.1
+}

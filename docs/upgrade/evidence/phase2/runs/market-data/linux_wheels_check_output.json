@@ -1,0 +1,329 @@
+{
+  "ccxt": {
+    "ccxt": {
+      "version": "4.5.96",
+      "linux": "pure",
+      "sample": [
+        "ccxt-4.5.96-py3-none-any.whl"
+      ],
+      "uploaded": "2026-12-04",
+      "license": "MIT"
+    },
+    "aiohttp": {
+      "version": "3.14.5",
+      "linux": "pure",
+      "sample": [
+        "aiohttp-3.14.5-py3-none-any.whl"
+      ],
+      "uploaded": "2026-10-11",
+      "license": "Apache-2.0 AND MIT"
+    },
+    "aiohttp-fast-zlib": {
+      "version": "0.3.0",
+      "linux": "pure",
+      "sample": [
+        "aiohttp_fast_zlib-0.3.0-py3-none-any.whl"
+      ],
+      "uploaded": "2025-06-07",
+      "license": "Apache-2.0"
+    },
+    "aiohappyeyeballs": {
+      "version": "2.7.1",
+      "linux": "pure",
+      "sample": [
+        "aiohappyeyeballs-2.7.1-py3-none-any.whl"
+      ],
+      "uploaded": "2026-07-01",
+      "license": "PSF-2.0"
+    },
+    "aiosignal": {
+      "version": "1.4.0",
+      "linux": "pure",
+      "sample": [
+        "aiosignal-1.4.0-py3-none-any.whl"
+      ],
+      "uploaded": "2025-07-03",
+      "license": "Apache 2.0"
+    },
+    "attrs": {
+      "version": "26.1.0",
+      "linux": "pure",
+      "sample": [
+        "attrs-26.1.0-py3-none-any.whl"
+      ],
+      "uploaded": "2026-03-19",
+      "license": "MIT"
+    },
+    "certifi": {
+      "version": "2026.11.20",
+      "linux": "pure",
+      "sample": [
+        "certifi-2026.11.20-py3-none-any.whl"
+      ],
+      "uploaded": "2026-11-20",
+      "license": "MPL-2.0"
+    },
+    "cffi": {
+      "version": "2.0.0",
+      "linux": "cp312/abi3 manylinux x86_64",
+      "sample": [
+        "cffi-2.0.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+      ],
+      "uploaded": "2025-09-08",
+      "license": "MIT"
+    },
+    "charset-normalizer": {
+      "version": "3.4.7",
+      "linux": "pure",
+      "sample": [
+        "charset_normalizer-3.4.7-py3-none-any.whl"
+      ],
+      "uploaded": "2026-04-02",
+      "license": "MIT"
+    },
+    "coincurve": {
+      "version": "21.0.0",
+      "linux": "cp312/abi3 manylinux x86_64",
+      "sample": [
+        "coincurve-21.0.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+      ],
+      "uploaded": "2025-03-08",
+      "license": "MIT OR Apache-2.0"
+    },
+    "cryptography": {
+      "version": "50.0.2",
+      "linux": "cp312/abi3 manylinux x86_64",
+      "sample": [
+        "cryptography-50.0.2-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "cryptography-50.0.2-cp311-abi3-manylinux_2_28_x86_64.whl"
+      ],
+      "uploaded": "2026-09-30",
+      "license": "Apache-2.0 OR BSD-3-Clause"
+    },
+    "frozenlist": {
+      "version": "1.8.0",
+      "linux": "pure",
+      "sample": [
+        "frozenlist-1.8.0-py3-none-any.whl"
+      ],
+      "uploaded": "2025-10-06",
+      "license": "Apache-2.0"
+    },
+    "idna": {
+      "version": "3.18",
+      "linux": "pure",
+      "sample": [
+        "idna-3.18-py3-none-any.whl"
+      ],
+      "uploaded": "2026-06-02",
+      "license": "BSD-3-Clause"
+    },
+    "multidict": {
+      "version": "6.9.1",
+      "linux": "pure",
+      "sample": [
+        "multidict-6.9.1-py3-none-any.whl"
+      ],
+      "uploaded": "2026-09-21",
+      "license": "Apache License 2.0"
+    },
+    "orjson": {
+      "version": "3.13.0",
+      "linux": "cp312/abi3 manylinux x86_64",
+      "sample": [
+        "orjson-3.13.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+      ],
+      "uploaded": "2026-10-07",
+      "license": "MPL-2.0 AND (Apache-2.0 OR MIT)"
+    },
+    "propcache": {
+      "version": "0.5.2",
+      "linux": "pure",
+      "sample": [
+        "propcache-0.5.2-py3-none-any.whl"
+      ],
+      "uploaded": "2026-05-08",
+      "license": "Apache-2.0"
+    },
+    "pycparser": {
+      "version": "3.0",
+      "linux": "pure",
+      "sample": [
+        "pycparser-3.0-py3-none-any.whl"
+      ],
+      "uploaded": "2026-01-21",
+      "license": "BSD-3-Clause"
+    },
+    "requests": {
+      "version": "2.34.2",
+      "linux": "pure",
+      "sample": [
+        "requests-2.34.2-py3-none-any.whl"
+      ],
+      "uploaded": "2026-05-14",
+      "license": "Apache-2.0"
+    },
+    "typing-extensions": {
+      "version": "4.16.0",
+      "linux": "pure",
+      "sample": [
+        "typing_extensions-4.16.0-py3-none-any.whl"
+      ],
+      "uploaded": "2026-07-02",
+      "license": "PSF-2.0"
+    },
+    "urllib3": {
+      "version": "2.8.0",
+      "linux": "pure",
+      "sample": [
+        "urllib3-2.8.0-py3-none-any.whl"
+      ],
+      "uploaded": "2026-09-15",
+      "license": "MIT"
+    },
+    "uvloop": {
+      "version": "0.22.1",
+      "linux": "cp312/abi3 manylinux x86_64",
+      "sample": [
+        "uvloop-0.22.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl"
+      ],
+      "uploaded": "2025-10-16",
+      "license": "MIT License"
+    },
+    "yarl": {
+      "version": "1.25.1",
+      "linux": "pure",
+      "sample": [
+        "yarl-1.25.1-py3-none-any.whl"
+      ],
+      "uploaded": "2026-09-15",
+      "license": "Apache-2.0"
+    },
+    "zlib-ng": {
+      "version": "1.0.0",
+      "linux": "cp312/abi3 manylinux x86_64",
+      "sample": [
+        "zlib_ng-1.0.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl"
+      ],
+      "uploaded": "2025-09-10",
+      "license": "PSF-2.0"
+    }
+  },
+  "yfinance": {
+    "yfinance": {
+      "version": "1.8.0",
+      "linux": "pure",
+      "sample": [
+        "yfinance-1.8.0-py3-none-any.whl"
+      ],
+      "uploaded": "2026-11-03",
+      "license": "Apache-2.0"
+    },
+    "pandas": {
+      "version": "3.1.2",
+      "linux": "cp312/abi3 manylinux x86_64",
+      "sample": [
+        "pandas-3.1.2-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl"
+      ],
+      "uploaded": "2026-11-30",
+      "license": "BSD-3-Clause"
+    },
+    "numpy": {
+      "version": "2.5.5",
+      "linux": "cp312/abi3 manylinux x86_64",
+      "sample": [
+        "numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"
+      ],
+      "uploaded": "2026-11-15",
+      "license": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"
+    },
+    "curl-cffi": {
+      "version": "0.17.0",
+      "linux": "cp312/abi3 manylinux x86_64",
+      "sample": [
+        "curl_cffi-0.17.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+      ],
+      "uploaded": "2026-10-26",
+      "license": "MIT"
+    },
+    "lxml": {
+      "version": "6.2.1",
+      "linux": "cp312/abi3 manylinux x86_64",
+      "sample": [
+        "lxml-6.2.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "lxml-6.2.1-cp312-cp312-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl"
+      ],
+      "uploaded": "2026-11-29",
+      "license": "BSD-3-Clause"
+    },
+    "peewee": {
+      "version": "4.5.3",
+      "linux": "pure",
+      "sample": [
+        "peewee-4.5.3-py3-none-any.whl"
+      ],
+      "uploaded": "2026-10-07",
+      "license": ""
+    },
+    "protobuf": {
+      "version": "7.36.2",
+      "linux": "pure",
+      "sample": [
+        "protobuf-7.36.2-py3-none-any.whl"
+      ],
+      "uploaded": "2026-09-17",
+      "license": "3-Clause BSD License"
+    },
+    "beautifulsoup4": {
+      "version": "4.15.0",
+      "linux": "pure",
+      "sample": [
+        "beautifulsoup4-4.15.0-py3-none-any.whl"
+      ],
+      "uploaded": "2026-06-07",
+      "license": "MIT License"
+    },
+    "platformdirs": {
+      "version": "4.14.10",
+      "linux": "pure",
+      "sample": [
+        "platformdirs-4.14.10-py3-none-any.whl"
+      ],
+      "uploaded": "2026-12-09",
+      "license": "MIT"
+    },
+    "python-dateutil": {
+      "version": "4.0.0",
+      "linux": "pure",
+      "sample": [
+        "python_dateutil-4.0.0-py3-none-any.whl"
+      ],
+      "uploaded": "2026-11-01",
+      "license": "BSD-3-Clause"
+    },
+    "pytz": {
+      "version": "2026.6",
+      "linux": "pure",
+      "sample": [
+        "pytz-2026.6-py2.py3-none-any.whl"
+      ],
+      "uploaded": "2026-10-29",
+      "license": "MIT"
+    },
+    "websockets": {
+      "version": "17.4",
+      "linux": "pure",
+      "sample": [
+        "websockets-17.4-py3-none-any.whl"
+      ],
+      "uploaded": "2026-10-30",
+      "license": "BSD-3-Clause"
+    }
+  },
+  "orjson_cpu_notes": [
+    "Wheels published to PyPI for amd64 run on x86-64-v1 (2003)",
+    "or later, but will at runtime use AVX-512 if available for a",
+    "x86-64-v4 machine using the"
+  ],
+  "numpy_cpu_notes": []
+}

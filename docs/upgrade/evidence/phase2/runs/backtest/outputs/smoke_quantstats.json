@@ -1,0 +1,56 @@
+{
+ "quantstats": "0.0.86",
+ "pandas": "3.1.2",
+ "qs": {
+  "sharpe_365": -5.407071277995365,
+  "sharpe_default": -4.492788068974071,
+  "max_drawdown": -0.3434908595975553,
+  "win_rate_days_nonzero": 0.15555555555555556,
+  "profit_factor_days": 0.12623286493414707,
+  "comp_total_return": -0.3263832617679232
+ },
+ "inhouse": {
+  "sharpe_365": -5.407071277995365,
+  "sharpe_252": -4.492788068974071,
+  "max_drawdown": -0.3434908595975553,
+  "win_rate_trades": 0.18421052631578946,
+  "win_rate_days_nonzero": 0.15555555555555556,
+  "comp_total_return": -0.3263832617679232,
+  "n_trades": 114,
+  "n_days_with_trades": 90
+ },
+ "qs_metrics_rows": 75,
+ "qs_metrics_head": {
+  "Start Period": "2025-12-01",
+  "End Period": "2026-11-30",
+  "Risk-Free Rate": "0",
+  "Time in Market": "0.25",
+  "Cumulative Return": "-0.33",
+  "CAGR\ufe6a": "-0.33",
+  "Sharpe": "-5.41",
+  "Prob. Sharpe Ratio": "0",
+  "Smart Sharpe": "-5.33",
+  "Sortino": "-5.85",
+  "Smart Sortino": "-5.77",
+  "Sortino/\u221a2": "-4.14",
+  "Smart Sortino/\u221a2": "-4.08",
+  "Omega": "0.13",
+  "Max Drawdown": "-0.34",
+  "Max DD Date": "2026-11-14",
+  "Max DD Period Start": "2025-12-15",
+  "Max DD Period End": "2026-11-30",
+  "Longest DD Days": "351",
+  "Volatility (ann.)": "0.07",
+  "Calmar": "-0.95",
+  "Skew": "-0.42",
+  "Kurtosis": "26.55",
+  "Ulcer Performance Index": "-1.54",
+  "Risk-Adjusted Return": "-0.95"
+ },
+ "timing_s": {
+  "import": 23.322,
+  "metrics": 0.674,
+  "total": 24.324
+ },
+ "peak_rss_mib": 176.1
+}

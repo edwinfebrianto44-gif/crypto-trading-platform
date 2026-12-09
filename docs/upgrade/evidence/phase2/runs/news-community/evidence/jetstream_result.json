@@ -1,0 +1,39 @@
+{
+  "url": "wss://jetstream2.us-east.bsky.network/subscribe?wantedCollections=app.bsky.feed.post",
+  "seconds": 60.3,
+  "connect_ms": 1485,
+  "totals": {
+    "events": 3269,
+    "kind_identity": 1409,
+    "posts_created": 1760,
+    "op_delete": 78,
+    "kind_account": 20,
+    "op_update": 2,
+    "match_cashtag": 1,
+    "match_crypto_word": 2,
+    "match_any_btc_eth_crypto": 2
+  },
+  "posts_per_min": 1751.8,
+  "btc_eth_crypto_mentions_per_min": 2.0,
+  "btc_mentions_per_min": 0.0,
+  "eth_mentions_per_min": 0.0,
+  "per_minute": {
+    "0": {
+      "posts": 1760,
+      "cashtag": 1,
+      "crypto_word": 2,
+      "any": 2
+    },
+    "1": {}
+  },
+  "langs_of_matches": {
+    "en": 2
+  },
+  "bytes_rx": 1802950,
+  "mb_per_min": 1.79,
+  "event_lag_ms_median": 757.0,
+  "samples_truncated": [
+    "The migration bill is the real story. Card systems still run on keys and HSMs set up decades ago. Sw",
+    "Megaport Confirms Compromise of Five Latitude.sh Servers The network infrastructure provider is inve"
+  ]
+}

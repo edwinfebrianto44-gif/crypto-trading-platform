@@ -1,0 +1,89 @@
+{
+  "yfinance": "1.8.0",
+  "started_utc": "2026-12-09T04:00:30+00:00",
+  "IDR=X period=1d interval=1m": {
+    "rows": 10,
+    "first": "2026-12-09 01:23:00+00:00",
+    "last": "2026-12-09 03:33:00+00:00",
+    "last_close": 18311.0,
+    "columns": [
+      "Open",
+      "High",
+      "Low",
+      "Close",
+      "Volume",
+      "Dividends",
+      "Stock Splits"
+    ],
+    "seconds": 2.39
+  },
+  "IDR=X period=5d interval=5m": {
+    "rows": 143,
+    "first": "2026-12-03 00:55:00+00:00",
+    "last": "2026-12-09 03:30:00+00:00",
+    "last_close": 18311.0,
+    "columns": [
+      "Open",
+      "High",
+      "Low",
+      "Close",
+      "Volume",
+      "Dividends",
+      "Stock Splits"
+    ],
+    "seconds": 0.1
+  },
+  "IDR=X period=1mo interval=1h": {
+    "rows": 320,
+    "first": "2026-11-09 04:00:00+00:00",
+    "last": "2026-12-09 03:00:00+00:00",
+    "last_close": 18311.0,
+    "columns": [
+      "Open",
+      "High",
+      "Low",
+      "Close",
+      "Volume",
+      "Dividends",
+      "Stock Splits"
+    ],
+    "seconds": 0.08
+  },
+  "IDR=X period=1mo interval=1d": {
+    "rows": 23,
+    "first": "2026-11-09 00:00:00+00:00",
+    "last": "2026-12-09 00:00:00+00:00",
+    "last_close": 18311.0,
+    "columns": [
+      "Open",
+      "High",
+      "Low",
+      "Close",
+      "Volume",
+      "Dividends",
+      "Stock Splits"
+    ],
+    "seconds": 0.07
+  },
+  "BTC-USD period=1d interval=1m": {
+    "rows": 241,
+    "first": "2026-12-09 00:00:00+00:00",
+    "last": "2026-12-09 04:00:00+00:00",
+    "last_close": 47397.5390625,
+    "columns": [
+      "Open",
+      "High",
+      "Low",
+      "Close",
+      "Volume",
+      "Dividends",
+      "Stock Splits"
+    ],
+    "seconds": 0.26
+  },
+  "IDR=X fast_info": {
+    "last_price": 18311.0,
+    "currency": "IDR",
+    "exchange": "CCY"
+  }
+}

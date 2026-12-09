@@ -1,0 +1,29 @@
+{
+  "url": "https://www.bi.go.id/id/statistik/informasi-kurs/jisdor/default.aspx",
+  "fetched_utc": "2026-12-09T04:02:24+00:00",
+  "status": 200,
+  "rows_first5": [
+    [
+      "8 Desember 2026",
+      "Rp 18.380,00"
+    ],
+    [
+      "7 Desember 2026",
+      "Rp 18.404,00"
+    ],
+    [
+      "4 Desember 2026",
+      "Rp 18.417,00"
+    ],
+    [
+      "3 Desember 2026",
+      "Rp 18.431,00"
+    ],
+    [
+      "2 Desember 2026",
+      "Rp 18.403,00"
+    ]
+  ],
+  "n_rows": 10,
+  "download_links": []
+}

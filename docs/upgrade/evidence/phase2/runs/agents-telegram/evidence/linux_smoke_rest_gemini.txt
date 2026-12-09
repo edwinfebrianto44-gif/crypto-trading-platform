@@ -1,0 +1,56 @@
+{
+ "httpx": "0.29.0",
+ "happy_after_429_then_503": {
+  "ok": true,
+  "parsed": {
+   "intent": "beli",
+   "asset": "BTC",
+   "amount_idr": 10000,
+   "quantity": null,
+   "price_idr": null
+  },
+  "calls": 3,
+  "ms": 123.1
+ },
+ "thinking_level_rejected_400": {
+  "ok": false,
+  "error": "GeminiPermanent: HTTP 400: Thinking level MINIMAL is not supported for this model.",
+  "calls": 1,
+  "ms": 1.1
+ },
+ "truncated_json": {
+  "ok": false,
+  "error": "GeminiPermanent: finishReason=MAX_TOKENS",
+  "calls": 1,
+  "ms": 1.2
+ },
+ "invalid_json_stop": {
+  "ok": false,
+  "error": "GeminiPermanent: invalid JSON from model: 3 errors",
+  "calls": 1,
+  "ms": 1.2
+ },
+ "prompt_blocked": {
+  "ok": false,
+  "error": "GeminiPermanent: blocked: SAFETY",
+  "calls": 1,
+  "ms": 1.1
+ },
+ "request_generationConfig_keys": [
+  "maxOutputTokens",
+  "responseJsonSchema",
+  "responseMimeType",
+  "temperature",
+  "thinkingConfig"
+ ],
+ "request_thinkingConfig": {
+  "thinkingLevel": "minimal"
+ },
+ "checks": {
+  "retry_429_503_then_ok": true,
+  "400_is_permanent_no_retry": true,
+  "truncated_rejected": true,
+  "schema_violation_rejected": true,
+  "block_detected": true
+ }
+}

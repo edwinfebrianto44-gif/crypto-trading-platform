@@ -1,0 +1,48 @@
+﻿=== 2026-12-09T10:58:18.5483398+07:00 create venv d:\projectIndividu\ctp-research-tmp\agents-telegram\venvs\ptb
+=== pip install -r d:\projectIndividu\ctp-research-tmp\agents-telegram\pins.txt python-telegram-bot==22.8
+Collecting python-telegram-bot==22.8
+  Downloading python_telegram_bot-22.8-py3-none-any.whl.metadata (17 kB)
+Collecting sqlalchemy==2.1.10 (from sqlalchemy[asyncio]==2.1.10->-r d:\projectIndividu\ctp-research-tmp\agents-telegram\pins.txt (line 2))
+  Using cached sqlalchemy-2.1.10-cp312-cp312-win_amd64.whl.metadata (9.9 kB)
+Collecting asyncpg==0.32.0 (from -r d:\projectIndividu\ctp-research-tmp\agents-telegram\pins.txt (line 3))
+  Using cached asyncpg-0.32.0-cp312-cp312-win_amd64.whl.metadata (4.5 kB)
+Collecting alembic==1.20.1 (from -r d:\projectIndividu\ctp-research-tmp\agents-telegram\pins.txt (line 4))
+  Using cached alembic-1.20.1-py3-none-any.whl.metadata (7.3 kB)
+Collecting redis==8.2.0 (from -r d:\projectIndividu\ctp-research-tmp\agents-telegram\pins.txt (line 5))
+  Using cached redis-8.2.0-py3-none-any.whl.metadata (18 kB)
+Collecting pydantic==2.14.4 (from -r d:\projectIndividu\ctp-research-tmp\agents-telegram\pins.txt (line 6))
+  Using cached pydantic-2.14.4-py3-none-any.whl.metadata (143 kB)
+Collecting pydantic-settings==2.16.4 (from -r d:\projectIndividu\ctp-research-tmp\agents-telegram\pins.txt (line 7))
+  Using cached pydantic_settings-2.16.4-py3-none-any.whl.metadata (4.0 kB)
+Collecting structlog==26.1.0 (from -r d:\projectIndividu\ctp-research-tmp\agents-telegram\pins.txt (line 8))
+  Using cached structlog-26.1.0-py3-none-any.whl.metadata (9.7 kB)
+Collecting pyyaml==6.0.4 (from -r d:\projectIndividu\ctp-research-tmp\agents-telegram\pins.txt (line 9))
+  Using cached pyyaml-6.0.4-cp312-cp312-win_amd64.whl.metadata (2.4 kB)
+Collecting httpx==0.29.0 (from -r d:\projectIndividu\ctp-research-tmp\agents-telegram\pins.txt (line 10))
+  Using cached httpx-0.29.0-py3-none-any.whl.metadata (7.1 kB)
+Collecting websockets==17.4 (from -r d:\projectIndividu\ctp-research-tmp\agents-telegram\pins.txt (line 11))
+  Using cached websockets-17.4-cp312-cp312-win_amd64.whl.metadata (6.5 kB)
+INFO: pip is looking at multiple versions of python-telegram-bot to determine which version is compatible with other requirements. This could take a while.
+python.exe : ERROR: Cannot install httpx==0.29.0 and 
+python-telegram-bot==22.8 because these package versions have conflicting 
+dependencies.
+At D:\projectIndividu\ctp-research-tmp\agents-telegram\scripts\mkvenv.ps1:18 
+char:1
++ & $vpy -m pip install --disable-pip-version-check @PipArgs 2>&1 | Out ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR: Cannot i...g dependencie 
+   s.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+The conflict is caused by:
+    The user requested httpx==0.29.0
+    python-telegram-bot 22.8 depends on httpx<0.29 and >=0.27
+
+To fix this you could try to:
+1. loosen the range of package versions you've specified
+2. remove package versions to allow pip to attempt to solve the dependency conflict
+
+ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/top
+ics/dependency-resolution/#dealing-with-dependency-conflicts
+=== exit code 1 after 5.3 s

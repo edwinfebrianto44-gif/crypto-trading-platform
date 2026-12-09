@@ -1,0 +1,199 @@
+{
+ "google-genai": "3.8.0",
+ "httpx2": "2.18.1",
+ "httpx": "0.29.0",
+ "A": {
+  "http_attempts": 2,
+  "parsed_type": "TradeIntent",
+  "parsed": {
+   "intent": "beli",
+   "asset": "BTC",
+   "amount_idr": 10000,
+   "quantity": null,
+   "price_idr": null
+  },
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "generationConfig_sent": {
+   "temperature": 0.0,
+   "maxOutputTokens": 200,
+   "responseMimeType": "application/json",
+   "responseSchema": {
+    "properties": {
+     "intent": {
+      "enum": [
+       "beli",
+       "jual",
+       "lainnya"
+      ],
+      "title": "Intent",
+      "type": "STRING"
+     },
+     "asset": {
+      "description": "Ticker kripto, mis. BTC",
+      "nullable": true,
+      "title": "Asset",
+      "type": "STRING"
+     },
+     "amount_idr": {
+      "description": "Nominal total dalam rupiah",
+      "nullable": true,
+      "title": "Amount Idr",
+      "type": "INTEGER"
+     },
+     "quantity": {
+      "description": "Jumlah koin bila disebut",
+      "nullable": true,
+      "title": "Quantity",
+      "type": "NUMBER"
+     },
+     "price_idr": {
+      "description": "Harga per koin dalam rupiah bila disebut",
+      "nullable": true,
+      "title": "Price Idr",
+      "type": "INTEGER"
+     }
+    },
+    "property_ordering": [
+     "intent",
+     "asset",
+     "amount_idr",
+     "quantity",
+     "price_idr"
+    ],
+    "required": [
+     "intent",
+     "asset",
+     "amount_idr",
+     "quantity",
+     "price_idr"
+    ],
+    "title": "TradeIntent",
+    "type": "OBJECT"
+   },
+   "thinkingConfig": {
+    "thinking_level": "MINIMAL"
+   }
+  },
+  "systemInstruction_sent": true,
+  "api_key_in_header": true,
+  "elapsed_s": 0.284
+ },
+ "B": {
+  "ok": true,
+  "http_attempts": 1,
+  "parsed": {
+   "intent": "beli",
+   "asset": "BTC",
+   "amount_idr": 10000,
+   "quantity": null,
+   "price_idr": null
+  }
+ },
+ "C_default_url": "https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent",
+ "C_default_generationConfig_keys": [
+  "maxOutputTokens",
+  "responseMimeType",
+  "responseSchema",
+  "temperature",
+  "thinkingConfig"
+ ],
+ "D": {
+  "ok": true,
+  "type": "Interaction",
+  "status": "completed",
+  "request_url": "https://generativelanguage.googleapis.com/v1/interactions",
+  "request_body_keys": [
+   "generation_config",
+   "input",
+   "model",
+   "response_format",
+   "response_mime_type",
+   "system_instruction"
+  ],
+  "request_body": {
+   "model": "gemini-3.5-flash-lite",
+   "generation_config": {
+    "temperature": 0.0,
+    "thinking_level": "minimal"
+   },
+   "input": "Saya membeli BTC Rp10.000",
+   "response_format": {
+    "properties": {
+     "intent": {
+      "enum": [
+       "beli",
+       "jual",
+       "lainnya"
+      ],
+      "title": "Intent",
+      "type": "string"
+     },
+     "asset": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Ticker kripto, mis. BTC",
+      "title": "Asset"
+     },
+     "amount_idr": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Nominal total dalam rupiah",
+      "title": "Amount Idr"
+     },
+     "quantity": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Jumlah koin bila disebut",
+      "title": "Quantity"
+     },
+     "price_idr": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Harga per koin dalam rupiah bila disebut",
+      "title": "Price Idr"
+     }
+    },
+    "required": [
+     "intent",
+     "asset",
+     "amount_idr",
+     "quantity",
+     "price_idr"
+    ],
+    "title": "TradeIntent",
+    "type": "object"
+   },
+   "response_mime_type": "application/json",
+   "system_instruction": "Ekstrak transaksi kripto dari pesan bahasa Indonesia. Jangan menebak: isi null bila tidak disebut. amount_idr = nominal rupiah total."
+  }
+ },
+ "checks": {
+  "A_retry_then_parsed": true,
+  "A_thinking_minimal_sent": true,
+  "B_project_httpx_client_works": true
+ }
+}

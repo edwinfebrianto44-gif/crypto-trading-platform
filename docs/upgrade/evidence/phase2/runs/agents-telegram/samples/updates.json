@@ -1,0 +1,249 @@
+[
+ {
+  "update_id": 1001,
+  "message": {
+   "message_id": 11,
+   "date": 1796700000,
+   "chat": {
+    "id": 555000111,
+    "type": "private",
+    "first_name": "Stranger"
+   },
+   "from": {
+    "id": 555000111,
+    "is_bot": false,
+    "first_name": "Stranger",
+    "language_code": "id"
+   },
+   "text": "/start",
+   "entities": [
+    {
+     "type": "bot_command",
+     "offset": 0,
+     "length": 6
+    }
+   ]
+  }
+ },
+ {
+  "update_id": 1002,
+  "message": {
+   "message_id": 12,
+   "date": 1796700000,
+   "chat": {
+    "id": 123456789,
+    "type": "private",
+    "first_name": "Owner"
+   },
+   "from": {
+    "id": 123456789,
+    "is_bot": false,
+    "first_name": "Owner",
+    "language_code": "id"
+   },
+   "text": "/help",
+   "entities": [
+    {
+     "type": "bot_command",
+     "offset": 0,
+     "length": 5
+    }
+   ]
+  }
+ },
+ {
+  "update_id": 1003,
+  "message": {
+   "message_id": 13,
+   "date": 1796700000,
+   "chat": {
+    "id": 123456789,
+    "type": "private",
+    "first_name": "Owner"
+   },
+   "from": {
+    "id": 123456789,
+    "is_bot": false,
+    "first_name": "Owner",
+    "language_code": "id"
+   },
+   "text": "/beli BTC 10000",
+   "entities": [
+    {
+     "type": "bot_command",
+     "offset": 0,
+     "length": 5
+    }
+   ]
+  }
+ },
+ {
+  "update_id": 1004,
+  "message": {
+   "message_id": 14,
+   "date": 1796700000,
+   "chat": {
+    "id": 123456789,
+    "type": "private",
+    "first_name": "Owner"
+   },
+   "from": {
+    "id": 123456789,
+    "is_bot": false,
+    "first_name": "Owner",
+    "language_code": "id"
+   },
+   "text": "1.500.000.000"
+  }
+ },
+ {
+  "update_id": 1005,
+  "callback_query": {
+   "id": "cbq-1005",
+   "from": {
+    "id": 123456789,
+    "is_bot": false,
+    "first_name": "Owner",
+    "language_code": "id"
+   },
+   "chat_instance": "ci-1",
+   "data": "trx:ok:1003",
+   "message": {
+    "message_id": 101,
+    "date": 1796700000,
+    "chat": {
+     "id": 123456789,
+     "type": "private",
+     "first_name": "Owner"
+    },
+    "from": {
+     "id": 4242000000,
+     "is_bot": true,
+     "first_name": "CTP Bot",
+     "username": "ctp_test_bot"
+    },
+    "text": "Konfirmasi?"
+   }
+  }
+ },
+ {
+  "update_id": 1006,
+  "message": {
+   "message_id": 15,
+   "date": 1796700000,
+   "chat": {
+    "id": 123456789,
+    "type": "private",
+    "first_name": "Owner"
+   },
+   "from": {
+    "id": 123456789,
+    "is_bot": false,
+    "first_name": "Owner",
+    "language_code": "id"
+   },
+   "text": "Saya membeli BTC Rp10.000"
+  }
+ },
+ {
+  "update_id": 1007,
+  "callback_query": {
+   "id": "cbq-1007",
+   "from": {
+    "id": 123456789,
+    "is_bot": false,
+    "first_name": "Owner",
+    "language_code": "id"
+   },
+   "chat_instance": "ci-1",
+   "data": "trx:no:1006",
+   "message": {
+    "message_id": 102,
+    "date": 1796700000,
+    "chat": {
+     "id": 123456789,
+     "type": "private",
+     "first_name": "Owner"
+    },
+    "from": {
+     "id": 4242000000,
+     "is_bot": true,
+     "first_name": "CTP Bot",
+     "username": "ctp_test_bot"
+    },
+    "text": "Konfirmasi?"
+   }
+  }
+ },
+ {
+  "update_id": 1008,
+  "message": {
+   "message_id": 16,
+   "date": 1796700000,
+   "chat": {
+    "id": 123456789,
+    "type": "private",
+    "first_name": "Owner"
+   },
+   "from": {
+    "id": 123456789,
+    "is_bot": false,
+    "first_name": "Owner",
+    "language_code": "id"
+   },
+   "text": "/portfolio",
+   "entities": [
+    {
+     "type": "bot_command",
+     "offset": 0,
+     "length": 10
+    }
+   ]
+  }
+ },
+ {
+  "update_id": 1009,
+  "message": {
+   "message_id": 17,
+   "date": 1796700000,
+   "chat": {
+    "id": 123456789,
+    "type": "private",
+    "first_name": "Owner"
+   },
+   "from": {
+    "id": 123456789,
+    "is_bot": false,
+    "first_name": "Owner",
+    "language_code": "id"
+   },
+   "text": "/detail BTC",
+   "entities": [
+    {
+     "type": "bot_command",
+     "offset": 0,
+     "length": 7
+    }
+   ]
+  }
+ },
+ {
+  "update_id": 1010,
+  "message": {
+   "message_id": 18,
+   "date": 1796700000,
+   "chat": {
+    "id": 123456789,
+    "type": "private",
+    "first_name": "Owner"
+   },
+   "from": {
+    "id": 123456789,
+    "is_bot": false,
+    "first_name": "Owner",
+    "language_code": "id"
+   },
+   "text": "beli apa ya enaknya hari ini?"
+  }
+ }
+]

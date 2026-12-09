@@ -1,0 +1,46 @@
+{
+ "langgraph": "1.3.0",
+ "langchain-core": "1.9.2",
+ "run1_interrupt_payload": [
+  {
+   "summary": {
+    "intent": "beli",
+    "asset": "BTC",
+    "amount_idr": "10000"
+   },
+   "buttons": [
+    "Konfirmasi",
+    "Batal"
+   ]
+  }
+ ],
+ "run1_next_nodes": [
+  "confirm"
+ ],
+ "run1_final": {
+  "reply": "Transaksi tercatat.",
+  "ledger": [
+   {
+    "intent": "beli",
+    "asset": "BTC",
+    "amount_idr": "10000"
+   }
+  ],
+  "source": "rule"
+ },
+ "run1_checkpoints_stored": 5,
+ "run2_final": {
+  "reply": "Dibatalkan.",
+  "source": "llm",
+  "llm_calls": 1
+ },
+ "bench_ms_per_flow": {
+  "langgraph_inmemory": 8.896,
+  "plain_python": 0.0117
+ },
+ "checks": {
+  "interrupt_paused_at_confirm": true,
+  "resume_recorded_once": true,
+  "llm_fallback_used_for_unparsed_text": true
+ }
+}

@@ -1,0 +1,35 @@
+{
+ "venv": "base",
+ "site_packages_bytes": 61579145,
+ "delta_vs_base_bytes": 0,
+ "dist_count": 24,
+ "new_dists_vs_base": [],
+ "new_dist_count": 0,
+ "import_stmt": "import httpx, pydantic, redis.asyncio, sqlalchemy.ext.asyncio, structlog, asyncpg",
+ "import_s_median": 1.957,
+ "pip_audit": {
+  "audited": 24,
+  "vulnerable": [
+   {
+    "name": "pip",
+    "version": "25.0.1",
+    "vulns": [
+     "PYSEC-2026-1795",
+     "PYSEC-2026-1796",
+     "PYSEC-2026-2875",
+     "PYSEC-2026-2876",
+     "PYSEC-2026-196",
+     "PYSEC-2026-1795",
+     "PYSEC-2026-1796",
+     "PYSEC-2026-196",
+     "PYSEC-2026-2875",
+     "PYSEC-2026-2876",
+     "PYSEC-2026-3721",
+     "PYSEC-2026-3721"
+    ]
+   }
+  ],
+  "skipped": [],
+  "returncode": 1
+ }
+}
