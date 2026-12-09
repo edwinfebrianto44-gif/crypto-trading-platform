@@ -12,6 +12,7 @@ from app.core.config import (
     ConfigError,
     DatabaseSettings,
     IngestorSettings,
+    NewsSettings,
     NotifierSettings,
     RedisSettings,
     RuntimeSettings,
@@ -23,6 +24,7 @@ from app.core.lifecycle import EXIT_CONFIG, Service, ServiceRuntime, ServiceSett
 from app.core.logging import configure_logging
 from app.services.analysis import AnalysisService
 from app.services.ingestor import IngestorService
+from app.services.news import NewsService
 from app.services.notifier import NotifierService
 
 
@@ -38,6 +40,7 @@ SERVICES: dict[str, Callable[[], Service]] = {
     "ingestor": _ingestor,
     "analysis": lambda: AnalysisService(load_settings(AnalysisSettings)),
     "notifier": _notifier,
+    "news": lambda: NewsService(load_settings(NewsSettings)),
 }
 
 

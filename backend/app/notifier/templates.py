@@ -468,6 +468,14 @@ def _render_test(data: Mapping[str, Any], produced_at: datetime) -> list[str]:
     return lines + _footer(produced_at)
 
 
+def _render_news_digest(data: Mapping[str, Any], produced_at: datetime) -> list[str]:
+    lines = ["📊 <b>PANTAUAN KRIPTO (AJAIB)</b>", ""]
+    summary = str(data.get("summary") or "").strip()
+    if summary:
+        lines.append(esc(summary))
+    return lines + _footer(produced_at)
+
+
 _RENDERERS: dict[NotificationKind, Callable[[Mapping[str, Any], datetime], list[str]]] = {
     NotificationKind.SYSTEM_ONLINE: _render_system_online,
     NotificationKind.SERVICE_DOWN: _render_service_down,
@@ -482,6 +490,7 @@ _RENDERERS: dict[NotificationKind, Callable[[Mapping[str, Any], datetime], list[
     NotificationKind.DATABASE_RECOVERED: _render_database_recovered,
     NotificationKind.BACKUP_FAILED: _render_backup_failed,
     NotificationKind.BACKUP_RECOVERED: _render_backup_recovered,
+    NotificationKind.NEWS_DIGEST: _render_news_digest,
 }
 
 

@@ -34,6 +34,7 @@ class NotificationKind(StrEnum):
     DATABASE_RECOVERED = "database_recovered"
     BACKUP_FAILED = "backup_failed"
     BACKUP_RECOVERED = "backup_recovered"
+    NEWS_DIGEST = "news_digest"
 
 
 class Severity(StrEnum):

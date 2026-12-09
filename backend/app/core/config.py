@@ -224,6 +224,16 @@ class AnalysisSettings(BaseSettings):
     publish_interval_s: float = Field(default=5.0, gt=0)
 
 
+class NewsSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="NEWS_", case_sensitive=False, extra="ignore", frozen=True)
+
+    gemini_api_key: SecretStr = Field(validation_alias="GEMINI_API_KEY")
+    gemini_model: str = "gemini-2.5-flash"
+    poll_interval_s: float = Field(default=900.0, ge=60)
+    max_items: int = Field(default=8, ge=1, le=20)
+    request_timeout_s: float = Field(default=25.0, gt=0)
+
+
 def load_settings[S: BaseSettings](settings_cls: type[S], **overrides: Any) -> S:
     """Instantiate a settings class from the environment, converting validation errors to ``ConfigError``."""
     try:

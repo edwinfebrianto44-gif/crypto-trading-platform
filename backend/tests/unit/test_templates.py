@@ -139,6 +139,7 @@ def test_every_kind_renders_with_minimal_data() -> None:
         },
         NotificationKind.BACKUP_FAILED: {"problems": [{"job": "backup_critical", "kind": "stale"}]},
         NotificationKind.BACKUP_RECOVERED: {},
+        NotificationKind.NEWS_DIGEST: {"count": 1, "summary": "• BTC menguat."},
     }
     assert set(minimal) == set(NotificationKind)
     for kind, data in minimal.items():
