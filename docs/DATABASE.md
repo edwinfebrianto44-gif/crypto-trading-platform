@@ -9,7 +9,7 @@ PostgreSQL 16 + TimescaleDB 2.32.2 (`timescale/timescaledb:2.32.2-pg16`). Semua 
 |---|---|---|
 | `postgres` (superuser) | semua | hanya inisialisasi container |
 | `crypto_intel_owner` | pemilik database dan skema `public`; DDL | `migrate` (Alembic, seed) |
-| `crypto_intel_app` | `SELECT/INSERT/UPDATE/DELETE` pada tabel; tidak bisa DDL | `ingestor`, `analysis`, `notifier`, `news` |
+| `crypto_intel_app` | `SELECT/INSERT/UPDATE/DELETE` pada tabel; tidak bisa DDL | `ingestor`, `analysis`, `notifier`, `news`, `bot` |
 
 Role dibuat oleh `infrastructure/db/init/10-roles.sh` saat volume data masih kosong. Hak default
 (`ALTER DEFAULT PRIVILEGES`) membuat tabel baru dari migrasi otomatis bisa diakses role app.
@@ -73,6 +73,8 @@ erDiagram
 | `ta_signals` (migrasi `0008`) | hypertable (chunk 30 hari), kompresi setelah 30 hari, segment per `market_id, timeframe, name, detector_version` | 365 hari |
 | `paper_trades` (migrasi `0008`) | biasa; maksimal satu posisi terbuka per market dan versi aturan | permanen |
 | `signal_stats` (migrasi `0008`) | biasa; satu baris per uji, dikelompokkan dengan `run_id` | permanen |
+| `telegram_updates` (migrasi `0009`) | biasa; kunci `update_id` dari Telegram | 90 hari, dihapus oleh service `bot` |
+| `bot_state` (migrasi `0009`) | biasa; kunci-nilai (offset `getUpdates`) | permanen |
 
 `candles`: kunci `(market_id, timeframe, open_time)`, harga dan volume `double precision`, kolom `source`
 (`rest` atau `ws`). Constraint database menolak OHLC yang tidak konsisten dan volume negatif, sebagai lapisan

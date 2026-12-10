@@ -7,6 +7,7 @@ request URL, because Bot API URLs embed the bot token.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -26,6 +27,14 @@ class TelegramPermanentError(Exception):
         super().__init__(f"telegram {method} failed with HTTP {status}: {description}")
         self.method = method
         self.status = status
+        self.description = description
+
+
+class TelegramConflictError(TransientError):
+    """HTTP 409 on getUpdates: another poller or a webhook uses this bot token."""
+
+    def __init__(self, method: str, description: str) -> None:
+        super().__init__(f"telegram {method}: HTTP 409 {description}")
         self.description = description
 
 
@@ -79,6 +88,37 @@ class TelegramClient:
             }
         result = await self._call("sendMessage", payload)
         return int(result["message_id"])
+
+    async def get_updates(
+        self, *, offset: int | None, timeout_s: int, allowed_updates: Sequence[str]
+    ) -> list[dict[str, Any]]:
+        """Long polling. Passing ``offset`` confirms every update below it, so Telegram drops them."""
+        payload: dict[str, Any] = {"timeout": timeout_s, "allowed_updates": list(allowed_updates)}
+        if offset is not None:
+            payload["offset"] = offset
+        result = await self._post(
+            "getUpdates", json=payload, request_timeout=httpx.Timeout(timeout_s + 15.0, connect=10.0)
+        )
+        if not isinstance(result, list):
+            return []
+        return [u for u in result if isinstance(u, dict) and isinstance(u.get("update_id"), int)]
+
+    async def get_webhook_info(self) -> str:
+        """URL of the webhook set on this bot, or an empty string."""
+        result = await self._call("getWebhookInfo", {})
+        return str((result or {}).get("url") or "")
+
+    async def set_my_commands(
+        self, commands: Sequence[tuple[str, str]], *, scope: str = "all_private_chats"
+    ) -> None:
+        """Command menu shown by Telegram apps."""
+        await self._call(
+            "setMyCommands",
+            {
+                "commands": [{"command": name, "description": text} for name, text in commands],
+                "scope": {"type": scope},
+            },
+        )
 
     async def recent_private_chats(self) -> list[ChatInfo]:
         """Private chats in pending updates (without consuming them). Used once during setup."""
@@ -134,9 +174,16 @@ class TelegramClient:
         json: dict[str, Any] | None = None,
         data: dict[str, str] | None = None,
         files: dict[str, tuple[str, bytes, str]] | None = None,
+        request_timeout: httpx.Timeout | None = None,
     ) -> Any:
         try:
-            response = await self._http.post(f"{self._base}/{method}", json=json, data=data, files=files)
+            response = await self._http.post(
+                f"{self._base}/{method}",
+                json=json,
+                data=data,
+                files=files,
+                timeout=request_timeout if request_timeout is not None else httpx.USE_CLIENT_DEFAULT,
+            )
         except httpx.TimeoutException:
             raise TransientError(f"telegram {method}: timeout") from None
         except httpx.TransportError as exc:
@@ -158,6 +205,8 @@ class TelegramClient:
                 f"telegram {method}: rate limited",
                 retry_after_s=float(retry_after) if retry_after is not None else None,
             )
-        if response.status_code >= 500 or response.status_code == 409:
+        if response.status_code == 409:
+            raise TelegramConflictError(method, description)
+        if response.status_code >= 500:
             raise TransientError(f"telegram {method}: HTTP {response.status_code} {description}")
         raise TelegramPermanentError(method, response.status_code, description)

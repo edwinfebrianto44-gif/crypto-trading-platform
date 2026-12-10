@@ -24,14 +24,20 @@ bash infrastructure/scripts/status.sh
 1. Buat bot di @BotFather dan simpan tokennya di `.env` sebagai `TELEGRAM_BOT_TOKEN`. Jangan kirim token lewat chat atau tiket.
 2. Buka bot di Telegram dan tekan **Start** (bot tidak bisa memulai percakapan sendiri).
 3. Cari chat ID: `docker compose run --rm --no-deps notifier python -m app.cli telegram-chats`
-4. Isi `TELEGRAM_CHAT_ID` di `.env`, lalu `docker compose up -d notifier`.
-5. Uji: `docker compose run --rm --no-deps notifier python -m app.cli send-test-message`
+4. Isi `TELEGRAM_CHAT_ID` di `.env`, lalu `docker compose up -d notifier bot`.
+5. Uji: `docker compose run --rm --no-deps notifier python -m app.cli send-test-message`, lalu kirim
+   `/status` ke bot. Balasan datang dalam beberapa detik ([`BOT.md`](BOT.md)).
 
 Tanpa `TELEGRAM_CHAT_ID`, notifier berjalan dalam mode jeda: event sistem tetap disimpan, pesan menunggu di
-stream dan dikirim setelah chat ID diisi (pesan yang lebih tua dari 1 jam ditandai `expired`).
+stream dan dikirim setelah chat ID diisi (pesan yang lebih tua dari 1 jam ditandai `expired`). Service `bot`
+juga menunggu dan tidak membaca pesan.
+
+`telegram-chats` membaca pesan dengan `getUpdates`, sama seperti service `bot`, dan Telegram hanya mengizinkan
+satu pembaca. Bila chat ID perlu dicari lagi, hentikan bot dulu (`docker compose stop bot`). Kalau tidak,
+bot mengirim alert "BOT TIDAK BISA MENERIMA PERINTAH".
 
 Mengganti token (misalnya setelah token terekspos): di @BotFather kirim `/revoke`, pilih bot, salin token baru
-ke `.env`, lalu `docker compose up -d notifier`.
+ke `.env`, lalu `docker compose up -d notifier bot`.
 
 ## Akses sumber data
 

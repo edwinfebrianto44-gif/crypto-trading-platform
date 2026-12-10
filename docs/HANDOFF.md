@@ -76,7 +76,9 @@ Backfill riwayat butuh beberapa menit dan otomatis (35 hari 1m sampai 10 tahun 1
 tersimpan di volume Docker lokal dan **tidak ikut** ke PC baru; PC baru mengambilnya ulang dari Binance.
 
 **Penting: jangan menjalankan stack di dua PC sekaligus dengan bot yang sama.** Keduanya akan mengirim alert
-dan laporan harian ganda. Hentikan stack di PC pertama (`docker compose stop`) sebelum menyalakan yang baru.
+dan laporan harian ganda. Service `bot` di kedua PC juga berebut pesan masuk, dan masing-masing mengirim alert
+"BOT TIDAK BISA MENERIMA PERINTAH" ([`BOT.md`](BOT.md)). Hentikan stack di PC pertama (`docker compose stop`)
+sebelum menyalakan yang baru.
 
 ## 4. Hal yang perlu dicek di jaringan baru
 
@@ -99,6 +101,7 @@ dan laporan harian ganda. Hentikan stack di PC pertama (`docker compose stop`) s
 | Log satu service | `docker compose logs -f --tail 100 ingestor` |
 | Deploy versi baru (dengan rollback otomatis) | `bash infrastructure/scripts/deploy.sh` ([`DEPLOYMENT.md`](DEPLOYMENT.md#memperbarui-ke-versi-baru)) |
 | Paper trading sinyal BELI/JUAL | `docker compose run --rm --no-deps analysis python -m app.cli signals-report` ([`SIGNALS.md`](SIGNALS.md)) |
+| Status sistem dari HP | kirim `/status` ke bot ([`BOT.md`](BOT.md)) |
 | Kirim pesan uji Telegram | `docker compose run --rm --no-deps notifier python -m app.cli send-test-message` |
 | Uji alert service mati/pulih | `bash infrastructure/scripts/alert-smoke.sh` (mengirim 2 pesan nyata) |
 | Uji alert sumber data gagal | `bash infrastructure/scripts/source-failure-smoke.sh` (2 pesan nyata, sekitar 7 menit) |

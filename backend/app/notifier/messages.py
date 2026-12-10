@@ -2,6 +2,9 @@
 
 Producers put a ``NotificationRequest`` on ``alerts.outbox``; the notifier renders and delivers it. The
 request carries structured data, not text, so all wording and escaping lives in ``templates.py``.
+
+Version 2 fields (all optional, docs/upgrade/DATA_FLOW.md §2): ``category``, ``reply_to_message_id`` and
+``expires_at``. Command replies use them; older producers keep sending version 1 requests.
 """
 
 from __future__ import annotations
@@ -9,7 +12,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from app.core.events import EventEnvelope, EventTypes, Streams
 
@@ -35,12 +38,25 @@ class NotificationKind(StrEnum):
     BACKUP_FAILED = "backup_failed"
     BACKUP_RECOVERED = "backup_recovered"
     NEWS_DIGEST = "news_digest"
+    REPLY_HELP = "reply_help"
+    REPLY_STATUS = "reply_status"
+    REPLY_NOTICE = "reply_notice"
+    BOT_POLLING_BLOCKED = "bot_polling_blocked"
+    BOT_POLLING_RESUMED = "bot_polling_resumed"
 
 
 class Severity(StrEnum):
     INFO = "INFO"
     WARNING = "WARNING"
     CRITICAL = "CRITICAL"
+
+
+class NotificationCategory(StrEnum):
+    REPLY = "reply"
+    PORTFOLIO = "portfolio"
+    ANALYSIS = "analysis"
+    NEWS = "news"
+    SYSTEM = "system"
 
 
 class NotificationRequest(BaseModel):
@@ -50,6 +66,11 @@ class NotificationRequest(BaseModel):
     severity: Severity = Severity.INFO
     data: dict[str, Any] = Field(default_factory=dict)
     silent: bool = False
+    category: NotificationCategory | None = None
+    # The user's message that this one answers (command replies).
+    reply_to_message_id: int | None = None
+    # Not delivered after this moment (status "expired").
+    expires_at: AwareDatetime | None = None
 
 
 async def request_notification(
@@ -59,13 +80,17 @@ async def request_notification(
     producer: str,
     request: NotificationRequest,
     correlation_id: UUID | None = None,
+    event_id: UUID | None = None,
 ) -> EventEnvelope:
+    """``event_id``: pass a deterministic ID when the same request may be published again (redelivered
+    command); the notifier then delivers it at most once."""
     envelope = EventEnvelope.create(
         type=EventTypes.NOTIFICATION_REQUESTED,
         producer=producer,
         clock=clock,
         payload=request.model_dump(mode="json"),
         correlation_id=correlation_id,
+        event_id=event_id,
     )
     await publisher.publish(Streams.ALERTS_OUTBOX, envelope)
     return envelope

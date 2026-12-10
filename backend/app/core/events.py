@@ -59,8 +59,11 @@ class EventEnvelope(BaseModel):
         clock: Clock,
         payload: dict[str, Any] | None = None,
         correlation_id: UUID | None = None,
+        event_id: UUID | None = None,
     ) -> EventEnvelope:
+        """``event_id``: a deterministic ID makes a re-published event a duplicate that consumers skip."""
         return cls(
+            event_id=event_id or uuid4(),
             type=type,
             producer=producer,
             produced_at=clock.now(),

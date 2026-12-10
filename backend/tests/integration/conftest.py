@@ -20,6 +20,8 @@ from app.schemas.watchlist import load_watchlist
 from tests.conftest import BACKEND_DIR, RUN_INTEGRATION, WATCHLIST_FILE
 
 APP_TABLES = (
+    "telegram_updates",
+    "bot_state",
     "ta_signals",
     "paper_trades",
     "signal_stats",

@@ -19,6 +19,7 @@ from app.notifier.backup import backup_summary, load_backup_runs
 from app.notifier.health import PAUSES_KEY
 from app.repositories.alerts import alert_counts_since
 from app.repositories.notifications import count_by_status_since
+from app.repositories.telegram import update_counts_since
 
 if TYPE_CHECKING:
     from redis.asyncio import Redis
@@ -83,6 +84,7 @@ async def collect_health_snapshot(
     notifications = await count_by_status_since(session, since)
     alerts = await alert_counts_since(session, since)
     backup = backup_summary(await load_backup_runs(session))
+    bot = await update_counts_since(session, since)
 
     memory = await redis.info("memory")
     dead_letters = 0
@@ -104,4 +106,5 @@ async def collect_health_snapshot(
         "redis_max_bytes": int(memory.get("maxmemory", 0)),
         "host_pauses_24h": host_pauses,
         "backup": backup,
+        "bot_24h": bot,
     }

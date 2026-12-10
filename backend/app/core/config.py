@@ -117,7 +117,7 @@ class TelegramSettings(BaseSettings):
 class NotifierSettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="NOTIFY_", case_sensitive=False, extra="ignore", frozen=True)
 
-    monitored_services: str = "ingestor,analysis"
+    monitored_services: str = "ingestor,analysis,bot"
     # A heartbeat older than this counts as missing.
     alive_window_s: float = Field(default=45.0, gt=0)
     # A service must be missing this long before an alert is sent (routine restarts take ~10-20 s).
@@ -162,6 +162,46 @@ class NotifierSettings(BaseSettings):
     @property
     def source_window_overrides(self) -> dict[str, float]:
         return parse_source_windows(self.source_windows)
+
+
+class BotSettings(BaseSettings):
+    """Telegram commands (service bot). Only the private chat in TELEGRAM_CHAT_ID is answered."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="BOT_", case_sensitive=False, extra="ignore", frozen=True, env_ignore_empty=True
+    )
+
+    # Telegram user IDs allowed to send commands, comma-separated; empty: the owner of TELEGRAM_CHAT_ID.
+    allowed_user_ids: str = ""
+    # Long-polling wait; Telegram allows at most 50 seconds.
+    poll_timeout_s: int = Field(default=50, ge=1, le=50)
+    max_commands_per_min: int = Field(default=30, ge=1, le=600)
+    max_text_chars: int = Field(default=1000, ge=10, le=4096)
+    # A reply not delivered within this window is dropped (status "expired").
+    reply_ttl_s: float = Field(default=900.0, ge=30)
+    # After HTTP 409 (another poller or a webhook on this token) polling is retried after this long.
+    conflict_retry_s: float = Field(default=300.0, ge=10)
+    updates_retention_days: int = Field(default=90, ge=1)
+
+    @field_validator("allowed_user_ids")
+    @classmethod
+    def _ids_are_numbers(cls, value: str) -> str:
+        parse_user_ids(value)
+        return value
+
+    def allowed_users(self, chat_id: int) -> frozenset[int]:
+        return frozenset(parse_user_ids(self.allowed_user_ids) or [chat_id])
+
+
+def parse_user_ids(value: str) -> list[int]:
+    ids: list[int] = []
+    for item in value.split(","):
+        if not item.strip():
+            continue
+        if not item.strip().isdigit():
+            raise ValueError(f"not a Telegram user ID: {item.strip()!r}")
+        ids.append(int(item))
+    return ids
 
 
 def parse_source_windows(value: str) -> dict[str, float]:

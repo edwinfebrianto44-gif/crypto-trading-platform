@@ -140,6 +140,11 @@ def test_every_kind_renders_with_minimal_data() -> None:
         NotificationKind.BACKUP_FAILED: {"problems": [{"job": "backup_critical", "kind": "stale"}]},
         NotificationKind.BACKUP_RECOVERED: {},
         NotificationKind.NEWS_DIGEST: {"count": 1, "summary": "• BTC menguat."},
+        NotificationKind.REPLY_HELP: {"reason": "help", "commands": [["status", "Kesehatan sistem"]]},
+        NotificationKind.REPLY_STATUS: {},
+        NotificationKind.REPLY_NOTICE: {"reason": "too_long", "limit": 1000},
+        NotificationKind.BOT_POLLING_BLOCKED: {"detail": "Conflict: terminated by other getUpdates request"},
+        NotificationKind.BOT_POLLING_RESUMED: {},
     }
     assert set(minimal) == set(NotificationKind)
     for kind, data in minimal.items():

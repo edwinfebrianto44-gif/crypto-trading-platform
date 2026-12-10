@@ -200,7 +200,7 @@ services:
       ALERT_MAX_PUSH_PER_HOUR: ${ALERT_MAX_PUSH_PER_HOUR:-6}
     mem_limit: 768m
 
-  # The only service that receives the Telegram bot token.
+  # Sends every message. With `bot`, the only services that receive the Telegram bot token.
   notifier:
     <<: *service
     command: ["python", "-m", "app.services", "notifier"]
@@ -222,6 +222,24 @@ services:
       # Encrypted weekly backup copies written by the backup service; the notifier sends them to Telegram.
       - ./backups/offsite:/backups-offsite:ro
     mem_limit: 256m
+
+  # Receives commands from the private chat (docs/BOT.md): the only getUpdates consumer of this token.
+  # Replies go through alerts.outbox and the notifier.
+  bot:
+    <<: *service
+    command: ["python", "-m", "app.services", "bot"]
+    environment:
+      <<: *backend-env
+      SERVICE_NAME: bot
+      DB_USER: crypto_intel_app
+      DB_PASSWORD: ${DB_APP_PASSWORD:?Set DB_APP_PASSWORD in .env}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?Set TELEGRAM_BOT_TOKEN in .env}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      BOT_ALLOWED_USER_IDS: ${BOT_ALLOWED_USER_IDS:-}
+      # /status judges services and data sources like the notifier does.
+      NOTIFY_MONITORED_SOURCES: ${NOTIFY_MONITORED_SOURCES:-binance.ws,binance.book,indodax.rest,okx.rest,coingecko}
+    mem_limit: 192m
 
   news:
     <<: *service

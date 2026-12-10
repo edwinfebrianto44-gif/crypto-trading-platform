@@ -149,6 +149,17 @@ di [`SIGNALS.md`](SIGNALS.md).
   `signal_stats`. `signals-report` menampilkan paper trading.
 - Backtest dan paper trading memakai fungsi yang sama, sehingga hasil live sama persis dengan simulasi (diuji).
 
+### Perintah Telegram (service `bot`)
+
+- `bot` adalah satu-satunya service yang memanggil `getUpdates` (long polling). Perintah yang tersedia:
+  `/status`, `/start`, dan `/help` ([`BOT.md`](BOT.md)).
+- Hanya chat pribadi `TELEGRAM_CHAT_ID` yang dijawab. Setiap update dicatat di `telegram_updates`, dan offset
+  disimpan di `bot_state`.
+- Balasan lewat `alerts.outbox` dengan ID event yang diturunkan dari ID update, jadi update yang terkirim
+  ulang tidak menghasilkan balasan ganda.
+- HTTP 409 (ada poller lain atau webhook pada token yang sama) menghentikan polling dengan satu alert, dan
+  satu pesan pulih setelah polling berjalan 15 menit tanpa 409.
+
 ### Pesan berita (service `news`)
 
 - Setiap 15 menit service ini mengambil judul dari CoinDesk, Cointelegraph, Decrypt, dua forum Reddit, dan

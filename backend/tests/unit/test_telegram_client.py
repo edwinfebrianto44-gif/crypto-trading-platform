@@ -7,7 +7,12 @@ import httpx
 import pytest
 
 from app.core.resilience.backoff import TransientError
-from app.notifier.telegram import MAX_MESSAGE_LENGTH, TelegramClient, TelegramPermanentError
+from app.notifier.telegram import (
+    MAX_MESSAGE_LENGTH,
+    TelegramClient,
+    TelegramConflictError,
+    TelegramPermanentError,
+)
 
 TOKEN = "123456789:AAH4fakeTokenValue_abcdefghijklmnopqr"
 
@@ -150,3 +155,69 @@ async def test_oversized_document_is_rejected_before_sending() -> None:
     async with http:
         with pytest.raises(ValueError, match="Telegram allows"):
             await client.send_document(1, "big.bin", b"\x00" * (50 * 1024 * 1024 + 1))
+
+
+async def test_get_updates_long_polls_with_offset_and_a_longer_timeout() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return ok([{"update_id": 5, "message": {"text": "/status"}}, {"no_id": True}])
+
+    client, http = make_client(handler)
+    async with http:
+        updates = await client.get_updates(
+            offset=5, timeout_s=50, allowed_updates=["message", "callback_query"]
+        )
+    body = json.loads(seen[0].content)
+    assert seen[0].url.path.endswith("/getUpdates")
+    assert body == {"timeout": 50, "allowed_updates": ["message", "callback_query"], "offset": 5}
+    assert seen[0].extensions["timeout"]["read"] == 65.0  # longer than the long poll itself
+    assert updates == [{"update_id": 5, "message": {"text": "/status"}}]
+
+
+async def test_get_updates_without_offset_omits_it() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return ok([])
+
+    client, http = make_client(handler)
+    async with http:
+        assert await client.get_updates(offset=None, timeout_s=1, allowed_updates=["message"]) == []
+    assert "offset" not in json.loads(seen[0].content)
+
+
+async def test_conflict_is_its_own_transient_error() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            409, json={"ok": False, "description": "Conflict: terminated by other getUpdates request"}
+        )
+
+    client, http = make_client(handler)
+    async with http:
+        with pytest.raises(TelegramConflictError) as excinfo:
+            await client.get_updates(offset=None, timeout_s=1, allowed_updates=["message"])
+    assert isinstance(excinfo.value, TransientError)
+    assert excinfo.value.description == "Conflict: terminated by other getUpdates request"
+    assert TOKEN not in str(excinfo.value)
+
+
+async def test_command_menu_and_webhook_info() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if request.url.path.endswith("/getWebhookInfo"):
+            return ok({"url": "https://example.com/hook/secret", "pending_update_count": 0})
+        return ok(True)
+
+    client, http = make_client(handler)
+    async with http:
+        await client.set_my_commands([("status", "Kesehatan sistem")])
+        assert await client.get_webhook_info() == "https://example.com/hook/secret"
+    assert json.loads(seen[0].content) == {
+        "commands": [{"command": "status", "description": "Kesehatan sistem"}],
+        "scope": {"type": "all_private_chats"},
+    }

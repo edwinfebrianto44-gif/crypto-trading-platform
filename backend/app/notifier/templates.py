@@ -294,6 +294,7 @@ def _render_health_report(data: Mapping[str, Any], produced_at: datetime) -> lis
         f"• Host berhenti sementara (tidur/pause): {int(data.get('host_pauses_24h', 0))} kali",
         f"• Alert pasar: terkirim {int(alerts.get('SENT', 0))} · shadow {int(alerts.get('SHADOW', 0))}"
         f" · ditahan {int(alerts.get('SUPPRESSED', 0))}",
+        *_bot_report_lines(data.get("bot_24h")),
         "",
         "<b>Resource</b>",
         f"• Database: {esc(format_bytes(data.get('db_size_bytes', 0)))}",
@@ -526,6 +527,90 @@ def _render_news_digest(data: Mapping[str, Any], produced_at: datetime) -> list[
     return lines + _footer(produced_at)
 
 
+def _bot_report_lines(counts: Mapping[str, Any] | None) -> list[str]:
+    if counts is None:
+        return []
+    handled = int(counts.get("handled", 0))
+    rejected = int(counts.get("rejected", 0))
+    failed = int(counts.get("failed", 0))
+    line = f"• Bot: {handled} pesan dijawab · {rejected} ditolak (pengirim tidak dikenal atau terlalu sering)"
+    return [line + (f" · {failed} gagal diproses" if failed else "")]
+
+
+HELP_INTRO = {
+    "start": "Halo! Bot ini memantau pasar kripto dan kesehatan sistem Anda.",
+    "help": "Perintah yang bisa dipakai sekarang:",
+    "free_text": "Kalimat bebas belum bisa dibaca. Pakai salah satu perintah di bawah.",
+}
+
+
+def _render_reply_help(data: Mapping[str, Any], produced_at: datetime) -> list[str]:
+    reason = str(data.get("reason") or "help")
+    if reason == "unknown_command":
+        intro = f"Perintah <code>{esc(data.get('command') or '?')}</code> belum dikenal."
+    else:
+        intro = esc(HELP_INTRO.get(reason, HELP_INTRO["help"]))
+    lines = ["🤖 <b>CRYPTO INTEL</b>", intro, ""]
+    for command in data.get("commands") or []:
+        name, description = str(command[0]), str(command[1])
+        lines.append(f"/{esc(name)} – {esc(description)}")  # noqa: RUF001 - en dash on purpose
+    lines += [
+        "",
+        "Berikutnya: pencatatan portofolio (/beli, /jual, /portfolio).",
+        "Informasi, bukan saran. Keputusan dan eksekusi di tangan Anda.",
+    ]
+    return lines
+
+
+def _render_reply_status(data: Mapping[str, Any], produced_at: datetime) -> list[str]:
+    lines = _render_health_report(data, produced_at)
+    lines[0] = f"🩺 <b>STATUS SISTEM</b> · {esc(format_wib(produced_at, with_utc=False))}"
+    return lines
+
+
+def _render_reply_notice(data: Mapping[str, Any], produced_at: datetime) -> list[str]:
+    reason = str(data.get("reason") or "")
+    limit = int(data.get("limit") or 0)
+    if reason == "rate_limited":
+        return [
+            f"⏳ Terlalu banyak pesan: maksimal {limit} per menit. "
+            "Pesan berikutnya diabaikan sampai menit ini lewat."
+        ]
+    if reason == "too_long":
+        return [f"✂️ Pesan terlalu panjang. Maksimal {limit} karakter."]
+    return ["Pesan diterima, tetapi tidak diproses."]
+
+
+def _render_bot_polling_blocked(data: Mapping[str, Any], produced_at: datetime) -> list[str]:
+    retry_min = max(1, round(float(data.get("retry_s") or 300) / 60))
+    webhook = data.get("webhook_host")
+    cause = (
+        f"Ada webhook aktif ke <code>{esc(webhook)}</code> pada token bot ini."
+        if webhook
+        else "Ada program lain yang menerima pesan dengan token bot ini."
+    )
+    lines = [
+        "⚠ <b>BOT TIDAK BISA MENERIMA PERINTAH</b>",
+        f"Telegram menolak polling (HTTP 409): {esc(str(data.get('detail') or '-')[:200])}",
+        cause,
+        "Dampak: perintah tidak dijawab. Alert dan laporan tetap terkirim.",
+        f"Dicoba lagi tiap {retry_min} menit. Pastikan hanya satu mesin menjalankan service bot "
+        "dengan token ini. Bila Anda tidak menjalankan program lain, cabut token lewat @BotFather "
+        "(/revoke) dan isi token baru di .env.",
+    ]
+    return lines + _footer(produced_at)
+
+
+def _render_bot_polling_resumed(data: Mapping[str, Any], produced_at: datetime) -> list[str]:
+    stable_s = data.get("stable_s")
+    detail = (
+        f"Polling Telegram berjalan lagi, {max(1, round(float(stable_s) / 60))} menit tanpa konflik."
+        if stable_s
+        else "Polling Telegram berjalan lagi."
+    )
+    return ["✅ <b>BOT MENERIMA PERINTAH LAGI</b>", detail, *_footer(produced_at)]
+
+
 _RENDERERS: dict[NotificationKind, Callable[[Mapping[str, Any], datetime], list[str]]] = {
     NotificationKind.SYSTEM_ONLINE: _render_system_online,
     NotificationKind.SERVICE_DOWN: _render_service_down,
@@ -541,6 +626,11 @@ _RENDERERS: dict[NotificationKind, Callable[[Mapping[str, Any], datetime], list[
     NotificationKind.BACKUP_FAILED: _render_backup_failed,
     NotificationKind.BACKUP_RECOVERED: _render_backup_recovered,
     NotificationKind.NEWS_DIGEST: _render_news_digest,
+    NotificationKind.REPLY_HELP: _render_reply_help,
+    NotificationKind.REPLY_STATUS: _render_reply_status,
+    NotificationKind.REPLY_NOTICE: _render_reply_notice,
+    NotificationKind.BOT_POLLING_BLOCKED: _render_bot_polling_blocked,
+    NotificationKind.BOT_POLLING_RESUMED: _render_bot_polling_resumed,
 }
 
 

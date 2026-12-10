@@ -95,10 +95,14 @@ class OutboxDelivery:
             )
             return
 
-        age_s = (self._clock.now() - envelope.produced_at).total_seconds()
-        if age_s > self._max_age_s:
+        now = self._clock.now()
+        age_s = (now - envelope.produced_at).total_seconds()
+        if age_s > self._max_age_s or (request.expires_at is not None and now > request.expires_at):
+            limit = f"before {request.expires_at.isoformat()}" if request.expires_at else ""
             await self._finish(
-                record.id, status="expired", error=f"not delivered within {self._max_age_s:.0f}s"
+                record.id,
+                status="expired",
+                error=f"not delivered {limit or f'within {self._max_age_s:.0f}s'}",
             )
             log.warning("notification expired before delivery", kind=request.kind.value, age_s=round(age_s))
             return
@@ -109,7 +113,12 @@ class OutboxDelivery:
         try:
             await self._limiter.acquire(max_wait_s=60)
             message_id = await retry_async(
-                lambda: self._sender.send_message(self._chat_id, text, disable_notification=request.silent),
+                lambda: self._sender.send_message(
+                    self._chat_id,
+                    text,
+                    reply_to_message_id=request.reply_to_message_id,
+                    disable_notification=request.silent,
+                ),
                 policy=self._send_policy,
                 operation_name="telegram.sendMessage",
                 is_retryable=lambda exc: isinstance(exc, TransientError),

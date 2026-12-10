@@ -9,6 +9,7 @@ from collections.abc import Callable
 
 from app.core.config import (
     AnalysisSettings,
+    BotSettings,
     ConfigError,
     DatabaseSettings,
     IngestorSettings,
@@ -24,6 +25,7 @@ from app.core.config import (
 from app.core.lifecycle import EXIT_CONFIG, Service, ServiceRuntime, ServiceSettings
 from app.core.logging import configure_logging
 from app.services.analysis import AnalysisService
+from app.services.bot import BotService
 from app.services.ingestor import IngestorService
 from app.services.news import NewsService
 from app.services.notifier import NotifierService
@@ -42,6 +44,9 @@ SERVICES: dict[str, Callable[[], Service]] = {
     "analysis": lambda: AnalysisService(load_settings(AnalysisSettings), load_settings(SignalSettings)),
     "notifier": _notifier,
     "news": lambda: NewsService(load_settings(NewsSettings)),
+    "bot": lambda: BotService(
+        load_settings(TelegramSettings), load_settings(BotSettings), load_settings(NotifierSettings)
+    ),
 }
 
 
