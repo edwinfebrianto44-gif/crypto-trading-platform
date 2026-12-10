@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 FORWARD_FIELDS = ("forward_origin", "forward_from", "forward_from_chat", "forward_date")
@@ -15,9 +16,21 @@ class IncomingUpdate:
     from_user_id: int | None
     chat_id: int | None
     chat_type: str | None
+    # The message itself, or for a button the bot message that carries the button.
     message_id: int | None
+    # Message text, or the button's callback data.
     text: str | None
     forwarded: bool = False
+    # When the user sent the message; Telegram may deliver it hours later (bot down, laptop asleep).
+    date: datetime | None = None
+    # Needed to answer a button press (answerCallbackQuery).
+    callback_id: str | None = None
+
+
+def _date(value: Any) -> datetime | None:
+    if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+        return datetime.fromtimestamp(value, UTC)
+    return None
 
 
 def _int(value: Any) -> int | None:
@@ -42,6 +55,7 @@ def parse_update(raw: dict[str, Any]) -> IncomingUpdate:
             message_id=_int(message.get("message_id")),
             text=text if isinstance(text, str) else None,
             forwarded=any(field in message for field in FORWARD_FIELDS),
+            date=_date(message.get("date")),
         )
     callback = raw.get("callback_query")
     if isinstance(callback, dict):
@@ -57,5 +71,6 @@ def parse_update(raw: dict[str, Any]) -> IncomingUpdate:
             chat_type=chat.get("type") if isinstance(chat.get("type"), str) else None,
             message_id=_int(source.get("message_id")),
             text=data if isinstance(data, str) else None,
+            callback_id=str(callback["id"]) if isinstance(callback.get("id"), str) else None,
         )
     return IncomingUpdate(update_id, "other", None, None, None, None, None)

@@ -29,6 +29,9 @@ from app.notifier.messages import (
     request_notification,
 )
 from app.notifier.telegram import BotInfo, TelegramClient, TelegramConflictError
+from app.portfolio.bot import PortfolioCommands
+from app.portfolio.prices import BinanceUsdtIdr
+from app.portfolio.store import expire_pending
 from app.repositories.telegram import delete_updates_before
 from app.telegram.guard import ConflictState, PollerLock
 from app.telegram.poller import INFRASTRUCTURE_ERRORS, UpdatePoller, UpdateRetryError
@@ -58,6 +61,7 @@ class BotService(Service):
         self._telegram = telegram
         self._settings = settings
         self._notifier = notifier
+        self._rates: BinanceUsdtIdr | None = None
 
     async def run(self, ctx: ServiceContext) -> None:
         runtime = ctx.settings.runtime
@@ -75,6 +79,7 @@ class BotService(Service):
                 client = TelegramClient(
                     http, self._telegram.bot_token.get_secret_value(), api_base=self._telegram.api_base
                 )
+                self._rates = BinanceUsdtIdr(http, self._settings.price_rest_base, clock=ctx.clock)
                 await self._poll_forever(ctx, client, chat_id)
         finally:
             ctx.watchdog.unregister(_LOOP)
@@ -156,6 +161,8 @@ class BotService(Service):
             reply_ttl_s=settings.reply_ttl_s,
             producer=ctx.service_name,
             beat=lambda: ctx.watchdog.beat(_LOOP),
+            portfolio=PortfolioCommands(sessions=ctx.session_factory, clock=ctx.clock, rates=self._rates),
+            buttons=client,
         )
 
     async def _poll(
@@ -197,11 +204,13 @@ class BotService(Service):
         )
 
     async def _cleanup(self, ctx: ServiceContext) -> None:
-        cutoff = ctx.clock.now() - timedelta(days=self._settings.updates_retention_days)
+        now = ctx.clock.now()
+        cutoff = now - timedelta(days=self._settings.updates_retention_days)
         async with ctx.session_factory() as session, session.begin():
             removed = await delete_updates_before(session, cutoff)
-        if removed:
-            log.info("old telegram updates removed", count=removed)
+            expired = await expire_pending(session, now=now)
+        if removed or expired:
+            log.info("bot cleanup", old_updates_removed=removed, pending_actions_expired=expired)
 
     async def _sleep(self, ctx: ServiceContext, seconds: float) -> None:
         """Wait (watchdog kept informed) until ``seconds`` passed or the service stops."""

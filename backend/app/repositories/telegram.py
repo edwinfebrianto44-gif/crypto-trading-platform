@@ -73,6 +73,23 @@ async def record_failure(session: AsyncSession, update_id: int, error: str) -> b
     return True
 
 
+async def store_reply_plan(session: AsyncSession, update_id: int, plan: dict[str, Any]) -> None:
+    """Keep the reply of a command that changed data, in the same transaction as the change."""
+    await session.execute(
+        update(TelegramUpdate)
+        .where(TelegramUpdate.update_id == update_id)
+        .values(result={"reply_plan": plan})
+    )
+
+
+async def load_reply_plan(session: AsyncSession, update_id: int) -> dict[str, Any] | None:
+    result = (
+        await session.execute(select(TelegramUpdate.result).where(TelegramUpdate.update_id == update_id))
+    ).scalar_one_or_none()
+    plan = (result or {}).get("reply_plan")
+    return plan if isinstance(plan, dict) else None
+
+
 async def load_offset(session: AsyncSession, *, bot_id: int) -> int | None:
     """The stored getUpdates offset, or None when it belongs to another bot (TELEGRAM_BOT_TOKEN replaced).
 

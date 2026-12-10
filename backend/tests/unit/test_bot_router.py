@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -11,6 +12,7 @@ from app.core.config import BotSettings, ConfigError, load_settings
 from app.notifier.messages import NotificationKind
 from app.telegram.router import (
     BOT_COMMANDS,
+    BotAction,
     CommandRateLimiter,
     command_name,
     reply_event_id,
@@ -37,6 +39,18 @@ def message(
     return {"update_id": 1000, "message": body}
 
 
+def button(data: str, *, user: int = OWNER) -> dict[str, Any]:
+    return {
+        "update_id": 4,
+        "callback_query": {
+            "id": "cb-1",
+            "from": {"id": user},
+            "data": data,
+            "message": {"message_id": 1, "chat": {"id": OWNER, "type": "private"}},
+        },
+    }
+
+
 def decide(raw: dict[str, Any], *, limiter: CommandRateLimiter | None = None) -> Any:
     return route(
         parse_update(raw),
@@ -50,7 +64,10 @@ def decide(raw: dict[str, Any], *, limiter: CommandRateLimiter | None = None) ->
 
 def test_parse_private_text_message() -> None:
     update = parse_update(message("/status"))
-    assert update == IncomingUpdate(1000, "message", OWNER, OWNER, "private", 77, "/status", forwarded=False)
+    sent = datetime.fromtimestamp(1_796_800_000, UTC)
+    assert update == IncomingUpdate(
+        1000, "message", OWNER, OWNER, "private", 77, "/status", forwarded=False, date=sent
+    )
 
 
 def test_parse_forward_callback_and_other_kinds() -> None:
@@ -67,6 +84,7 @@ def test_parse_forward_callback_and_other_kinds() -> None:
         }
     )
     assert (callback.kind, callback.text, callback.message_id) == ("callback_query", "confirm:abc", 9)
+    assert callback.callback_id == "x"
     edited = parse_update({"update_id": 6, "edited_message": {"text": "x"}})
     assert edited.kind == "other"
     assert edited.from_user_id is None
@@ -102,11 +120,30 @@ def test_status_help_and_start() -> None:
         assert decision.reply.data["commands"] == [list(c) for c in BOT_COMMANDS]
 
 
-def test_unknown_command_and_free_text_get_the_help() -> None:
-    unknown = decide(message("/beli BTC 10000"))
-    assert (unknown.reason, unknown.reply.data["command"]) == ("unknown_command", "/beli")
-    text = decide(message("berapa harga btc?"))
+def test_unknown_command_gets_the_help() -> None:
+    unknown = decide(message("/jualbeli BTC"))
+    assert (unknown.reason, unknown.reply.data["command"]) == ("unknown_command", "/jualbeli")
+    assert unknown.action is None
+
+
+def test_portfolio_commands_and_free_text_go_to_the_portfolio_handler() -> None:
+    buy = decide(message("/beli BTC 10000 qty=0,0001"))
+    assert (buy.status, buy.reason, buy.reply) == ("handled", "command:beli", None)
+    assert buy.action == BotAction("command", "beli", "BTC 10000 qty=0,0001")
+    assert decide(message("/modal")).action == BotAction("command", "modal", "")
+    text = decide(message(" Saya membeli BTC Rp10.000 "))
+    assert text.action == BotAction("text", args="Saya membeli BTC Rp10.000")
+    # Without a portfolio handler the poller falls back to the help reply.
     assert (text.reason, text.reply.data["reason"]) == ("free_text", "free_text")
+
+
+def test_buttons_carry_a_choice_and_a_pending_action_id() -> None:
+    pending = "6f1c7a52-3f0e-4c1b-9d61-2a7f4d8e5b10"
+    decision = decide(button(f"ok:{pending}"))
+    assert (decision.status, decision.reason) == ("handled", "button:ok")
+    assert decision.action == BotAction("button", "ok", pending)
+    assert decide(button(f"no:{pending}")).action == BotAction("button", "no", pending)
+    assert decide(button(f"ok:{pending}", user=111)).status == "rejected"
 
 
 def test_strangers_are_rejected_without_a_reply() -> None:
@@ -125,17 +162,9 @@ def test_the_owner_outside_the_private_chat_is_ignored() -> None:
         (message("/status", forward_origin={"type": "user"}), "forwarded"),
         (message(None, sticker={"file_id": "x"}), "not_text"),
         ({"update_id": 3, "edited_message": {"text": "/status"}}, "not_a_message"),
-        (
-            {
-                "update_id": 4,
-                "callback_query": {
-                    "from": {"id": OWNER},
-                    "data": "x",
-                    "message": {"message_id": 1, "chat": {"id": OWNER, "type": "private"}},
-                },
-            },
-            "button_without_pending_action",
-        ),
+        (button("x"), "unknown_button"),
+        (button("ok:not-a-uuid"), "unknown_button"),
+        (button("delete:6f1c7a52-3f0e-4c1b-9d61-2a7f4d8e5b10"), "unknown_button"),
     ],
 )
 def test_ignored_updates(raw: dict[str, Any], reason: str) -> None:

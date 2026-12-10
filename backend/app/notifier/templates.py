@@ -14,6 +14,7 @@ from typing import Any
 
 from app.core.timefmt import WIB, format_bytes, format_date_wib, format_duration, format_wib
 from app.notifier.messages import NotificationKind, NotificationRequest
+from app.notifier.portfolio_templates import PORTFOLIO_RENDERERS
 from app.notifier.telegram import MAX_MESSAGE_LENGTH
 
 _TRUNCATED = "<i>… (pesan dipotong)</i>"
@@ -540,7 +541,7 @@ def _bot_report_lines(counts: Mapping[str, Any] | None) -> list[str]:
 HELP_INTRO = {
     "start": "Halo! Bot ini memantau pasar kripto dan kesehatan sistem Anda.",
     "help": "Perintah yang bisa dipakai sekarang:",
-    "free_text": "Kalimat bebas belum bisa dibaca. Pakai salah satu perintah di bawah.",
+    "free_text": "Kalimat itu belum bisa saya baca. Pakai salah satu perintah di bawah.",
 }
 
 
@@ -556,7 +557,8 @@ def _render_reply_help(data: Mapping[str, Any], produced_at: datetime) -> list[s
         lines.append(f"/{esc(name)} – {esc(description)}")  # noqa: RUF001 - en dash on purpose
     lines += [
         "",
-        "Berikutnya: pencatatan portofolio (/beli, /jual, /portfolio).",
+        'Kalimat juga bisa, misalnya "saya membeli BTC Rp10.000"; bot meminta konfirmasi dulu.',
+        "Tambahkan <code>sim</code> untuk portofolio simulasi.",
         "Informasi, bukan saran. Keputusan dan eksekusi di tangan Anda.",
     ]
     return lines
@@ -631,6 +633,7 @@ _RENDERERS: dict[NotificationKind, Callable[[Mapping[str, Any], datetime], list[
     NotificationKind.REPLY_NOTICE: _render_reply_notice,
     NotificationKind.BOT_POLLING_BLOCKED: _render_bot_polling_blocked,
     NotificationKind.BOT_POLLING_RESUMED: _render_bot_polling_resumed,
+    **PORTFOLIO_RENDERERS,
 }
 
 

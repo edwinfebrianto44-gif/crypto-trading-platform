@@ -182,6 +182,8 @@ class BotSettings(BaseSettings):
     # After HTTP 409 (another poller or a webhook on this token) polling is retried after this long.
     conflict_retry_s: float = Field(default=300.0, ge=10)
     updates_retention_days: int = Field(default=90, ge=1)
+    # Binance public market data (USDT/IDR for portfolio valuations); no API key.
+    price_rest_base: str = "https://data-api.binance.vision"
 
     @field_validator("allowed_user_ids")
     @classmethod

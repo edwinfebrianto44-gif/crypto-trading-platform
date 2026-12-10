@@ -25,7 +25,7 @@ def test_help_lists_the_commands_and_the_disclaimer() -> None:
 
 def test_help_variants() -> None:
     assert "Halo!" in text(NotificationKind.REPLY_HELP, reason="start", commands=COMMANDS)
-    assert "Kalimat bebas belum bisa dibaca" in text(
+    assert "Kalimat itu belum bisa saya baca" in text(
         NotificationKind.REPLY_HELP, reason="free_text", commands=[]
     )
     unknown = text(NotificationKind.REPLY_HELP, reason="unknown_command", command="/<b>x", commands=[])

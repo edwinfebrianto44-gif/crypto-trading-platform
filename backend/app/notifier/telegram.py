@@ -38,6 +38,14 @@ class TelegramConflictError(TransientError):
         self.description = description
 
 
+def _keyboard(buttons: Sequence[Sequence[tuple[str, str]]]) -> dict[str, Any]:
+    return {
+        "inline_keyboard": [
+            [{"text": text, "callback_data": data} for text, data in row] for row in buttons if row
+        ]
+    }
+
+
 @dataclass(frozen=True, slots=True)
 class BotInfo:
     id: int
@@ -71,7 +79,9 @@ class TelegramClient:
         *,
         reply_to_message_id: int | None = None,
         disable_notification: bool = False,
+        buttons: Sequence[Sequence[tuple[str, str]]] | None = None,
     ) -> int:
+        """``buttons``: rows of (label, callback data) shown as an inline keyboard."""
         if len(text) > MAX_MESSAGE_LENGTH:
             raise ValueError(f"message is {len(text)} characters; Telegram allows {MAX_MESSAGE_LENGTH}")
         payload: dict[str, Any] = {
@@ -86,8 +96,26 @@ class TelegramClient:
                 "message_id": reply_to_message_id,
                 "allow_sending_without_reply": True,
             }
+        if buttons:
+            payload["reply_markup"] = _keyboard(buttons)
         result = await self._call("sendMessage", payload)
         return int(result["message_id"])
+
+    async def answer_callback_query(self, callback_id: str, text: str = "") -> None:
+        """Stop the button's loading indicator; ``text`` shows as a short notice in the app."""
+        payload: dict[str, Any] = {"callback_query_id": callback_id}
+        if text:
+            payload["text"] = text[:200]
+        await self._call("answerCallbackQuery", payload)
+
+    async def edit_message_buttons(
+        self, chat_id: int, message_id: int, buttons: Sequence[Sequence[tuple[str, str]]]
+    ) -> None:
+        """Replace the inline keyboard of a sent message; no rows removes it."""
+        await self._call(
+            "editMessageReplyMarkup",
+            {"chat_id": chat_id, "message_id": message_id, "reply_markup": _keyboard(buttons)},
+        )
 
     async def get_updates(
         self, *, offset: int | None, timeout_s: int, allowed_updates: Sequence[str]

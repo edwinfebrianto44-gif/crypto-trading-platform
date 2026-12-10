@@ -145,6 +145,24 @@ def test_every_kind_renders_with_minimal_data() -> None:
         NotificationKind.REPLY_NOTICE: {"reason": "too_long", "limit": 1000},
         NotificationKind.BOT_POLLING_BLOCKED: {"detail": "Conflict: terminated by other getUpdates request"},
         NotificationKind.BOT_POLLING_RESUMED: {},
+        NotificationKind.REPLY_PORTFOLIO_RECORDED: {
+            "tx": {
+                "seq": 1,
+                "side": "buy",
+                "asset": "BTC",
+                "cash_idr": "10000",
+                "executed_at": NOW.isoformat(),
+            },
+            "position": {"asset": "BTC", "cost_basis_idr": "10000", "status": "open"},
+        },
+        NotificationKind.REPLY_PORTFOLIO_CONFIRM: {
+            "action": "record",
+            "trade": {"side": "buy", "asset": "BTC", "cash_idr": "10000"},
+        },
+        NotificationKind.REPLY_PORTFOLIO_DONE: {"action": "stale"},
+        NotificationKind.REPLY_PORTFOLIO_PROBLEM: {"reason": "usage", "command": "beli"},
+        NotificationKind.REPLY_PORTFOLIO_HISTORY: {"rows": []},
+        NotificationKind.REPLY_PORTFOLIO_POSITIONS: {"view": "modal", "positions": []},
     }
     assert set(minimal) == set(NotificationKind)
     for kind, data in minimal.items():

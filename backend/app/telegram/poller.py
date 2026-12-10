@@ -24,9 +24,22 @@ import sqlalchemy.exc
 import structlog
 
 from app.core.resilience.backoff import TransientError
-from app.notifier.messages import NotificationCategory, NotificationRequest, request_notification
-from app.repositories.telegram import claim_update, finish_update, load_offset, record_failure, save_offset
-from app.telegram.router import CommandRateLimiter, reply_event_id, route
+from app.notifier.messages import (
+    InlineButton,
+    NotificationCategory,
+    NotificationRequest,
+    request_notification,
+)
+from app.portfolio.bot import Handled
+from app.repositories.telegram import (
+    claim_update,
+    finish_update,
+    load_offset,
+    load_reply_plan,
+    record_failure,
+    save_offset,
+)
+from app.telegram.router import BotAction, CommandRateLimiter, help_reply, reply_event_id, route
 from app.telegram.updates import IncomingUpdate, parse_update
 
 if TYPE_CHECKING:
@@ -57,6 +70,18 @@ class UpdateSource(Protocol):
     ) -> list[dict[str, Any]]: ...
 
 
+class PortfolioHandler(Protocol):
+    async def handle(self, action: BotAction, update: IncomingUpdate) -> Handled: ...
+
+
+class ButtonAnswerer(Protocol):
+    async def answer_callback_query(self, callback_id: str, text: str = "") -> None: ...
+
+    async def edit_message_buttons(
+        self, chat_id: int, message_id: int, buttons: Sequence[Sequence[tuple[str, str]]]
+    ) -> None: ...
+
+
 class UpdateRetryError(Exception):
     """An update failed; polling stops here and the same batch is fetched again."""
 
@@ -80,7 +105,11 @@ class UpdatePoller:
         reply_ttl_s: float,
         producer: str = "bot",
         beat: Callable[[], None] = lambda: None,
+        portfolio: PortfolioHandler | None = None,
+        buttons: ButtonAnswerer | None = None,
     ) -> None:
+        self._portfolio = portfolio
+        self._buttons = buttons
         self._source = source
         self._sessions = sessions
         self._publisher = publisher
@@ -152,14 +181,25 @@ class UpdatePoller:
             bot_username=self._bot_username,
         )
         result: dict[str, Any] = {"reason": decision.reason}
-        if decision.reply is not None:
-            data = await self._status() if decision.reply.needs_status else decision.reply.data
+        plan = decision.reply
+        if decision.action is not None:
+            if self._portfolio is None:
+                plan = plan or help_reply("unknown_command", command=f"/{decision.action.name}"[:40])
+            else:
+                handled = await self._portfolio_reply(self._portfolio, incoming, decision.action)
+                plan = handled.reply
+                # Kept on the finished row too, so the reply stays reproducible for audit.
+                result |= {"outcome": handled.outcome, "reply_plan": handled.to_json()}
+                await self._answer_button(incoming, handled)
+        if plan is not None:
+            data = await self._status() if plan.needs_status else plan.data
             request = NotificationRequest(
-                kind=decision.reply.kind,
+                kind=plan.kind,
                 data=data,
                 category=NotificationCategory.REPLY,
                 reply_to_message_id=incoming.message_id,
                 expires_at=self._clock.now() + self._reply_ttl,
+                buttons=[[InlineButton(text=b.text, data=b.data) for b in row] for row in plan.buttons],
             )
             envelope = await request_notification(
                 self._publisher,
@@ -168,7 +208,7 @@ class UpdatePoller:
                 request=request,
                 event_id=reply_event_id(self._bot_id, incoming.update_id),
             )
-            result |= {"reply": decision.reply.kind.value, "reply_event_id": str(envelope.event_id)}
+            result |= {"reply": plan.kind.value, "reply_event_id": str(envelope.event_id)}
         async with self._sessions() as session, session.begin():
             await finish_update(session, incoming.update_id, status=decision.status, result=result)
         log.info(
@@ -176,5 +216,36 @@ class UpdatePoller:
             update_id=incoming.update_id,
             status=decision.status,
             reason=decision.reason,
-            replied=decision.reply is not None,
+            replied=plan is not None,
         )
+
+    async def _portfolio_reply(
+        self, handler: PortfolioHandler, incoming: IncomingUpdate, action: BotAction
+    ) -> Handled:
+        """The stored reply when this update was handled before a crash; otherwise handle it now."""
+        async with self._sessions() as session:
+            stored = await load_reply_plan(session, incoming.update_id)
+        if stored is not None:
+            return Handled.from_json(stored)
+        return await handler.handle(action, incoming)
+
+    async def _answer_button(self, incoming: IncomingUpdate, handled: Handled) -> None:
+        """Best effort: stop the button's spinner and update its keyboard. Failures only cost cosmetics."""
+        if self._buttons is None or incoming.kind != "callback_query":
+            return
+        try:
+            if incoming.callback_id:
+                await self._buttons.answer_callback_query(incoming.callback_id, handled.callback_text or "")
+            if (
+                handled.keyboard is not None
+                and incoming.chat_id is not None
+                and incoming.message_id is not None
+            ):
+                rows = [[(b.text, b.data) for b in row] for row in handled.keyboard]
+                await self._buttons.edit_message_buttons(incoming.chat_id, incoming.message_id, rows)
+        except Exception as exc:
+            log.warning(
+                "button answer failed",
+                update_id=incoming.update_id,
+                error=f"{type(exc).__name__}: {exc}"[:200],
+            )

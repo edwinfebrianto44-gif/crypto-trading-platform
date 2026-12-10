@@ -12,7 +12,8 @@ Per message:
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol
+from collections.abc import Sequence
+from typing import TYPE_CHECKING, Any, Protocol
 
 import structlog
 from pydantic import ValidationError
@@ -46,6 +47,7 @@ class MessageSender(Protocol):
         *,
         reply_to_message_id: int | None = None,
         disable_notification: bool = False,
+        buttons: Sequence[Sequence[tuple[str, str]]] | None = None,
     ) -> int: ...
 
 
@@ -110,15 +112,16 @@ class OutboxDelivery:
         async with self._sessions() as session, session.begin():
             cycle = await start_attempt(session, record.id)
 
+        options: dict[str, Any] = {
+            "reply_to_message_id": request.reply_to_message_id,
+            "disable_notification": request.silent,
+        }
+        if request.buttons:
+            options["buttons"] = [[(b.text, b.data) for b in row] for row in request.buttons]
         try:
             await self._limiter.acquire(max_wait_s=60)
             message_id = await retry_async(
-                lambda: self._sender.send_message(
-                    self._chat_id,
-                    text,
-                    reply_to_message_id=request.reply_to_message_id,
-                    disable_notification=request.silent,
-                ),
+                lambda: self._sender.send_message(self._chat_id, text, **options),
                 policy=self._send_policy,
                 operation_name="telegram.sendMessage",
                 is_retryable=lambda exc: isinstance(exc, TransientError),

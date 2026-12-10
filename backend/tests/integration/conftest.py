@@ -19,7 +19,15 @@ from app.repositories.reference import seed_watchlist
 from app.schemas.watchlist import load_watchlist
 from tests.conftest import BACKEND_DIR, RUN_INTEGRATION, WATCHLIST_FILE
 
+# ``portfolios`` is left out on purpose: the migration seeds ``utama`` and ``simulasi``.
 APP_TABLES = (
+    "fx_rates",
+    "portfolio_price_history",
+    "portfolio_snapshots",
+    "pending_actions",
+    "portfolio_notes",
+    "portfolio_positions",
+    "portfolio_transactions",
     "telegram_updates",
     "bot_state",
     "ta_signals",

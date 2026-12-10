@@ -43,6 +43,12 @@ class NotificationKind(StrEnum):
     REPLY_NOTICE = "reply_notice"
     BOT_POLLING_BLOCKED = "bot_polling_blocked"
     BOT_POLLING_RESUMED = "bot_polling_resumed"
+    REPLY_PORTFOLIO_RECORDED = "reply_portfolio_recorded"
+    REPLY_PORTFOLIO_CONFIRM = "reply_portfolio_confirm"
+    REPLY_PORTFOLIO_DONE = "reply_portfolio_done"
+    REPLY_PORTFOLIO_PROBLEM = "reply_portfolio_problem"
+    REPLY_PORTFOLIO_HISTORY = "reply_portfolio_history"
+    REPLY_PORTFOLIO_POSITIONS = "reply_portfolio_positions"
 
 
 class Severity(StrEnum):
@@ -59,6 +65,14 @@ class NotificationCategory(StrEnum):
     SYSTEM = "system"
 
 
+class InlineButton(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    text: str = Field(min_length=1, max_length=64)
+    # Telegram allows 1-64 bytes of callback data.
+    data: str = Field(min_length=1, max_length=64)
+
+
 class NotificationRequest(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -71,6 +85,8 @@ class NotificationRequest(BaseModel):
     reply_to_message_id: int | None = None
     # Not delivered after this moment (status "expired").
     expires_at: AwareDatetime | None = None
+    # Inline keyboard rows (portfolio replies: Batalkan, Konfirmasi, ...).
+    buttons: list[list[InlineButton]] = Field(default_factory=list)
 
 
 async def request_notification(
