@@ -7,6 +7,8 @@ telegram-chats     list private chats that messaged the bot (to find TELEGRAM_CH
 send-test-message  queue a test notification for the notifier to deliver
 backup-status      newest run of every backup job (exit 1 when a job failed or no daily backup exists)
 send-backup-copy   send the newest encrypted backup copy to the private chat now
+signals-backtest   test the BELI/JUAL signal rule on 12 months of stored 4h candles (docs/SIGNALS.md)
+signals-report     the signal rule's paper trading: latest decisions, signal starts, paper trades
 """
 
 from __future__ import annotations
@@ -43,6 +45,7 @@ from app.notifier.offsite import DatabaseJobRecorder, OffsiteSender
 from app.notifier.telegram import TelegramClient
 from app.repositories.reference import seed_watchlist
 from app.repositories.system import finish_job_run, start_job_run
+from app.research.commands import parse_day, signals_backtest, signals_report
 from app.schemas.watchlist import load_watchlist
 
 log = structlog.get_logger("app.cli")
@@ -215,6 +218,17 @@ def main(argv: list[str] | None = None) -> int:
     copy.add_argument(
         "--dir", type=Path, default=Path(os.environ.get("NOTIFY_BACKUP_OFFSITE_DIR") or "/backups-offsite")
     )
+    backtest = sub.add_parser(
+        "signals-backtest", help="test the signal rule on stored 4h candles (default: last 12 full months)"
+    )
+    backtest.add_argument("--start", type=parse_day, default=None, help="first day, YYYY-MM-DD (UTC)")
+    backtest.add_argument("--split", type=parse_day, default=None, help="first out-of-sample day")
+    backtest.add_argument("--end", type=parse_day, default=None, help="day after the last day")
+    backtest.add_argument("--save", action="store_true", help="store the results in signal_stats")
+    backtest.add_argument("--detail", action="store_true", help="event study per asset as well")
+    backtest.add_argument("--allow-gaps", action="store_true", help="run even when candles are missing")
+    report = sub.add_parser("signals-report", help="paper trading of the signal rule")
+    report.add_argument("--days", type=int, default=14)
 
     args = parser.parse_args(argv)
     try:
@@ -230,6 +244,19 @@ def main(argv: list[str] | None = None) -> int:
             return asyncio.run(_backup_status())
         if args.command == "send-backup-copy":
             return asyncio.run(_send_backup_copy(args.dir))
+        if args.command == "signals-backtest":
+            return asyncio.run(
+                signals_backtest(
+                    start=args.start,
+                    split=args.split,
+                    end=args.end,
+                    save=args.save,
+                    detail=args.detail,
+                    allow_gaps=args.allow_gaps,
+                )
+            )
+        if args.command == "signals-report":
+            return asyncio.run(signals_report(days=args.days))
         return _check_config()
     except ConfigError as exc:
         print(f"invalid configuration: {exc}", file=sys.stderr)

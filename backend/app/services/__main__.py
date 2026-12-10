@@ -16,6 +16,7 @@ from app.core.config import (
     NotifierSettings,
     RedisSettings,
     RuntimeSettings,
+    SignalSettings,
     TelegramSettings,
     ensure_strong_secrets,
     load_settings,
@@ -38,7 +39,7 @@ def _ingestor() -> Service:
 
 SERVICES: dict[str, Callable[[], Service]] = {
     "ingestor": _ingestor,
-    "analysis": lambda: AnalysisService(load_settings(AnalysisSettings)),
+    "analysis": lambda: AnalysisService(load_settings(AnalysisSettings), load_settings(SignalSettings)),
     "notifier": _notifier,
     "news": lambda: NewsService(load_settings(NewsSettings)),
 }

@@ -224,6 +224,16 @@ class AnalysisSettings(BaseSettings):
     publish_interval_s: float = Field(default=5.0, gt=0)
 
 
+class SignalSettings(BaseSettings):
+    """Signal rule v1 in paper trading (docs/SIGNALS.md): every 4h close is evaluated and recorded only."""
+
+    model_config = SettingsConfigDict(env_prefix="SIGNAL_", case_sensitive=False, extra="ignore", frozen=True)
+
+    enabled: bool = True
+    interval_s: float = Field(default=60.0, ge=10)
+    history_candles: int = Field(default=500, ge=300, le=2000)
+
+
 class NewsSettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="NEWS_", case_sensitive=False, extra="ignore", frozen=True)
 
