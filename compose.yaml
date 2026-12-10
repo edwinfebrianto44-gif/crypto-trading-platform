@@ -232,7 +232,8 @@ services:
       DB_USER: crypto_intel_app
       DB_PASSWORD: ${DB_APP_PASSWORD:?Set DB_APP_PASSWORD in .env}
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
-      GEMINI_API_KEY: ${GEMINI_API_KEY:?Set GEMINI_API_KEY in .env}
+      # Optional: without a key the digest lists headlines without a Gemini summary.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       NEWS_GEMINI_MODEL: ${NEWS_GEMINI_MODEL:-gemini-2.5-flash}
       NEWS_POLL_INTERVAL_S: ${NEWS_POLL_INTERVAL_S:-900}
     mem_limit: 256m

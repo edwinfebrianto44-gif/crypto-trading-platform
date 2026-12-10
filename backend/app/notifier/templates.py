@@ -468,11 +468,61 @@ def _render_test(data: Mapping[str, Any], produced_at: datetime) -> list[str]:
     return lines + _footer(produced_at)
 
 
+TREND_TEXT = {"up": "naik", "down": "turun"}
+SIGNALS_IN_TEST = (
+    "🧪 Sinyal BELI/JUAL dari aturan kode masih diuji (paper trading 14 hari) dan belum dikirim. "
+    "Pesan ini tidak berisi rekomendasi."
+)
+
+
+def _market_line(market: Mapping[str, Any]) -> str:
+    parts = [f"• <b>{esc(market.get('asset'))}</b> ${esc(format_price(float(market['price'])))}"]
+    change = market.get("change_24h_pct")
+    parts.append(f"24 jam {esc(_signed_pct(float(change)))}" if change is not None else "24 jam -")
+    rsi = market.get("rsi_4h")
+    if rsi is not None:
+        parts.append(f"RSI 4j {esc(format_number(float(rsi), 1))}")
+    trend = TREND_TEXT.get(str(market.get("trend_4h")))
+    if trend:
+        parts.append(f"tren 4j {trend}")
+    return " · ".join(parts)
+
+
+def _clock_wib(value: Any) -> str:
+    return f"{_parse_time(value).astimezone(WIB):%H:%M} WIB"
+
+
 def _render_news_digest(data: Mapping[str, Any], produced_at: datetime) -> list[str]:
-    lines = ["📊 <b>PANTAUAN KRIPTO (AJAIB)</b>", ""]
+    lines = ["📊 <b>PANTAUAN KRIPTO</b>"]
+    markets = [m for m in data.get("markets") or [] if isinstance(m, Mapping) and m.get("price")]
+    if markets:
+        lines += ["", "<b>Pasar</b> (Binance, USDT)"]
+        lines += [_market_line(m) for m in markets]
+        price_at = markets[0].get("price_at")
+        indicators_at = markets[0].get("indicators_at")
+        timing = []
+        if price_at:
+            timing.append(f"harga = penutupan candle 1 jam pukul {_clock_wib(price_at)}")
+        if indicators_at:
+            timing.append(f"RSI dan tren dari candle 4 jam yang tutup {_clock_wib(indicators_at)}")
+        if timing:
+            lines.append(esc("Waktu data: " + "; ".join(timing) + "."))
+    fear_greed = data.get("fear_greed")
+    if isinstance(fear_greed, Mapping) and fear_greed.get("value") is not None:
+        lines.append(
+            f"Fear &amp; Greed: {esc(fear_greed['value'])}/100 "
+            f"({esc(fear_greed.get('classification') or '-')})"
+        )
     summary = str(data.get("summary") or "").strip()
+    headlines = [h for h in data.get("headlines") or [] if isinstance(h, Mapping)]
     if summary:
-        lines.append(esc(summary))
+        lines += ["", "<b>Berita</b> (ringkasan Gemini dari judul berita)"]
+        lines += [esc(line) for line in summary.splitlines() if line.strip()]
+    elif headlines:
+        lines += ["", "<b>Berita</b> (judul terbaru, tanpa ringkasan LLM)"]
+        lines += [f"• {esc(h.get('title'))} ({esc(h.get('source'))})" for h in headlines]
+    if markets:
+        lines += ["", esc(SIGNALS_IN_TEST), DISCLAIMER]
     return lines + _footer(produced_at)
 
 

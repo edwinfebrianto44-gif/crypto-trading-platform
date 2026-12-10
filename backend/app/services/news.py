@@ -1,4 +1,10 @@
-"""LLM-powered crypto market & news signal service: technical indicators + RSS + forum sentiment -> Gemini -> Telegram."""
+"""News digest for Telegram: market facts from stored candles, headlines summarised by Gemini.
+
+Gemini only summarises headlines. It no longer picks BELI/JUAL/HOLD: that decision belongs to the signal
+rule (app.ta.rules), which is in paper trading and sends nothing yet (docs/SIGNALS.md). Price, 24-hour
+change, RSI and trend are computed here from closed candles, and the message states each candle's time.
+Without a Gemini key the digest lists the headlines instead of a summary.
+"""
 
 from __future__ import annotations
 
@@ -9,18 +15,21 @@ import html
 import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import httpx
 import structlog
-from sqlalchemy import text
 
 from app.core.bus import StreamPublisher
 from app.core.lifecycle import Service
+from app.market.timeframes import HOUR_MS, Timeframe, last_closed_open_time
 from app.notifier.messages import NotificationKind, NotificationRequest, Severity, request_notification
+from app.repositories.market import active_markets, ms_to_dt
+from app.repositories.signals import recent_bars
+from app.ta import indicators
 
 if TYPE_CHECKING:
-    from sqlalchemy.ext.asyncio import AsyncEngine
+    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
     from app.core.config import NewsSettings
     from app.core.lifecycle import ServiceContext
@@ -29,7 +38,14 @@ log = structlog.get_logger(__name__)
 
 _LOOP = "news_loop"
 _SEEN_TTL_S = 7 * 24 * 3600
+_SENT_KEY = "news:signal_v4_sent"  # unchanged, so a deploy does not send an extra digest
 _TAG_RE = re.compile(r"<[^>]+>")
+# Lines in the old one-word-decision format; a summary must not carry them.
+_DECISION_RE = re.compile(r"\b(BELI|JUAL|HOLD)\b")
+MAX_FEED_BYTES = 2_000_000
+MAX_SUMMARY_CHARS = 1_200
+EXCHANGE = "binance"
+HISTORY_4H = 500
 
 NEWS_FEEDS: tuple[tuple[str, str], ...] = (
     ("CoinDesk", "https://www.coindesk.com/arc/outboundfeeds/rss/"),
@@ -59,35 +75,6 @@ class NewsItem:
         return f"news:seen:{digest}"
 
 
-def compute_ema(values: list[float], period: int) -> float | None:
-    """Compute the latest Exponential Moving Average for a chronological series."""
-    if len(values) < period or period <= 0:
-        return None
-    k = 2.0 / (period + 1)
-    ema = sum(values[:period]) / period
-    for v in values[period:]:
-        ema = v * k + ema * (1.0 - k)
-    return ema
-
-
-def compute_rsi(closes: list[float], period: int = 14) -> float | None:
-    """Compute Wilder's RSI-14 for a chronological series of closing prices."""
-    if len(closes) <= period or period <= 0:
-        return None
-    deltas = [closes[i] - closes[i - 1] for i in range(1, len(closes))]
-    gains = [max(d, 0.0) for d in deltas[:period]]
-    losses = [max(-d, 0.0) for d in deltas[:period]]
-    avg_gain = sum(gains) / period
-    avg_loss = sum(losses) / period
-    for d in deltas[period:]:
-        avg_gain = (avg_gain * (period - 1) + max(d, 0.0)) / period
-        avg_loss = (avg_loss * (period - 1) + max(-d, 0.0)) / period
-    if avg_loss == 0.0:
-        return 100.0 if avg_gain > 0.0 else 50.0
-    rs = avg_gain / avg_loss
-    return 100.0 - (100.0 / (1.0 + rs))
-
-
 def _clean_text(text_val: str, *, limit: int = 300) -> str:
     stripped = _TAG_RE.sub(" ", html.unescape(text_val or ""))
     collapsed = " ".join(stripped.split())
@@ -96,8 +83,13 @@ def _clean_text(text_val: str, *, limit: int = 300) -> str:
 
 def parse_feed(source: str, xml_text: str, *, limit: int = 5) -> list[NewsItem]:
     """Parse RSS 2.0 or Atom XML into normalized NewsItem entries."""
+    # Feeds are untrusted. ElementTree never loads external entities; refusing every entity declaration
+    # also rules out entity-expansion attacks.
+    if "<!ENTITY" in xml_text:
+        log.warning("feed declares XML entities; ignored", source=source)
+        return []
     try:
-        root = ET.fromstring(xml_text)
+        root = ET.fromstring(xml_text)  # noqa: S314 - no entity declarations, checked above
     except ET.ParseError:
         return []
 
@@ -131,116 +123,82 @@ async def _fetch_feed(http: httpx.AsyncClient, source: str, url: str) -> list[Ne
     try:
         resp = await http.get(url, follow_redirects=True)
         resp.raise_for_status()
+        if len(resp.content) > MAX_FEED_BYTES:
+            log.warning("feed too large; ignored", source=source, bytes=len(resp.content))
+            return []
         return parse_feed(source, resp.text, limit=5)
     except Exception as exc:
         log.warning("feed fetch failed", source=source, error=str(exc))
         return []
 
 
-async def _fetch_fear_and_greed(http: httpx.AsyncClient) -> str:
+async def _fetch_fear_and_greed(http: httpx.AsyncClient) -> dict[str, Any] | None:
     try:
         resp = await http.get(FNG_URL, follow_redirects=True)
         resp.raise_for_status()
         data = (resp.json().get("data") or [])[0]
-        return f"Fear & Greed Index: {data.get('value')}/100 ({data.get('value_classification')})"
+        return {"value": int(data["value"]), "classification": str(data.get("value_classification") or "")}
     except Exception as exc:
         log.warning("fear & greed fetch failed", error=str(exc))
-        return "Fear & Greed Index: n/a"
+        return None
 
 
-async def _fetch_market_snapshot(engine: AsyncEngine) -> list[str]:
-    """Query 1h, 1d, and 4h candles from TimescaleDB and compute RSI-14, EMA-20/50, 7d S/R, and volume ratio."""
-    sql_latest = text(
-        """
-        WITH latest_1h AS (
-            SELECT DISTINCT ON (m.base)
-                m.base,
-                c.close,
-                ((c.close - c.open) / NULLIF(c.open, 0)) * 100.0 AS chg_1h
-            FROM markets m
-            JOIN candles c ON c.market_id = m.id AND c.timeframe = '1h'
-            WHERE m.is_primary = true AND m.is_active = true
-            ORDER BY m.base, c.open_time DESC
-        ),
-        latest_1d AS (
-            SELECT DISTINCT ON (m.base)
-                m.base,
-                ((c.close - c.open) / NULLIF(c.open, 0)) * 100.0 AS chg_24h
-            FROM markets m
-            JOIN candles c ON c.market_id = m.id AND c.timeframe = '1d'
-            WHERE m.is_primary = true AND m.is_active = true
-            ORDER BY m.base, c.open_time DESC
-        )
-        SELECT h.base, h.close, h.chg_1h, d.chg_24h
-        FROM latest_1h h
-        LEFT JOIN latest_1d d ON d.base = h.base
-        ORDER BY h.base
-        """
-    )
-    sql_4h = text(
-        """
-        SELECT base, high, low, close, volume
-        FROM (
-            SELECT
-                m.base,
-                c.open_time,
-                c.high,
-                c.low,
-                c.close,
-                c.volume,
-                ROW_NUMBER() OVER (PARTITION BY m.base ORDER BY c.open_time DESC) AS rn
-            FROM markets m
-            JOIN candles c ON c.market_id = m.id AND c.timeframe = '4h'
-            WHERE m.is_primary = true AND m.is_active = true
-        ) ranked
-        WHERE rn <= 60
-        ORDER BY base, open_time ASC
-        """
-    )
-    try:
-        async with engine.connect() as conn:
-            latest_rows = (await conn.execute(sql_latest)).fetchall()
-            candle_rows = (await conn.execute(sql_4h)).fetchall()
-
-        series: dict[str, list[tuple[float, float, float, float]]] = {}
-        for base, high, low, close, volume in candle_rows:
-            series.setdefault(base, []).append((float(high), float(low), float(close), float(volume)))
-
-        lines: list[str] = []
-        for base, close, chg_1h, chg_24h in latest_rows:
-            c1 = f"{chg_1h:+.2f}%" if chg_1h is not None else "n/a"
-            c24 = f"{chg_24h:+.2f}%" if chg_24h is not None else "n/a"
-            bars = series.get(base, [])
-            closes = [b[2] for b in bars]
-            rsi = compute_rsi(closes, 14)
-            ema20 = compute_ema(closes, 20)
-            ema50 = compute_ema(closes, 50)
-            trend = "UP" if (ema20 and ema50 and ema20 > ema50) else ("DOWN" if (ema20 and ema50) else "n/a")
-            rsi_txt = f"{rsi:.1f}" if rsi is not None else "n/a"
-
-            sr_txt = ""
-            if len(bars) >= 6:
-                window_7d = bars[-42:]
-                sup = min(b[1] for b in window_7d)
-                res = max(b[0] for b in window_7d)
-                d_sup = ((close - sup) / sup) * 100.0 if sup else 0.0
-                d_res = ((res - close) / res) * 100.0 if res else 0.0
-                sr_txt = f"Sup7d=${sup:,.2f}(+{d_sup:.1f}%) Res7d=${res:,.2f}(-{d_res:.1f}%)"
-
-            vol_txt = ""
-            if len(bars) >= 10:
-                vols = [b[3] for b in bars[-21:-1]]
-                avg_v = sum(vols) / len(vols) if vols else 0.0
-                vol_ratio = (bars[-1][3] / avg_v) if avg_v > 0 else 1.0
-                vol_txt = f"Vol={vol_ratio:.2f}x"
-
-            lines.append(
-                f"- {base}/USDT: ${close:,.2f} | 1j:{c1} 24j:{c24} | 4h: RSI={rsi_txt} Trend={trend} {vol_txt} {sr_txt}".strip()
+async def market_snapshot(sessions: async_sessionmaker[AsyncSession], now_ms: int) -> list[dict[str, Any]]:
+    """Per watched Binance market: last closed 1h close, change over 24 hours, RSI14 and trend on 4h."""
+    last_1h = last_closed_open_time(now_ms, Timeframe.H1)
+    last_4h = last_closed_open_time(now_ms, Timeframe.H4)
+    lines: list[dict[str, Any]] = []
+    async with sessions() as session:
+        for market in await active_markets(session, EXCHANGE):
+            hourly = await recent_bars(session, market.market_id, Timeframe.H1, until_ms=last_1h, limit=25)
+            if not hourly:
+                continue
+            last = hourly[-1]
+            day_before = hourly[0] if hourly[0].open_time == last.open_time - 24 * HOUR_MS else None
+            four_hour = await recent_bars(
+                session, market.market_id, Timeframe.H4, until_ms=last_4h, limit=HISTORY_4H
             )
-        return lines
-    except Exception as exc:
-        log.warning("failed to fetch market snapshot", error=str(exc))
-        return []
+            closes = [bar.close for bar in four_hour]
+            rsi = indicators.rsi(closes)[-1] if closes else None
+            fast = indicators.ema(closes, 20)[-1] if closes else None
+            slow = indicators.ema(closes, 50)[-1] if closes else None
+            lines.append(
+                {
+                    "asset": market.asset,
+                    "price": last.close,
+                    "price_at": ms_to_dt(last.open_time + HOUR_MS).isoformat(),
+                    "change_24h_pct": (last.close / day_before.close - 1) * 100 if day_before else None,
+                    "rsi_4h": rsi,
+                    "trend_4h": None if fast is None or slow is None else ("up" if fast > slow else "down"),
+                    "indicators_at": (
+                        ms_to_dt(four_hour[-1].open_time + Timeframe.H4.duration_ms).isoformat()
+                        if four_hour
+                        else None
+                    ),
+                }
+            )
+    return lines
+
+
+def summary_prompt(news_items: list[NewsItem], forum_items: list[NewsItem]) -> str:
+    news_block = "\n".join(f"- [{i.source}] {i.title}" for i in news_items[:8]) or "(tidak ada berita baru)"
+    forum_block = "\n".join(f"- [{i.source}] {i.title}" for i in forum_items[:5]) or "(tidak ada data forum)"
+    return (
+        "Ringkas judul berita kripto di bawah dalam Bahasa Indonesia.\n"
+        "- Maksimal 3 poin. Setiap poin satu kalimat pendek (maksimal 20 kata), diawali '• ', dan diakhiri "
+        "nama sumbernya dalam kurung, misalnya (CoinDesk).\n"
+        "- Tulis isi berita saja. Jangan memberi saran beli, jual, atau tahan, jangan memprediksi harga, "
+        "dan jangan menambahkan fakta yang tidak ada di judul.\n"
+        "- Judul forum adalah obrolan, bukan fakta. Sebut hanya bila topiknya sama dengan berita.\n\n"
+        f"Berita:\n{news_block}\n\nForum:\n{forum_block}"
+    )
+
+
+def clean_summary(text_out: str) -> str:
+    """Drop lines that read like a buy/sell decision and cap the length."""
+    lines = [line.strip() for line in text_out.splitlines() if line.strip()]
+    kept = [line for line in lines if not _DECISION_RE.search(line)]
+    return "\n".join(kept)[:MAX_SUMMARY_CHARS]
 
 
 async def _summarize_with_gemini(
@@ -250,34 +208,13 @@ async def _summarize_with_gemini(
     model: str,
     news_items: list[NewsItem],
     forum_items: list[NewsItem],
-    fng_text: str,
-    market_lines: list[str],
 ) -> str:
-    news_block = "\n".join(f"- [{i.source}] {i.title}" for i in news_items[:6]) or "(tidak ada berita baru)"
-    forum_block = "\n".join(f"- [{i.source}] {i.title}" for i in forum_items[:5]) or "(tidak ada data forum)"
-    market_block = "\n".join(market_lines) if market_lines else "(data pasar belum tersedia)"
-    prompt = (
-        "Kamu adalah analis trading kripto yang tenang dan disiplin untuk trader manual di aplikasi Ajaib "
-        "(anti-FOMO, anti-panic buy, anti-panic sell).\n"
-        "ATURAN KEPUTUSAN WAJIB:\n"
-        "- Pilih BELI hanya jika tren mendukung (Trend=UP atau dekat Sup7d) DAN RSI < 65. DILARANG BELI jika RSI >= 70 (overbought).\n"
-        "- Pilih JUAL hanya jika mendekati Res7d / RSI >= 68 atau breakdown jelas. DILARANG JUAL panik jika RSI <= 32 (oversold).\n"
-        "- Selain kondisi di atas, pilih HOLD.\n\n"
-        "FORMAT OUTPUT SUPER RINGKAS (Bahasa Indonesia):\n"
-        "- Tulis tepat 1 baris per aset untuk BTC, ETH, SOL, BNB, XRP:\n"
-        "  • ASET ($harga | 24j): [BELI / JUAL / HOLD] — alasan singkat (sebut RSI/tren/support/sentimen, max 10 kata).\n"
-        "- Akhiri dengan 1 baris singkat ringkasan sentimen berita, forum, dan Fear & Greed (max 18 kata).\n"
-        "JANGAN menulis paragraf panjang.\n\n"
-        f"Data Teknikal Pasar (TimescaleDB 4h & 24h):\n{market_block}\n\n"
-        f"Sentimen Komunitas:\n- {fng_text}\n{forum_block}\n\n"
-        f"Berita Media:\n{news_block}"
-    )
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     resp = await http.post(
         url,
         headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
         json={
-            "contents": [{"parts": [{"text": prompt}]}],
+            "contents": [{"parts": [{"text": summary_prompt(news_items, forum_items)}]}],
             "generationConfig": {"temperature": 0.2, "maxOutputTokens": 500},
         },
     )
@@ -285,7 +222,7 @@ async def _summarize_with_gemini(
     payload = resp.json()
     candidates = payload.get("candidates") or []
     parts = (candidates[0].get("content") or {}).get("parts") or [] if candidates else []
-    text_out = "\n".join(str(p.get("text") or "") for p in parts).strip()
+    text_out = clean_summary("\n".join(str(p.get("text") or "") for p in parts))
     if not text_out:
         raise RuntimeError("Gemini returned an empty summary")
     return text_out
@@ -299,9 +236,13 @@ class NewsService(Service):
 
     async def run(self, ctx: ServiceContext) -> None:
         runtime = ctx.settings.runtime
-        ctx.watchdog.register(_LOOP, max(runtime.watchdog_max_silence_s, self._settings.poll_interval_s + 120))
+        ctx.watchdog.register(
+            _LOOP, max(runtime.watchdog_max_silence_s, self._settings.poll_interval_s + 120)
+        )
         publisher = StreamPublisher(ctx.redis)
         timeout = httpx.Timeout(self._settings.request_timeout_s, connect=10.0)
+        if self._settings.gemini_api_key is None:
+            log.warning("GEMINI_API_KEY is not set: the digest lists headlines without a summary")
 
         try:
             async with httpx.AsyncClient(
@@ -312,7 +253,9 @@ class NewsService(Service):
                     ctx.watchdog.beat(_LOOP)
                     await self._run_cycle(ctx, http, publisher)
                     ctx.watchdog.beat(_LOOP)
-                    await self._sleep_with_heartbeat(ctx, self._settings.poll_interval_s, runtime.heartbeat_interval_s)
+                    await self._sleep_with_heartbeat(
+                        ctx, self._settings.poll_interval_s, runtime.heartbeat_interval_s
+                    )
         finally:
             ctx.watchdog.unregister(_LOOP)
 
@@ -325,12 +268,13 @@ class NewsService(Service):
             ctx.watchdog.beat(_LOOP)
             remaining -= step
 
-    async def _run_cycle(self, ctx: ServiceContext, http: httpx.AsyncClient, publisher: StreamPublisher) -> None:
-        news_batches, forum_batches, fng_text, market_lines = await asyncio.gather(
+    async def _run_cycle(
+        self, ctx: ServiceContext, http: httpx.AsyncClient, publisher: StreamPublisher
+    ) -> None:
+        news_batches, forum_batches, fear_greed = await asyncio.gather(
             asyncio.gather(*(_fetch_feed(http, src, url) for src, url in NEWS_FEEDS)),
             asyncio.gather(*(_fetch_feed(http, src, url) for src, url in FORUM_FEEDS)),
             _fetch_fear_and_greed(http),
-            _fetch_market_snapshot(ctx.engine),
         )
         all_news = [item for batch in news_batches for item in batch]
         forum_items = [item for batch in forum_batches for item in batch]
@@ -344,27 +288,33 @@ class NewsService(Service):
                 new_items.append(item)
 
         if not new_items:
-            signal_sent = await ctx.redis.get("news:signal_v4_sent")
-            if signal_sent:
+            if await ctx.redis.get(_SENT_KEY):
                 log.info("no new crypto news since last poll")
                 return
             new_items = all_news[: self._settings.max_items]
 
         try:
-            summary = await _summarize_with_gemini(
-                http,
-                api_key=self._settings.gemini_api_key.get_secret_value(),
-                model=self._settings.gemini_model,
-                news_items=new_items,
-                forum_items=forum_items,
-                fng_text=fng_text,
-                market_lines=market_lines,
-            )
+            markets = await market_snapshot(ctx.session_factory, int(ctx.clock.time() * 1000))
         except Exception as exc:
-            log.warning("gemini summarization failed; will retry next cycle", error=str(exc))
-            return
+            log.warning("market snapshot failed; digest without market data", error=str(exc))
+            markets = []
 
-        await ctx.redis.setex("news:signal_v4_sent", 3600, "1")
+        summary: str | None = None
+        key = self._settings.gemini_api_key
+        if key is not None:
+            try:
+                summary = await _summarize_with_gemini(
+                    http,
+                    api_key=key.get_secret_value(),
+                    model=self._settings.gemini_model,
+                    news_items=new_items,
+                    forum_items=forum_items,
+                )
+            except Exception as exc:
+                log.warning("gemini summarization failed; will retry next cycle", error=str(exc))
+                return
+
+        await ctx.redis.setex(_SENT_KEY, 3600, "1")
         for item in new_items:
             await ctx.redis.setex(item.dedupe_key, _SEEN_TTL_S, "1")
 
@@ -375,7 +325,15 @@ class NewsService(Service):
             request=NotificationRequest(
                 kind=NotificationKind.NEWS_DIGEST,
                 severity=Severity.INFO,
-                data={"count": len(new_items), "summary": summary},
+                data={
+                    "count": len(new_items),
+                    "markets": markets,
+                    "fear_greed": fear_greed,
+                    "summary": summary,
+                    "headlines": (
+                        [] if summary else [{"source": i.source, "title": i.title} for i in new_items[:5]]
+                    ),
+                },
             ),
         )
-        log.info("published llm news+technical signal to alerts.outbox", count=len(new_items), model=self._settings.gemini_model)
+        log.info("news digest published", count=len(new_items), summarized=summary is not None)

@@ -235,9 +235,12 @@ class SignalSettings(BaseSettings):
 
 
 class NewsSettings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="NEWS_", case_sensitive=False, extra="ignore", frozen=True)
+    # env_ignore_empty: "GEMINI_API_KEY=" means no key; the digest then lists headlines without a summary.
+    model_config = SettingsConfigDict(
+        env_prefix="NEWS_", case_sensitive=False, extra="ignore", frozen=True, env_ignore_empty=True
+    )
 
-    gemini_api_key: SecretStr = Field(validation_alias="GEMINI_API_KEY")
+    gemini_api_key: SecretStr | None = Field(default=None, validation_alias="GEMINI_API_KEY")
     gemini_model: str = "gemini-2.5-flash"
     poll_interval_s: float = Field(default=900.0, ge=60)
     max_items: int = Field(default=8, ge=1, le=20)
