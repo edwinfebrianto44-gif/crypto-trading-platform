@@ -83,6 +83,7 @@ BOOK_SOURCE_KEY = f"{SOURCE_HEARTBEAT_PREFIX}{BOOK_SOURCE}"
 EXCHANGE = "binance"
 IDR_EXCHANGE = "indodax"
 IDR_SOURCE = "indodax.rest"
+PRICE_CHECK_LOOP = "price_check"
 IDR_SOURCE_KEY = f"{SOURCE_HEARTBEAT_PREFIX}{IDR_SOURCE}"
 # Poll a few seconds after the minute so the exchange has closed the previous bar.
 _IDR_POLL_OFFSET_S = 5.0
@@ -107,6 +108,8 @@ class IngestorService(Service):
         self._dropped = 0
         self._books: LatestBooks | None = None
         self._depth_limits: dict[str, int] = {}
+        # Monotonic time until which depth snapshots wait after a Retry-After from Binance (R12).
+        self._depth_paused_until = float("-inf")
 
     async def run(self, ctx: ServiceContext) -> None:
         async with ctx.session_factory() as session:
@@ -158,6 +161,7 @@ class IngestorService(Service):
                         markets=markets,
                         books=self._books,
                         coingecko_ids=gecko_ids,
+                        beat=lambda: ctx.watchdog.beat(PRICE_CHECK_LOOP),
                     )
                     group.create_task(self._price_check_loop(ctx, checker))
                 if idr_markets:
@@ -203,7 +207,7 @@ class IngestorService(Service):
         )
 
     async def _price_check_loop(self, ctx: ServiceContext, checker: PriceChecker) -> None:
-        loop = "price_check"
+        loop = PRICE_CHECK_LOOP
         interval = self._settings.crosscheck_interval_s
         gecko_interval = self._settings.coingecko_interval_s
         # A round can wait up to a minute on the CoinGecko bucket.
@@ -470,6 +474,12 @@ class IngestorService(Service):
                 await _wait_any(ctx.stopping, timeout=_until_next_tick(ctx.clock.time(), interval))
                 if ctx.stopping.is_set():
                     break
+                if ctx.clock.monotonic() < self._depth_paused_until:
+                    log.info(
+                        "depth snapshots paused after Retry-After",
+                        seconds_left=round(self._depth_paused_until - ctx.clock.monotonic()),
+                    )
+                    continue
                 await self._depth_round(ctx, rest, markets, loop)
         finally:
             ctx.watchdog.unregister(loop)
@@ -500,6 +510,11 @@ class IngestorService(Service):
                     symbol=symbol,
                     error=f"{type(exc).__name__}: {exc}",
                 )
+                retry_after = _retry_after_s(exc)
+                if retry_after is not None:
+                    # R12: Binance asked us to wait (429/418); stop this round and skip rounds until then.
+                    self._depth_paused_until = ctx.clock.monotonic() + retry_after
+                    return
                 if isinstance(exc, CircuitOpenError):
                     return
                 continue
@@ -628,6 +643,14 @@ class IngestorService(Service):
                     payload={"level": level, "circuit": name, "state": state.value},
                 ),
             )
+
+
+def _retry_after_s(exc: BaseException) -> float | None:
+    """The server's Retry-After carried by a transient error, also inside an exhausted retry."""
+    for error in (exc, exc.__cause__):
+        if isinstance(error, TransientError) and error.retry_after_s is not None:
+            return error.retry_after_s
+    return None
 
 
 def _until_next_tick(now_s: float, interval_s: float) -> float:

@@ -139,17 +139,54 @@ async def test_round_compares_fresh_binance_books_with_okx_and_coingecko(
     assert not by_key[("okx", btc)].divergent
     assert by_key[("okx", eth)].divergent
     assert by_key[("coingecko", btc)].deviation_bps == pytest.approx(0.0, abs=0.01)  # USD converted to USDT
-    assert "XRP-USDT" not in okx.requests
+    # R6: OKX is asked for XRP too (heartbeat), but without a Binance reference nothing is compared.
+    assert "XRP-USDT" in okx.requests
     assert len(await stored(engine)) == 3
-    assert (await redis_client.hgetall(OKX_SOURCE_KEY))["markets"] == "2"
+    assert (await redis_client.hgetall(OKX_SOURCE_KEY))["markets"] == "3"
     assert await redis_client.hget(COINGECKO_SOURCE_KEY, "ts") is not None
 
-    # Next round: CoinGecko not due, OKX down, books stale. Nothing is stored and no heartbeat is refreshed.
+    # Next round: CoinGecko not due, books stale, OKX still answering. Its heartbeat stays fresh (R6), but
+    # nothing is stored because there is no Binance reference.
     clock.advance(30)
     await redis_client.delete(OKX_SOURCE_KEY)
     assert await checker.run_round(coingecko_due=False) == []
     assert gecko.calls == 1
+    assert (await redis_client.hgetall(OKX_SOURCE_KEY))["markets"] == "3"
+    assert len(await stored(engine)) == 3
+
+    # OKX down as well: no heartbeat.
+    await redis_client.delete(OKX_SOURCE_KEY)
+    okx.mids = dict.fromkeys(okx.mids, TransientError("down"))
+    assert await checker.run_round(coingecko_due=False) == []
     assert await redis_client.hgetall(OKX_SOURCE_KEY) == {}
+
+
+async def test_coingecko_freshness_empty_answers_and_watchdog_beats(
+    sessions: async_sessionmaker[AsyncSession], redis_client: Redis, markets: list[MarketRef]
+) -> None:
+    clock = FakeClock(NOW)
+    async with sessions() as session:
+        ids = await coingecko_ids(session)
+    now_s = int(NOW.timestamp())
+    gecko = FakeGecko(
+        {
+            "tether": AggregatePrice(usd=1.0, updated_at_s=now_s - 10),
+            "bitcoin": AggregatePrice(usd=47_900.0, updated_at_s=now_s - 90),  # R5: older than 60 s
+        }
+    )
+    okx = FakeOkx(dict.fromkeys(["BTC-USDT", "ETH-USDT", "SOL-USDT", "BNB-USDT", "XRP-USDT"], 1.0))
+    checker, books = make_checker(sessions, redis_client, clock, markets, ids, okx, gecko)
+    beats: list[int] = []
+    checker.beat = lambda: beats.append(1)
+    books.update(parse_depth("BTCUSDT", ladder(47_900.0, 0.001, 20)))
+    checks = await checker.run_round(coingecko_due=True)
+    assert [c.source for c in checks] == ["okx"]  # the 90-second-old CoinGecko price is not compared
+    assert len(beats) >= len(markets)  # R13: one beat per market at least
+    # R10: an empty CoinGecko answer does not refresh its heartbeat.
+    await redis_client.delete(COINGECKO_SOURCE_KEY)
+    checker.coingecko = FakeGecko({})
+    await checker.run_round(coingecko_due=True)
+    assert await redis_client.hgetall(COINGECKO_SOURCE_KEY) == {}
 
 
 async def test_alert_is_downgraded_when_binance_diverges_from_okx(

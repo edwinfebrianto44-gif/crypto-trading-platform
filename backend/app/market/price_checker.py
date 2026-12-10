@@ -9,6 +9,7 @@ source answered.
 from __future__ import annotations
 
 import contextlib
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import TYPE_CHECKING, Protocol
@@ -37,8 +38,9 @@ log = structlog.get_logger(__name__)
 OKX_SOURCE_KEY = f"{SOURCE_HEARTBEAT_PREFIX}okx.rest"
 COINGECKO_SOURCE_KEY = f"{SOURCE_HEARTBEAT_PREFIX}coingecko"
 TETHER_ID = "tether"
-# An aggregate older than this is not compared.
-COINGECKO_MAX_AGE_S = 600.0
+# An aggregate older than this is not compared (R5): CoinGecko lags up to ~100 s, which reads as a divergence
+# when the market moves fast.
+COINGECKO_MAX_AGE_S = 60.0
 SPREAD_REFRESH_S = 3600.0
 SPREAD_LOOKBACK = timedelta(hours=24)
 SOURCE_ERRORS = (TransientError, RetryExhaustedError, CircuitOpenError, RateLimitTimeoutError)
@@ -62,6 +64,8 @@ class PriceChecker:
     markets: list[MarketRef]
     books: LatestBooks
     coingecko_ids: dict[str, str]
+    # Called for every market in a round, so a slow round keeps the watchdog informed (R13).
+    beat: Callable[[], None] = lambda: None
     _spreads: dict[int, tuple[float | None, float]] = field(default_factory=dict)
 
     async def run_round(self, *, coingecko_due: bool) -> list[PriceCheck]:
@@ -89,11 +93,15 @@ class PriceChecker:
         return checks
 
     async def _okx_checks(self, references: dict[int, float]) -> list[PriceCheck]:
+        """OKX is asked even without a Binance reference (R6): its heartbeat must not depend on the Binance
+        book stream. Only markets with a reference produce a check."""
         checks: list[PriceCheck] = []
+        answered = 0
         for market in self.markets:
+            self.beat()
             pair = split_pair(market)
             reference = references.get(market.market_id)
-            if pair is None or reference is None:
+            if pair is None:
                 continue
             try:
                 quote = await self.okx.ticker(f"{pair[0]}-{pair[1]}")
@@ -107,6 +115,9 @@ class PriceChecker:
             except OkxRequestError as exc:
                 log.warning("okx ticker rejected", symbol=market.exchange_symbol, error=str(exc))
                 continue
+            answered += 1
+            if reference is None:
+                continue
             checks.append(
                 make_check(
                     market.market_id,
@@ -117,18 +128,24 @@ class PriceChecker:
                     typical_spread_bps=await self._typical_spread(market.market_id),
                 )
             )
-        if checks:
-            await self._heartbeat(OKX_SOURCE_KEY, markets=len(checks))
+        if answered:
+            await self._heartbeat(OKX_SOURCE_KEY, markets=answered)
         return checks
 
     async def _coingecko_checks(self, references: dict[int, float]) -> list[PriceCheck]:
         ids = sorted({*self.coingecko_ids.values(), TETHER_ID})
+        self.beat()
         try:
             prices = await self.coingecko.simple_price(ids)
         except (*SOURCE_ERRORS, CoinGeckoRequestError) as exc:
             log.warning("coingecko price request failed", error=f"{type(exc).__name__}: {exc}")
             return []
-        await self._heartbeat(COINGECKO_SOURCE_KEY, markets=len(prices))
+        self.beat()
+        # Only a usable answer counts as the source being up (R10).
+        if prices:
+            await self._heartbeat(COINGECKO_SOURCE_KEY, markets=len(prices))
+        else:
+            log.warning("coingecko returned no prices")
         tether = prices.get(TETHER_ID)
         if tether is None:
             log.warning("coingecko returned no USDT price; skipping comparison")

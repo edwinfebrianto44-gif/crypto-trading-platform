@@ -169,3 +169,17 @@ async def test_depth_round_stores_deep_snapshots_and_adapts_their_size(
     await service._depth_round(ctx, rest, markets, "depth_snapshot")  # type: ignore[arg-type]
     assert dict(rest.requests)["BTCUSDT"] == 5000
     assert dict(rest.requests)["ETHUSDT"] == 1000
+
+
+async def test_depth_round_stops_and_pauses_when_binance_sends_retry_after(
+    sessions: async_sessionmaker[AsyncSession], redis_client: Redis, markets: list[MarketRef]
+) -> None:
+    """R12: after HTTP 429 with Retry-After, no more snapshot requests until that time has passed."""
+    clock = FakeClock(NOW)
+    ctx = make_ctx(sessions, redis_client, clock)
+    limited = TransientError("binance /api/v3/depth: HTTP 429 (rate limited)", retry_after_s=120.0)
+    rest = FakeDepthRest(dict.fromkeys((m.exchange_symbol for m in markets), limited))
+    service = IngestorService(IngestorSettings())
+    await service._depth_round(ctx, rest, markets, "depth_snapshot")  # type: ignore[arg-type]
+    assert len(rest.requests) == 1  # the round stopped at the first 429
+    assert service._depth_paused_until == clock.monotonic() + 120.0
