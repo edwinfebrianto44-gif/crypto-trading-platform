@@ -130,9 +130,9 @@ laporan bisa menunjukkan posisi yang ditahan tanpa alasan (*no blind holding*).
 
 | Tabel | Kolom utama | Catatan |
 |---|---|---|
-| `telegram_updates` | `update_id` PK, `received_at`, `from_user_id`, `chat_id`, `chat_type`, `kind`, `text` (≤ 1.000), `status` (`received` / `handled` / `rejected` / `failed`), `handled_at`, `error`, `result` jsonb | idempotensi dan audit; dihapus setelah 90 hari |
-| `bot_state` | `key` PK, `value` jsonb, `updated_at` | offset `getUpdates`, info poller |
-| `pending_actions` | `id`, `kind` (`record_transaction` / `complete_transaction` / `void_transaction` / `watchlist_change`), `payload` jsonb, `status` (`pending` / `confirmed` / `cancelled` / `expired`), `created_at`, `expires_at`, `telegram_message_id`, `source_update_id`, `resolved_at`, `result` | indeks unik parsial: maksimal satu `complete_transaction` aktif |
+| `telegram_updates` | `update_id` PK, `received_at`, `kind` (`message` / `callback_query` / `other`), `from_user_id`, `chat_id`, `chat_type`, `message_id`, `text` (≤ 1.000), `status` (`received` / `handled` / `rejected` / `ignored` / `failed`), `attempts`, `handled_at`, `error`, `result` jsonb | idempotensi dan audit; dihapus setelah 90 hari. Dibuat di `0009` |
+| `bot_state` | `key` PK, `value` jsonb, `updated_at` | offset `getUpdates`. Dibuat di `0009` |
+| `pending_actions` | `id`, `kind` (`record_transaction` / `complete_transaction` / `void_transaction` / `watchlist_change`), `payload` jsonb, `status` (`pending` / `confirmed` / `cancelled` / `expired`), `created_at`, `expires_at`, `telegram_message_id`, `source_update_id`, `resolved_at`, `result` | indeks unik parsial: maksimal satu `complete_transaction` aktif. Dipindah ke `0010` (M2), karena M1 belum memakainya |
 
 ## 4. Aturan akuntansi
 
@@ -260,8 +260,8 @@ pengguna ([`SIGNALS.md`](../SIGNALS.md)), jadi migrasi berikutnya bergeser satu 
 | Migrasi | Isi | Milestone |
 |---|---|---|
 | `0008_signals` (sudah ada) | `ta_signals`, `paper_trades`, `signal_stats` untuk aturan sinyal v1 | sebagian M5–M6 |
-| `0009_telegram_inbound` | `telegram_updates`, `bot_state`, `pending_actions` | M1 |
-| `0010_portfolio_ledger` | `portfolios` (+ seed `utama`, `simulasi`), `portfolio_transactions`, `portfolio_positions`, `portfolio_notes` | M2 |
+| `0009_telegram_inbound` (sudah ada) | `telegram_updates`, `bot_state` | M1 |
+| `0010_portfolio_ledger` | `portfolios` (+ seed `utama`, `simulasi`), `portfolio_transactions`, `portfolio_positions`, `portfolio_notes`, `pending_actions` | M2 |
 | `0011_valuation` | `fx_rates`, `portfolio_price_history`, `portfolio_snapshots`, kolom `watchlist`, `universe_snapshots` | M3 |
 | `0012_orchestrator` | kolom `notifications`, CHECK baru, isi prioritas baris lama | M4 |
 | `0013_ta_patterns` | `signal_outcomes`, `candles.source` `bulk` | M5 |

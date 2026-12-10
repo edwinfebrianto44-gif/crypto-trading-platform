@@ -28,16 +28,16 @@ Ukuran S/M/L sama dengan di gap analysis. Panah menunjukkan ketergantungan.
 | ID | Isi | Migrasi | Ukuran | Bergantung |
 |---|---|---|---|---|
 | M0 | Fondasi: backup + uji restore, perbaikan O2, T1, R9, R15, pip di image, kerangka settings baru | - | M | - |
-| M1 | Telegram masuk: service `bot`, long polling, allowlist, `/start` `/help` `/status`, jalur balasan | `0008` | M | M0, bot dev |
-| M2 | Ledger portofolio: `/beli` `/jual` `/riwayat` `/hapus_transaksi` `/lengkapi` `/modal` `/catat`, parser Indonesia, konfirmasi | `0009` | L | M1 |
-| M3 | Harga & valuasi: pasangan IDR Binance, `USDTIDR`, Indodax `ticker_all`/`usdtidr`, JISDOR, snapshot, `/portfolio` `/detail` (dasar) `/profit`; perbaikan R5, R6, R10, R12, R13 | `0010` | M | M2 |
-| M4 | Notification Orchestrator: P0–P3, dedupe, korelasi, digest, jam tenang, anggaran; template E terpisah; laporan C; anomali volume ke digest; perbaikan R1, R2, R4, R7, R8, R11 | `0011` | L | M3 |
-| M5 | Mesin TA: indikator, 20 pola, konteks, S/R, regime, multi-timeframe, `ta_signals` (shadow); perbaikan R3, R14 | `0012` | L | M4 |
-| M6 | Validasi & paper trading: backfill, event study, `signal_stats`, aturan klaim, `paper_trades` | `0013` | L | M5 |
-| M7 | Agen risiko: gerbang data, cek 10 pertanyaan, level, skenario cut-loss, template B, `/detail` lengkap | `0014` | L | M3, M5 |
-| M8 | Universe & peluang: discovery harian, `/watchlist`, scanner, grade bukti, template A | `0015` | M | M6, M7 |
-| M9 | Agen berita: service `intel`, feed, dedupe, aturan dampak, adapter Gemini berbudget, konfirmasi, template D | `0016` | L | M4 |
-| M10 | Agen komunitas: Fear & Greed, Jetstream, divergensi, bagian laporan C | `0016` | M | M9 |
+| M1 | Telegram masuk: service `bot`, long polling, allowlist, `/start` `/help` `/status`, jalur balasan | `0009` | M | M0, bot dev |
+| M2 | Ledger portofolio: `/beli` `/jual` `/riwayat` `/hapus_transaksi` `/lengkapi` `/modal` `/catat`, parser Indonesia, konfirmasi | `0010` | L | M1 |
+| M3 | Harga & valuasi: pasangan IDR Binance, `USDTIDR`, Indodax `ticker_all`/`usdtidr`, JISDOR, snapshot, `/portfolio` `/detail` (dasar) `/profit`; perbaikan R5, R6, R10, R12, R13 | `0011` | M | M2 |
+| M4 | Notification Orchestrator: P0–P3, dedupe, korelasi, digest, jam tenang, anggaran; template E terpisah; laporan C; anomali volume ke digest; perbaikan R1, R2, R4, R7, R8, R11 | `0012` | L | M3 |
+| M5 | Mesin TA: indikator, 20 pola, konteks, S/R, regime, multi-timeframe, `ta_signals` (shadow); perbaikan R3, R14 | `0013` | L | M4 |
+| M6 | Validasi & paper trading: backfill, event study, `signal_stats`, aturan klaim, `paper_trades` | `0014` | L | M5 |
+| M7 | Agen risiko: gerbang data, cek 10 pertanyaan, level, skenario cut-loss, template B, `/detail` lengkap | `0015` | L | M3, M5 |
+| M8 | Universe & peluang: discovery harian, `/watchlist`, scanner, grade bukti, template A | `0016` | M | M6, M7 |
+| M9 | Agen berita: service `intel`, feed, dedupe, aturan dampak, adapter Gemini berbudget, konfirmasi, template D | `0017` | L | M4 |
+| M10 | Agen komunitas: Fear & Greed, Jetstream, divergensi, bagian laporan C | `0017` | M | M9 |
 | M11 | Opsional: fallback kalimat bebas Gemini (opt-in), grafik Pillow, API publik Ajaib bila terjangkau, Reddit OAuth bila didaftarkan | - | M | sesuai item |
 
 M9–M10 bisa dikerjakan paralel dengan M5–M8 karena hanya bergantung pada M4.
@@ -45,8 +45,17 @@ M9–M10 bisa dikerjakan paralel dengan M5–M8 karena hanya bergantung pada M4.
 Atas permintaan pengguna (10 Des 2026), sebagian M5–M6 dikerjakan lebih dulu: aturan sinyal BELI/JUAL v1 di
 kode, `ta_signals`, `paper_trades`, `signal_stats`, uji 12 bulan, dan paper trading
 ([`SIGNALS.md`](../SIGNALS.md)). Migrasinya `0008_signals`, jadi nomor migrasi M1 dan seterusnya bergeser
-satu (M1 = `0009`). Yang belum dikerjakan dari M5–M6: 20 pola dengan cek konteks, S/R fractal, regime,
-backfill data.binance.vision, walk-forward, `signal_outcomes`, dan reproduksi `es_validation`.
+satu; tabel di atas sudah memakai nomor baru. Yang belum dikerjakan dari M5–M6: 20 pola dengan cek konteks,
+S/R fractal, regime, backfill data.binance.vision, walk-forward, `signal_outcomes`, dan reproduksi
+`es_validation`.
+
+Status per 10 Des 2026 ([`PHASE5_WORKLOG.md`](PHASE5_WORKLOG.md)):
+
+| Milestone | Status |
+|---|---|
+| M0 | Selesai dan di-push; belum di-deploy ke laptop |
+| Sinyal v1 (sebagian M5–M6) | Selesai dan di-push; paper trading mulai setelah deploy ke laptop |
+| M1 | Selesai dan di-push; belum di-deploy ke laptop; E2E dengan bot dev sungguhan belum |
 
 ## 3. Rincian dan kriteria lulus
 
@@ -79,10 +88,13 @@ backfill data.binance.vision, walk-forward, `signal_outcomes`, dan reproduksi `e
     balasan;
   - update dari ID lain tidak dibalas;
   - E2E dengan bot dev: `/status` dibalas ≤ 3 detik.
+- Hasil: [`PHASE5_WORKLOG.md`](PHASE5_WORKLOG.md#m1-telegram-masuk-10-des-2026-pc-dev). Dua kriteria pertama
+  lulus. E2E dengan API Telegram tiruan menjawab dalam 0,05–0,27 s; E2E dengan bot dev belum dijalankan.
 
 ### M2 Ledger portofolio
 
-- Migrasi `0009`, modul `app/portfolio`, parser §5 [`TELEGRAM_COMMAND_DESIGN.md`](TELEGRAM_COMMAND_DESIGN.md).
+- Migrasi `0010` (termasuk `pending_actions`, yang dipindah dari M1), modul `app/portfolio`, parser §5
+  [`TELEGRAM_COMMAND_DESIGN.md`](TELEGRAM_COMMAND_DESIGN.md).
 - Alur perintah:
   - perintah slash dengan tombol Batalkan;
   - kalimat bebas dengan konfirmasi;
@@ -226,10 +238,10 @@ lalu smoke test milestone (`/status`, satu transaksi simulasi, laporan E) → pa
 2. Rotasi key Gemini dan batasi ke Generative Language API.
 3. ~~Rotasi token bot produksi~~ Tidak dirotasi: pengguna memilih tetap memakai token yang sama (9 Des
    2026). Risiko yang tersisa: token pernah dua kali terkirim lewat chat, jadi pihak lain yang memegangnya
-   bisa mengirim pesan atas nama bot atau mengambil pesan masuk lebih dulu. Pengaman yang direncanakan di
-   M1: poller atau webhook lain terdeteksi dari HTTP 409 lalu dilaporkan sebagai alert sistem. Penyalahgunaan
-   yang hanya mengirim pesan tidak terdeteksi dengan cara ini. Rotasi tetap bisa kapan saja (`/revoke` di
-   @BotFather, lalu `.env` laptop).
+   bisa mengirim pesan atas nama bot atau mengambil pesan masuk lebih dulu. Pengaman dari M1 (aktif setelah
+   deploy): poller atau webhook lain terdeteksi dari HTTP 409 lalu dilaporkan sebagai alert sistem
+   ([`BOT.md`](../BOT.md)). Penyalahgunaan yang hanya mengirim pesan tidak terdeteksi dengan cara ini. Rotasi
+   tetap bisa kapan saja (`/revoke` di @BotFather, lalu `.env` laptop).
 4. Cabut token GitHub lama.
 5. Catat fee dari rincian satu order beli dan satu order jual di Ajaib bila sempat.
 6. Opsional: jalankan dua query di §14 `REPOSITORY_AUDIT.md` di laptop.

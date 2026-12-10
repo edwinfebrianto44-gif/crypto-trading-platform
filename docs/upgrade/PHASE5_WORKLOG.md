@@ -1,7 +1,8 @@
 # Phase 5: catatan kerja
 
 Rencana: [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md). M0 di-commit dan di-push pada 9 Des 2026
-atas izin pengguna ("lakukan commit push").
+atas izin pengguna ("lakukan commit push"). M1 di-commit dan di-push pada 10 Des 2026 atas izin pengguna
+("commit push dulu").
 
 ## M0 Fondasi (9 Des 2026, PC dev)
 
@@ -161,3 +162,68 @@ Uji 12 bulan pada data PC dev (1 Des 2025 – 1 Des 2026, 5 aset, tanpa celah):
 - Jalur pengiriman Telegram untuk sinyal. Sengaja belum dibuat karena aturan v1 gagal aturan klaim.
 - Bagian lain M5–M6; lihat [`IMPLEMENTATION_PLAN.md` §2](IMPLEMENTATION_PLAN.md#2-milestone).
 - Deploy ke laptop. Paper trading baru mulai saat versi ini berjalan di mesin produksi.
+
+## M1 Telegram masuk (10 Des 2026, PC dev)
+
+Pengguna meminta M1 dimulai setelah aturan sinyal v1 masuk paper trading. Rancangan:
+[`TELEGRAM_COMMAND_DESIGN.md`](TELEGRAM_COMMAND_DESIGN.md). Cara pakai: [`BOT.md`](../BOT.md).
+
+### Isi
+
+| Item | Perubahan | File utama |
+|---|---|---|
+| Service `bot` | Satu-satunya pemanggil `getUpdates` (long polling 50 s). Kunci Redis `bot:poller_lock` menjaga satu poller per stack. Menu perintah dipasang lewat `setMyCommands` saat start. Batas memori 192 MB | `app/services/bot.py`, `app/telegram/guard.py`, `compose.yaml` |
+| Alur update | Simpan update → router → balasan ke `alerts.outbox` dengan ID event dari `update_id` → tandai selesai → simpan offset. Database atau Redis mati: dicoba terus. Error lain: 3 percobaan, lalu `failed` dan dilewati | `app/telegram/poller.py`, `app/repositories/telegram.py` |
+| Router | Hanya chat pribadi `TELEGRAM_CHAT_ID` dari pengguna yang diizinkan. Orang lain `rejected` tanpa balasan; grup, pesan terusan, pesan bukan teks, dan tombol `ignored`. Batas 30 pesan per menit dengan satu peringatan per menit. Teks lebih dari 1.000 karakter mendapat pemberitahuan | `app/telegram/router.py`, `app/telegram/updates.py` |
+| Perintah | `/status` berisi data laporan harian: service (heartbeat Redis), database, sumber data, kejadian 24 jam, backup. `/start` dan `/help` memberi bantuan, begitu juga perintah lain dan kalimat bebas | `app/telegram/status.py`, `notifier/templates.py` |
+| `NotificationRequest` v2 minimal | Field baru `category` (`reply` / `system`), `reply_to_message_id`, `expires_at`. Balasan dikirim sebagai reply atas pesan pengguna dan kedaluwarsa setelah 15 menit | `notifier/messages.py`, `delivery.py`, `telegram.py`, `core/events.py` |
+| HTTP 409 | Satu alert per kejadian, coba lagi tiap 5 menit, pesan pulih setelah 15 menit tanpa 409. Host webhook ikut dilaporkan; webhook tidak dihapus otomatis | `app/telegram/guard.py`, `services/bot.py` |
+| Migrasi `0009_telegram_inbound` | `telegram_updates` (retensi 90 hari, dihapus oleh service `bot`) dan `bot_state` (offset) | `alembic/versions/20261210_0009_telegram_inbound.py`, `app/models/telegram.py` |
+| Laporan harian | Baris bot: pesan dijawab, ditolak, dan gagal dalam 24 jam. Default `NOTIFY_MONITORED_SERVICES` sekarang `ingestor,analysis,bot` | `notifier/reports.py`, `templates.py`, `core/config.py` |
+
+### Bukti
+
+| Kriteria lulus (rencana) | Hasil |
+|---|---|
+| Restart di tengah update tidak menghilangkan atau menggandakan balasan | Test integrasi dengan Telegram tiruan: crash setelah balasan terbit, sebelum update dan offset tersimpan. Update datang lagi, balasan terbit dua kali dengan ID event yang sama, notifier mengirim 1 pesan. Update yang terus gagal dilewati setelah 3 percobaan tanpa menahan update berikutnya. Error database 5 kali berturut-turut tidak mengurangi jatah percobaan |
+| Update dari ID lain tidak dibalas | Unit test router: orang lain `rejected`; pemilik di grup, pesan terusan, pesan bukan teks, dan tombol `ignored`; pesan orang lain tidak memakai jatah batas laju. E2E: `/status` dari ID 999 tidak dibalas dan tercatat `rejected` (`sender_not_allowed`) |
+| E2E dengan bot dev: `/status` dibalas ≤ 3 detik | **Belum dengan bot dev sungguhan.** E2E dengan container nyata (bot, notifier, database, Redis) dan API Telegram tiruan, 3 putaran: 6 pesan dijawab dalam 0,05–0,27 s, offset tersimpan (`{"bot_id": …, "offset": 1008}`), menu perintah terpasang |
+| Penanganan 409 | E2E: program lain memegang token 35 s, lepas 15 s, lalu memegang lagi 15 s. Hasil tiap putaran: 6 jawaban 409, 1 alert, dan 1 pesan pulih 40–43 s setelah 409 terakhir (di uji ini jeda percobaan ulang 10 s, jadi masa tenang 30 s). `/status` yang dikirim tepat setelah konflik dijawab dalam 4,9–5,0 s karena bot masih menunggu jadwal percobaan ulang |
+| Lint dan test | ruff dan mypy strict (93 file) bersih. Unit test lokal: 380 lulus. Container suite: 463 lulus |
+
+Temuan saat uji dan review, sudah diperbaiki:
+
+- Dua program dengan token yang sama bergantian menang, karena `getUpdates` yang baru memutus permintaan yang
+  lama. Versi pertama mengakhiri kejadian 409 pada polling sukses pertama. Akibatnya dua stack dengan token
+  yang sama akan mengirim alert dan pesan pulih setiap 5 menit, sekitar 24 pesan per jam. Sekarang kejadian
+  baru berakhir setelah 15 menit tanpa 409, dan uji E2E di atas memakai pola bergantian itu.
+- Setelah seminggu tanpa update, Telegram memulai nomor update dari angka acak
+  ([Bot API, `Update.update_id`](https://core.telegram.org/bots/api#update)). Bila nomor baru jauh di bawah
+  offset, server menganggap offset di luar jangkauan dan mengirim update dari awal antrean (kode server
+  `telegram-bot-api`: `TQueue::get` menolak offset lebih dari 10 di atas ujung antrean). Versi pertama
+  melewati update yang nomornya di bawah offset, dan offset tidak boleh mundur. Akibatnya setelah seminggu
+  sepi tidak ada perintah yang dijawab lagi, dan selama ada update tertunda bot memanggil `getUpdates` terus
+  tanpa jeda. Masalah yang sama tercatat di library lain
+  ([go-telegram-bot-api #156](https://github.com/go-telegram-bot-api/telegram-bot-api/issues/156)). Sekarang
+  setiap update yang dikirim Telegram diproses dan offset boleh mundur. Update yang sudah ditangani tetap
+  dikenali dari `telegram_updates`. Test integrasi untuk kasus ini gagal bila aturan lama dipasang lagi.
+- Offset tidak menyimpan ID bot. Bila token diganti dengan token bot lain di database yang sama, offset bot
+  lama bisa membuat update bot baru terlewat. Sekarang offset disimpan bersama ID bot dan hanya dipakai oleh
+  bot yang sama.
+
+Keputusan:
+
+- `/status` disusun oleh service `bot` dari data laporan harian, bukan oleh notifier. Isinya sama dengan
+  laporan 07:00, ditambah jam saat itu.
+- `pending_actions` dipindah ke M2 (migrasi `0010`) karena M1 belum memakainya.
+- Webhook pada token tidak dihapus otomatis, karena bisa milik program lain. Alert menyebut host-nya dan
+  pengguna yang memutuskan.
+- `python -m app.cli telegram-chats` juga membaca `getUpdates`. [`DEPLOYMENT.md`](../DEPLOYMENT.md) meminta
+  `docker compose stop bot` sebelum perintah itu dijalankan.
+
+### Belum dikerjakan
+
+- E2E dengan bot dev sungguhan: stack di PC dev dinyalakan, lalu pengguna mengirim `/status` dari HP. Syaratnya
+  tidak ada mesin lain yang menjalankan service `bot` dengan token dev.
+- Deploy ke laptop. Deploy terjadwal memakai kode yang sudah di-checkout (`--no-pull`), jadi M1 ikut bila
+  laptop menjalankan `git pull --ff-only` setelah M1 di-push dan sebelum jadwal deploy.
