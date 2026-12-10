@@ -1,190 +1,346 @@
-# Handoff: melanjutkan project di PC lain
+# Handoff: status pekerjaan dan cara melanjutkan
 
-Dokumen ini cukup untuk melanjutkan pekerjaan tanpa riwayat chat sebelumnya. Terakhir diperbarui 2026-12-08
-malam, di laptop Linux (PC kedua), setelah slice 2b Fase 1. Slice 2b ada di commit `eed1722` (healthcheck) dan commit fitur sesudahnya.
+Dokumen ini cukup untuk melanjutkan di mesin lain, misalnya VPS, tanpa riwayat chat. Terakhir diperbarui
+**10 Des 2026** setelah M1 (commit `4b2b30d` dan `29fcec6`, CI hijau).
 
-## 1. Ringkasan proyek
+Urutan baca: status (§2), mesin dan bot (§3), menyiapkan VPS (§4), lalu pekerjaan berikutnya (§6).
 
-Layanan latar belakang 24/7 yang memantau pasar kripto dan mengirim laporan ke Telegram. **Informational:
-tidak mengeksekusi transaksi dan tidak menyimpan API key exchange.** Rencana lengkap ada di
-[`blueprint/01-implementation-blueprint.md`](blueprint/01-implementation-blueprint.md). Bagian §0a di dokumen itu
-memuat keputusan Anda yang berlaku (mengalahkan opsi lain di dokumen).
+## 1. Tujuan dan aturan
 
-Keputusan yang berlaku:
+Tujuan akhir: asisten kripto pribadi di Telegram yang memantau pasar, mengingat portofolio, dan membantu
+mengelola risiko. Transaksi tetap Anda lakukan sendiri di Ajaib.
 
-| ID | Keputusan |
+| Aturan | Isi |
 |---|---|
-| D1 | Dibangun dari nol di repo ini; kode trading lama hanya ada di commit `2b25546` |
-| D2 | Localhost dulu, nanti VPS. Sejak 2026-12-08 berjalan di laptop Linux Mint (Lenovo Z480) |
-| D3 | Watchlist BTC, ETH, SOL, BNB, XRP / USDT, plus pasangan IDR (dari Indodax, lihat worklog Fase 1) |
-| D4 | Hanya sumber gratis (Bluesky + Fear & Greed; tanpa X dan Reddit) |
-| D5 | LLM hanya untuk ringkasan berita HIGH/CRITICAL, budget sangat kecil |
-| D6 | Telegram ke chat pribadi |
-| D7 | Tanpa frontend/dashboard; status lewat Telegram dan skrip |
-| D8 | Ada deployment lama di mesin pertama; stack ini terisolasi (project Compose `crypto-intel`) |
+| Hanya informasi | Tidak mengeksekusi transaksi dan tidak menyimpan API key exchange |
+| Antarmuka | Telegram saja, chat pribadi `248936256` |
+| Tanpa biaya | Hanya sumber data gratis. Gemini hanya meringkas judul berita, dengan kuota hemat. Gemini untuk membaca kalimat bebas: mati |
+| Klaim | Tidak ada klaim akurasi tanpa uji yang bisa diulang. Sinyal baru boleh dikirim setelah lolos aturan klaim ([`SIGNALS.md`](SIGNALS.md#syarat-sebelum-sinyal-boleh-dikirim)) |
+| Prinsip | NO PANIC BUY. NO PANIC SELL. NO BLIND HOLDING |
+| Asisten AI | Commit, push, dan perubahan di laptop produksi hanya dengan izin pemilik. Data tidak boleh dikarang |
+| Keputusan upgrade | 8 keputusan disetujui 9 Des 2026 ([`IMPLEMENTATION_PLAN.md` §6](upgrade/IMPLEMENTATION_PLAN.md#6-keputusan-yang-dibutuhkan-sebelum-phase-5)) |
 
-## 2. Status per 2026-12-08 malam
+Kenapa tidak ada rekomendasi per detik atau per menit: biaya pulang-pergi yang diasumsikan untuk Ajaib sekitar
+1,01% (fee 0,30% dan slippage 0,10% per sisi, PPh 0,21% saat jual; [`SIGNALS.md`](SIGNALS.md#biaya-asumsi)).
+Pada timeframe pendek, gerak harga per candle jauh lebih kecil dari biaya itu:
 
-**Selesai dan berjalan (laptop Linux):**
-- Fase 0: runtime service, event bus Redis Streams, circuit breaker/rate limiter/backoff, logging dengan redaksi
-  rahasia, migrasi Alembic (0001-0006), Docker Compose, CI.
-- Fase 1: notifikasi Telegram (antrean, retry, alert service dan sumber data mati/pulih, laporan kesehatan
-  harian 07:00 WIB); candle Binance (5 pasangan x 7 timeframe); order book Binance (spread, depth ±1%/±2%);
-  candle IDR Indodax (5 pasangan x 6 timeframe); cek silang harga dengan OKX dan CoinGecko
-  (`PRICE_DIVERGENCE`); alert #2 pergerakan harga dan #3 anomali volume dalam shadow mode (service `analysis`).
-- 302 test lulus (unit + integration di container). ruff, mypy `--strict`, dan pip-audit bersih.
+| Candle | Median gerak | Candle dengan gerak > 1,01% | Candle dengan gerak > 0,3% |
+|---|---|---|---|
+| 1m | 0,047% | 0,1% | 2,4% |
+| 5m | 0,108% | 0,8% | 13,9% |
+| 15m | 0,176% | 3,4% | 30,4% |
+| 1h | 0,354% | 14,9% | 56,3% |
+| 4h | 0,711% | 37,8% | 79,0% |
+| 1d | 1,653% | 64,8% | 87,6% |
 
-**Belum dikerjakan:**
+Gerak = |close/open − 1| per candle, 5 pasangan USDT Binance, 9 Nov – 9 Des 2026 (UTC), dari database PC dev.
+Rencananya: rekomendasi hanya untuk 1h–1d dan hanya yang lolos uji. Pemantauan cepat dipakai untuk melindungi
+posisi yang Anda pegang, setelah M2 (portofolio) dan M7 (agen risiko).
 
-| Urutan | Pekerjaan | Rujukan |
-|---|---|---|
-| 1 | Uji stabilitas 72 jam tanpa gap yang tidak terperbaiki (kriteria selesai Fase 1); dimulai 2026-12-09 03:22 WIB, selesai paling cepat 2026-12-12 03:22 WIB. Cek dengan `market-status.sh` | Blueprint §14 |
-| 2 | Setelah sekitar 2 minggu shadow mode: tinjau tabel `alerts` (`metrics.detector_version = 2`), kalibrasi ambang, lalu `ALERT_SHADOW_MODE=false` | Blueprint §7, worklog Fase 1 |
-| 3 | Fase 2: Technical Analysis Agent | Blueprint §6B |
-| 4 | Fase 3-6: Risk, Audit, News, Sentiment, laporan mingguan, backup, runbook | Blueprint §14 |
+## 2. Status per 10 Des 2026
 
-Stack di PC pertama (Windows/WSL) harus tetap mati selama laptop ini memakai bot yang sama (lihat bagian 3).
+| Pekerjaan | Status | Commit | Rincian |
+|---|---|---|---|
+| Fase 0–1: runtime service, candle Binance dan Indodax, order book, cek silang OKX dan CoinGecko, notifikasi Telegram, alert pasar #2 dan #3 dalam shadow mode | Konstruksi selesai, berjalan di laptop produksi. Uji stabilitas 72 jam selesai 12 Des 03:22 WIB | `762f60c` … `67df851` | [`blueprint/03-phase1-worklog.md`](blueprint/03-phase1-worklog.md) |
+| Upgrade Phase 1–4: audit, riset, gap analysis, rancangan | Selesai, disetujui | `23f678d` | [`upgrade/`](upgrade/) |
+| M0 fondasi: backup dan uji restore, health check tahan tidur, `deploy.sh` | Selesai, di-push | `a9561db` | [`BACKUP.md`](BACKUP.md), [`DEPLOYMENT.md`](DEPLOYMENT.md) |
+| Service `news`: ringkasan berita, dicek tiap 15 menit | Dibuat di luar sesi, lalu diperbaiki | `5649059`, `e52c85e` | [`ARCHITECTURE.md`](ARCHITECTURE.md#pesan-berita-service-news) |
+| Sinyal BELI/JUAL v1 di kode (sebagian M5–M6) | Selesai. Gagal aturan klaim, jadi hanya dicatat sebagai paper trading dan tidak dikirim | `66e26c0`, `73d6519` | [`SIGNALS.md`](SIGNALS.md) |
+| M1 perintah Telegram: `/status`, `/help` | Selesai, di-push. Uji dengan bot dev sungguhan belum | `4b2b30d`, `29fcec6` | [`BOT.md`](BOT.md) |
+| **M2 ledger portofolio** | **Berikutnya, belum dimulai** | - | §6 |
+| M3–M11 | Belum | - | [`IMPLEMENTATION_PLAN.md` §2](upgrade/IMPLEMENTATION_PLAN.md#2-milestone) |
 
-## 3. Menyiapkan PC baru
+Semua pekerjaan sesudah `67df851` belum berjalan di laptop produksi. Deploy dijadwalkan 12 Des 2026 03:30 WIB
+(§3 dan §7).
 
-Prasyarat: Git, Python 3.12, Docker Engine + Compose v2. Di Windows, Docker Engine dipasang di WSL2 Ubuntu
-(`sudo bash infrastructure/scripts/install-docker-ubuntu.sh`). Docker Desktop tidak dipakai karena lisensinya.
+Angka terakhir:
+
+- Test: 380 unit test lokal dan 463 test container lulus; ruff dan mypy strict bersih; CI run #9 hijau.
+- Uji 12 bulan sinyal v1: rata-rata −72,6% per aset bila setiap sinyal diikuti, dibanding −43,9% bila dibeli
+  lalu ditahan. 0 dari 36 uji lolos aturan klaim.
+- Catatan kerja lengkap beserta bukti: [`upgrade/PHASE5_WORKLOG.md`](upgrade/PHASE5_WORKLOG.md).
+
+## 3. Mesin dan bot
+
+| Mesin | Peran | Bot (token di `.env`) | Keadaan 10 Des 2026 |
+|---|---|---|---|
+| Laptop Lenovo Z480, Linux Mint | Produksi 24/7 | @cnyocrypto_bot (token produksi) | Menjalankan stack `67df851` (skema `0007`). Deploy versi baru dijadwalkan 12 Des 03:30 WIB, bila `schedule-deploy.sh` sudah dijalankan |
+| PC Windows + WSL2 Ubuntu 24.04 | Development | @edwinfebrianto66crypto_bot (token dev) | Semua container mati, database dev di skema `0008`. Jaringannya memakai firewall Fortinet: banyak domain kripto diblokir dan TLS ke `cnyopanda.my.id` dicegat |
+| VPS rumah (lewat Cloudflare, `cnyopanda.my.id`) | Tempat development berikutnya | Belum dikonfirmasi. Ringkasan berita datang dari bot dev, jadi kemungkinan token dev | Menjalankan service `news`. Commit dan mesinnya belum dikonfirmasi |
+
+Aturan:
+
+- Satu token hanya untuk satu service `bot` yang berjalan. Dua mesin dengan token yang sama saling merebut pesan
+  masuk, dan masing-masing mengirim alert "BOT TIDAK BISA MENERIMA PERINTAH" ([`BOT.md`](BOT.md)).
+- Satu stack lengkap per bot. Dua stack dengan bot yang sama mengirim alert dan laporan ganda.
+- Setelah laptop di-deploy, laptop juga menjalankan `news`. Bila VPS masih menjalankan `news`, ringkasan berita
+  datang dua kali dari dua bot. Hentikan salah satunya dengan `docker compose stop news`.
+- SSH ke VPS lewat Cloudflare Tunnel memakai `cloudflared access ssh` sebagai `ProxyCommand`
+  ([panduan Cloudflare](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-cloudflared-authentication/)).
+  Dari PC Windows di jaringan Fortinet cara ini tidak jalan. Jangan melewati firewall itu.
+
+### Laptop produksi: sebelum 12 Des 03:30 WIB
 
 ```bash
+cd ~/crypto-trading-platform
+git pull --ff-only
+bash infrastructure/scripts/schedule-deploy.sh      # jadwal default: 2026-12-12 03:30 WIB
+```
+
+- Baris `running now` di output harus menunjukkan commit yang sedang berjalan (`67df851`, kecuali Anda pernah
+  deploy versi lain). Bila salah, jalankan ulang dengan `--rollback 67df851`.
+- Menjalankan `schedule-deploy.sh` lagi aman: baris cron diganti, dan target rollback yang sudah tercatat tetap
+  dipakai.
+- Deploy membawa migrasi `0008` dan `0009`, dan backup dibuat dulu. Setelah skema berubah tidak ada rollback
+  otomatis; ikuti [`DEPLOYMENT.md`](DEPLOYMENT.md#bila-deploy-gagal).
+- Laptop harus menyala dan tidak tidur pada jam itu. Deploy yang terlambat lebih dari 6 jam dibatalkan.
+
+## 4. Menyiapkan development di VPS
+
+Prasyarat: Git, Docker Engine + Compose v2, dan Python 3.12 untuk test lokal. Docker Engine di Ubuntu bisa
+dipasang dengan `sudo bash infrastructure/scripts/install-docker-ubuntu.sh`.
+
+**Bila VPS itu ternyata laptop produksi:** jangan develop di mesin itu. `compose.yaml` memakai nama project
+`crypto-intel` dan tag image `crypto-intel/backend:local` serta `crypto-intel/backup:local`. Stack dari clone
+kedua di mesin yang sama akan mengganti container atau image produksi, juga image yang disimpan untuk rollback.
+Develop di mesin lain.
+
+```bash
+# Pertama kali
 git clone https://github.com/edwinfebrianto44-gif/crypto-trading-platform.git
 cd crypto-trading-platform
-python3 infrastructure/scripts/init_env.py        # membuat .env dengan password acak (git-ignored)
+python3 infrastructure/scripts/init_env.py                 # membuat .env dengan password acak
+
+# Bila sudah ada clone lama, misalnya yang menjalankan news
+cd crypto-trading-platform
+git status                                                 # amankan dulu perubahan lokal bila ada
+git pull --ff-only
+python3 infrastructure/scripts/init_env.py --add-missing   # menambah kunci baru, nilai lama tidak diubah
 ```
 
-Lalu isi dua nilai Telegram di `.env`. **File `.env` tidak ada di git dan tidak ikut berpindah**, jadi buat ulang:
+Bila `git pull --ff-only` gagal, periksa `git status` dan `git log`. Jangan `git reset --hard` sebelum perubahan
+lokal diamankan.
 
-| Variabel | Cara mengisi |
+`.env` tidak ada di git, jadi isi di setiap mesin:
+
+| Kunci | Nilai |
 |---|---|
-| `TELEGRAM_BOT_TOKEN` | Token **baru** dari @BotFather (`/revoke` lalu salin token baru). Token lama pernah dikirim lewat chat, anggap sudah bocor. |
-| `TELEGRAM_CHAT_ID` | `248936256` (chat pribadi Anda dengan bot). Kalau bot diganti: tekan Start di bot baru, lalu jalankan `docker compose run --rm --no-deps notifier python -m app.cli telegram-chats`. |
+| `TELEGRAM_BOT_TOKEN` | Token bot dev (@edwinfebrianto66crypto_bot) atau bot baru khusus VPS. Jangan token produksi |
+| `TELEGRAM_CHAT_ID` | `248936256` |
+| `GEMINI_API_KEY` | Opsional. Tanpa kunci, ringkasan berita hanya berisi judul |
+| `NOTIFY_MONITORED_SOURCES` | Opsional. Isi hanya sumber yang terjangkau dari jaringan itu (lihat `check-sources.sh`) |
 
-Jalankan dan verifikasi:
+Menjalankan:
 
 ```bash
-bash infrastructure/scripts/check-sources.sh   # sumber data mana yang terjangkau dari jaringan ini
-docker compose up -d --build
-bash infrastructure/scripts/status.sh          # container, migrasi, watchlist, event, notifikasi
-bash infrastructure/scripts/market-status.sh   # cakupan candle dan jumlah lubang (harus 0)
+bash infrastructure/scripts/check-sources.sh    # sumber data yang terjangkau dari jaringan ini
+docker compose up -d --build                    # backup pra-migrasi, migrasi 0001–0009, semua service
+bash infrastructure/scripts/status.sh
 ```
 
-Backfill riwayat butuh beberapa menit dan otomatis (35 hari 1m sampai 10 tahun 1d/1w). Data di PC pertama
-tersimpan di volume Docker lokal dan **tidak ikut** ke PC baru; PC baru mengambilnya ulang dari Binance.
+Langkah ini diuji 10 Des 2026 dengan database kosong: backup pra-migrasi berhasil, migrasi sampai `0009`, dan
+watchlist terisi (5 aset, 10 market).
 
-**Penting: jangan menjalankan stack di dua PC sekaligus dengan bot yang sama.** Keduanya akan mengirim alert
-dan laporan harian ganda. Service `bot` di kedua PC juga berebut pesan masuk, dan masing-masing mengirim alert
-"BOT TIDAK BISA MENERIMA PERINTAH" ([`BOT.md`](BOT.md)). Hentikan stack di PC pertama (`docker compose stop`)
-sebelum menyalakan yang baru.
+Lalu kirim `/status` ke bot dev dari HP. Balasan seharusnya datang dalam beberapa detik. Catat waktunya: ini
+sekaligus uji M1 dengan bot sungguhan yang belum dilakukan.
 
-## 4. Hal yang perlu dicek di jaringan baru
+- Sebelum menyalakan `bot` di VPS, pastikan mesin lain tidak menjalankan `bot` dengan token yang sama. Stack di
+  PC Windows sedang mati.
+- Database baru mengambil riwayat candle dari Binance secara otomatis dalam beberapa menit.
+- Stack dev mengirim alert dan laporan lewat bot dev, terpisah dari bot produksi. Itu normal.
 
-- `check-sources.sh` harus menunjukkan `data-api.binance.vision`, `data-stream.binance.vision`, dan Telegram
-  terjangkau. Di jaringan pertama, sebagian besar domain kripto (Binance utama, CoinGecko, Indodax, Kraken,
-  Coinbase, OKX, Bybit, KuCoin) dicegat firewall FortiGate (penerbit sertifikat: Fortinet). Jangan melewati
-  kontrol seperti itu; pakai jaringan lain.
-- Kalau di jaringan baru exchange pembanding dan CoinGecko terjangkau, fitur pembanding harga bisa dibangun
-  (Blueprint §4.3, deviasi antar-exchange).
-- Untuk 24/7 di Windows/WSL, perlu `%USERPROFILE%\.wslconfig` dengan `instanceIdleTimeout=-1` dan
-  `vmIdleTimeout=-1` (lihat `docs/DEPLOYMENT.md`). File itu ada di luar repo, jadi atur ulang di PC baru.
+## 5. Pemeriksaan sebelum commit
 
-## 5. Perintah yang sering dipakai
+```bash
+cd backend
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m ruff format app alembic tests
+.venv/bin/python -m ruff check app alembic tests
+.venv/bin/python -m mypy                       # strict; 93 file per 10 Des
+.venv/bin/python -m pytest -q                  # unit; 380 lulus per 10 Des
+cd ..
+docker compose -f compose.test.yaml run --rm --build tests   # unit + integration; 463 lulus per 10 Des
+docker compose -f compose.test.yaml down -v
+```
 
-| Tujuan | Perintah |
+CI di GitHub menjalankan pemeriksaan yang sama pada setiap push, ditambah `pip-audit`, build image, dan
+pemeriksaan skrip shell. Hasilnya ada di tab Actions.
+
+## 6. Pekerjaan berikutnya: M2 ledger portofolio
+
+Isi dan kriteria lulus: [`IMPLEMENTATION_PLAN.md` §3 M2](upgrade/IMPLEMENTATION_PLAN.md#m2-ledger-portofolio).
+Rancangan: [`TELEGRAM_COMMAND_DESIGN.md` §4–7](upgrade/TELEGRAM_COMMAND_DESIGN.md#4-daftar-perintah) dan
+[`DATABASE_DESIGN.md` §2–4](upgrade/DATABASE_DESIGN.md#2-tabel-portofolio-wajib).
+
+Ringkasnya:
+
+- Perintah `/beli`, `/jual`, `/riwayat`, `/hapus_transaksi`, `/lengkapi`, `/modal`, `/catat`.
+- Perintah slash langsung dicatat. Balasan menampilkan nilai yang dipahami bot, dengan tombol ↩️ Batalkan
+  selama 10 menit. Kalimat bebas dibaca dengan pola tetap dan selalu minta konfirmasi.
+- Pertanyaan lanjutan, misalnya kuantitas setelah `/beli BTC 10000`, memakai `pending_actions`. Maksimal satu
+  pertanyaan aktif.
+- Migrasi `0010_portfolio_ledger`: `portfolios` (seed `utama` dan `simulasi`), `portfolio_transactions`,
+  `portfolio_positions`, `portfolio_notes`, `pending_actions`.
+- Akuntansi rata-rata tertimbang. Fee Ajaib belum diketahui, jadi fee disimpan apa adanya dan diberi label
+  asumsi.
+- Sebelum transaksi pertama: `bash infrastructure/scripts/backup-now.sh full`.
+- Kriteria lulus: semua kasus uji parser (§5.5), property test 5 invarian akuntansi dengan ≥ 10.000 urutan acak,
+  balasan `/beli BTC 10000` sama dengan template, dan data tetap ada setelah `docker compose down` lalu `up`.
+
+Titik sambung di kode M1:
+
+| File | Yang perlu ditambah |
 |---|---|
-| Unit test lokal | `cd backend && python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest` (Windows: `.venv\Scripts\python.exe`) |
-| Unit + integration test | `docker compose -f compose.test.yaml run --rm --build tests` lalu `docker compose -f compose.test.yaml down -v` |
-| Lint, format, tipe | dari `backend/`: `ruff format app alembic tests`, `ruff check app alembic tests`, `mypy` |
-| Log satu service | `docker compose logs -f --tail 100 ingestor` |
-| Deploy versi baru (dengan rollback otomatis) | `bash infrastructure/scripts/deploy.sh` ([`DEPLOYMENT.md`](DEPLOYMENT.md#memperbarui-ke-versi-baru)) |
-| Paper trading sinyal BELI/JUAL | `docker compose run --rm --no-deps analysis python -m app.cli signals-report` ([`SIGNALS.md`](SIGNALS.md)) |
-| Status sistem dari HP | kirim `/status` ke bot ([`BOT.md`](BOT.md)) |
-| Kirim pesan uji Telegram | `docker compose run --rm --no-deps notifier python -m app.cli send-test-message` |
-| Uji alert service mati/pulih | `bash infrastructure/scripts/alert-smoke.sh` (mengirim 2 pesan nyata) |
-| Uji alert sumber data gagal | `bash infrastructure/scripts/source-failure-smoke.sh` (2 pesan nyata, sekitar 7 menit) |
-| Uji pemulihan (stop, crash, restart Redis) | `sudo bash infrastructure/scripts/recovery-smoke.sh` |
-| Ubah watchlist | edit `config/watchlist.yaml`, lalu `docker compose run --rm migrate` dan `docker compose restart ingestor analysis` |
-| Status data pasar | `bash infrastructure/scripts/market-status.sh` |
-| Alert pasar terakhir | `docker compose exec -T timescaledb psql -U postgres -d crypto_intel -c "SELECT created_at, asset, kind, timeframe, severity, status, suppression_reason FROM alerts ORDER BY created_at DESC LIMIT 20"` |
+| `app/telegram/router.py` | Perintah baru di `route` dan `BOT_COMMANDS` (menu Telegram). Sekarang `/beli` dijawab "perintah belum dikenal". `callback_query` (tombol) sekarang diabaikan dengan alasan `button_without_pending_action`; M2 perlu mencocokkannya ke `pending_actions` |
+| `app/telegram/updates.py` | `IncomingUpdate` belum membawa `date` pesan dan `id` callback. `id` itu dibutuhkan untuk `answerCallbackQuery` |
+| `app/telegram/poller.py` (`_handle`) | Tempat menulis ke database dan menerbitkan balasan. Pakai `reply_event_id` supaya balasan tidak dobel |
+| `app/notifier/messages.py`, `templates.py` | Jenis balasan baru (`NotificationKind`) dan renderer-nya |
+| `app/notifier/telegram.py` | `answerCallbackQuery` dan tombol inline di `sendMessage` belum ada |
 
-## 6. Peta kode
+Catatan dari M1 untuk M2:
+
+1. Pesan bisa diproses sampai 24 jam setelah dikirim, misalnya saat bot mati atau laptop tidur. Waktu transaksi
+   default sebaiknya diambil dari `date` pesan, bukan dari jam diproses.
+2. Rancangan memakai `tg:<update_id>` sebagai kunci idempotensi transaksi. Telegram memulai ulang `update_id`
+   dari angka acak setelah seminggu sepi, jadi kunci yang tidak pernah terulang lebih aman, misalnya
+   `tg:<chat_id>:<message_id>`.
+3. `telegram_updates` mengenali update dari `update_id` saja. Bila nomor acak yang baru kebetulan sama dengan
+   update lama yang masih tersimpan (retensi 90 hari), update baru dianggap sudah ditangani. Peluangnya sangat
+   kecil, tetapi untuk transaksi sebaiknya `message_id` ikut dicek.
+
+## 7. Jadwal dan tindakan yang menunggu
+
+| Kapan | Siapa | Tindakan |
+|---|---|---|
+| Sebelum 12 Des 03:30 WIB | Anda, di laptop | `git pull --ff-only` dan `schedule-deploy.sh` (§3) |
+| 12 Des 03:22 WIB | - | Uji stabilitas 72 jam Fase 1 selesai. Cek `bash infrastructure/scripts/market-status.sh`: jumlah lubang candle harus 0 |
+| 12 Des 03:30 WIB | cron di laptop | Deploy otomatis. Hasilnya pesan "✅ Deploy … selesai" atau "❌ Deploy … gagal" |
+| Setelah deploy | Anda | Simpan `BACKUP_ENCRYPTION_PASSPHRASE` dari `.env` laptop di password manager. Kirim `/status` ke @cnyocrypto_bot; pesan lama ke bot itu (24 jam terakhir) juga akan dijawab sekali. Hentikan `news` di salah satu mesin (§3) |
+| 13 Des 03:30 WIB | laptop | Backup penuh mingguan pertama |
+| 14 hari setelah deploy | asisten atau Anda | `signals-report --days 14`: periksa paper trading sinyal v1. Sinyal tetap tidak dikirim |
+| Setelah sekitar 2 minggu data shadow mode | asisten atau Anda | Tinjau tabel `alerts`, kalibrasi ambang, baru setel `ALERT_SHADOW_MODE=false` |
+| Di rumah | Anda | Pastikan mesin VPS dan bot yang tokennya ada di `.env`-nya (§3) |
+| Kapan saja | Anda | Fee Ajaib dari rincian 1 order beli dan 1 order jual; rotasi key Gemini dan batasi ke Generative Language API; cabut token GitHub lama |
+
+## 8. Peta dokumen
+
+| Dokumen | Isi |
+|---|---|
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | Service, alur data, cara kerja tiap fitur |
+| [`DATABASE.md`](DATABASE.md) | Tabel, retensi, migrasi |
+| [`DEPLOYMENT.md`](DEPLOYMENT.md) | Pemasangan, Telegram, deploy dan rollback, 24/7 di laptop dan WSL |
+| [`BACKUP.md`](BACKUP.md) | Backup, kunci enkripsi, pemulihan |
+| [`BOT.md`](BOT.md) | Perintah Telegram, aturan keamanan, konflik token |
+| [`SIGNALS.md`](SIGNALS.md) | Aturan BELI/JUAL v1, biaya, uji 12 bulan, paper trading |
+| [`TESTING.md`](TESTING.md) | Jenis test dan hasil fase awal |
+| [`upgrade/IMPLEMENTATION_PLAN.md`](upgrade/IMPLEMENTATION_PLAN.md) | Milestone M0–M11, kriteria lulus, keputusan, status |
+| [`upgrade/PHASE5_WORKLOG.md`](upgrade/PHASE5_WORKLOG.md) | Yang sudah dikerjakan per milestone, beserta bukti dan temuan |
+| [`upgrade/TELEGRAM_COMMAND_DESIGN.md`](upgrade/TELEGRAM_COMMAND_DESIGN.md) | Rancangan semua perintah, parser bahasa Indonesia, template pesan |
+| [`upgrade/DATABASE_DESIGN.md`](upgrade/DATABASE_DESIGN.md) | Rancangan tabel portofolio dan berikutnya, aturan akuntansi, urutan migrasi |
+| [`upgrade/AGENT_DESIGN.md`](upgrade/AGENT_DESIGN.md), [`upgrade/DATA_FLOW.md`](upgrade/DATA_FLOW.md), [`upgrade/SYSTEM_ARCHITECTURE.md`](upgrade/SYSTEM_ARCHITECTURE.md) | Rancangan agen, alur data, arsitektur target |
+| [`upgrade/REPOSITORY_AUDIT.md`](upgrade/REPOSITORY_AUDIT.md), [`upgrade/CRYPTO_PLATFORM_GAP_ANALYSIS.md`](upgrade/CRYPTO_PLATFORM_GAP_ANALYSIS.md), [`upgrade/GITHUB_RESEARCH_REPORT.md`](upgrade/GITHUB_RESEARCH_REPORT.md) | Audit, gap, dan riset yang mendasari rencana |
+| [`blueprint/`](blueprint/) | Blueprint awal dan worklog Fase 0–1 (riwayat) |
+
+## 9. Peta kode
 
 ```
 backend/app/
-  core/            config, logging, bus (Redis Streams), lifecycle (runtime service), resilience/, heartbeat
-  market/          timeframes, candles (validasi), sync (backfill + perbaikan gap), orderbook, books (sampling),
-                   crosscheck + price_checker (PRICE_DIVERGENCE)
-  connectors/binance/   rest.py (klines, depth), stream.py (kline dan depth20)
-  connectors/indodax/   rest.py (OHLC history untuk pasangan IDR)
-  connectors/okx/, connectors/coingecko/   harga pembanding
-  analysis/        detectors (#2, #3), gate (konfirmasi, cooldown, shadow mode), engine
-  notifier/        telegram client, templates, delivery (outbox), health (monitor service dan sumber), reports
-  services/        ingestor.py, analysis.py, notifier.py, idle.py (dipakai test runtime), __main__.py
-  models/ repositories/ schemas/   tabel, query, validasi file konfigurasi
-  cli.py           healthcheck, seed-watchlist, telegram-chats, send-test-message, check-config
-backend/alembic/versions/          0001 foundation, 0002 notifications, 0003 candles, 0004 orderbook,
-                                   0005 candles optional fields, 0006 alerts, 0007 price checks
+  core/          config, logging, bus (Redis Streams), lifecycle, clock, events, db, redis, heartbeat,
+                 resilience/ (backoff, circuit breaker, rate limiter, watchdog)
+  connectors/    binance (REST + WebSocket), indodax, okx, coingecko
+  market/        candle, sync (backfill + perbaikan lubang), order book, cek silang harga
+  analysis/      alert #2 pergerakan harga dan #3 anomali volume (detector, gate, engine)
+  ta/            indikator (EMA, RSI), aturan sinyal v1, biaya dan fill, loop live (signal_runner)
+  research/      statistik (Wilson, binomial, Benjamini-Hochberg), backtest, laporan, perintah CLI
+  telegram/      pesan masuk: parse, router (allowlist, batas laju, perintah), poller, guard (kunci, 409), status
+  notifier/      klien Telegram, template, outbox, health monitor, laporan harian, pantau backup, salinan offsite
+  services/      ingestor, analysis, notifier, bot, news (idle hanya untuk test)
+  models/ repositories/ schemas/
+  cli.py         healthcheck, seed-watchlist, check-config, telegram-chats, send-test-message, backup-status,
+                 send-backup-copy, signals-backtest, signals-report
+backend/alembic/versions/   0001 foundation … 0007 price checks, 0008 signals, 0009 telegram inbound
 backend/tests/{unit,integration}/
-config/watchlist.yaml              aset dan market yang dipantau
-infrastructure/                    skrip operasional, init database
+config/watchlist.yaml       aset dan market yang dipantau
+infrastructure/             backup/ (image backup), db/ (init role database), scripts/ (operasi, deploy, uji)
 ```
 
-Pola untuk menambah fitur baru:
-- Producer mengirim `NotificationRequest` ke stream `alerts.outbox` lewat `request_notification(...)`; template
-  dan escape HTML ada di `notifier/templates.py` (tambahkan jenis di `NotificationKind` dan renderer-nya).
-- Sumber data baru: tulis heartbeat Redis `src:<nama>` (field `ts`) dan daftarkan nama di
-  `NOTIFY_MONITORED_SOURCES`; alert gagal dan pulih otomatis.
-- Loop baru di service wajib mendaftar ke watchdog (`ctx.watchdog.register/beat`).
-- Tabel time-series baru: hypertable lewat migrasi manual (autogenerate tidak mengenali objek TimescaleDB).
-  Tambahkan nama tabel ke `APP_TABLES` di `tests/integration/conftest.py`.
+Pola menambah fitur:
 
-## 7. Jebakan yang sudah ditemui
+- Pesan keluar lewat `request_notification(...)` ke stream `alerts.outbox`. Jenis baru ditambah di
+  `NotificationKind`, renderer-nya di `notifier/templates.py`.
+- Balasan perintah: `category=reply`, `reply_to_message_id`, `expires_at`, dan ID event dari `reply_event_id`.
+- Sumber data baru: tulis heartbeat Redis `src:<nama>` (field `ts`) dan daftarkan namanya di
+  `NOTIFY_MONITORED_SOURCES`.
+- Loop baru di service wajib mendaftar ke watchdog (`ctx.watchdog.register` dan `beat`).
+- Tabel baru: migrasi ditulis manual (autogenerate tidak mengenali objek TimescaleDB) dan wajib punya
+  `downgrade`. Tambahkan nama tabel ke `APP_TABLES` di `tests/integration/conftest.py`.
+- Service baru: tambahkan di `compose.yaml` dan di default `NOTIFY_MONITORED_SERVICES` (`app/core/config.py`).
 
-- **Kutip bertingkat PowerShell ke WSL ke bash gagal.** Taruh logika di file `.sh` dan panggil
-  `wsl ... -- bash infrastructure/scripts/<skrip>.sh`.
-- **Kode keluar dari `wsl` lewat pipa bisa salah.** Simpan output ke variabel dulu, baca `$LASTEXITCODE` sesudahnya.
-- **`.env` harus berakhiran baris LF.** `init_env.py` sudah menulis LF; hindari mengedit dengan editor yang
-  mengubahnya ke CRLF.
-- **Candle bisa berakhir lebih awal dari periodenya** (contoh BTCUSDT 1d, 2018-02-08, trading dihentikan).
-  Itu data nyata dan disimpan apa adanya (`is_complete=False`); jangan ditolak.
-- **Candle live bisa tersimpan sebelum backfill.** Logika sync memakai kondisi seluruh riwayat, bukan hanya
-  candle terbaru.
-- **Pengecekan lubang candle** dengan `market-status.sh` harus selalu 0 di semua seri.
-- **Redis uji memakai DB 15 dan database uji berakhiran `_test`.** Fixture menolak berjalan di tempat lain.
-- **Aturan lint:** panjang baris 110, aturan `TC` (import type-checking) sengaja tidak dipakai karena SQLAlchemy
-  dan pydantic membutuhkan import saat runtime.
-- **Alert sumber data** dikirim sekitar 2,5 menit setelah candle 1m terakhir, dan ditahan saat ingestor sendiri
-  mati supaya satu gangguan tidak menghasilkan dua alert.
-- **Pesan "Crypto Intel aktif"** dikirim setiap notifier start, maksimal sekali per 10 menit. Untuk deploy yang
-  tidak mengubah notifier, pakai `docker compose up -d --build ingestor analysis` agar notifier tidak restart.
-- **Healthcheck database lewat TCP.** `pg_isready` lewat socket melapor sehat saat server init sementara masih
-  berjalan, sehingga `migrate` gagal pada start pertama dengan volume kosong.
-- **Indodax membatasi rentang waktu per respons** (9 hari untuk 1m-15m, 27 hari untuk 1h) dan mengembalikan bagian
-  terbaru saja. Jendela request harus di bawah batas itu (`MAX_SPAN_MS`), kalau tidak terjadi lubang.
-- **Sumber data yang dipantau** (`NOTIFY_MONITORED_SOURCES`, default
-  `binance.ws,binance.book,indodax.rest,okx.rest,coingecko`) harus sesuai watchlist. Sumber yang tidak pernah menulis heartbeat akan memicu alert "DATA SOURCE FAILURE".
-- **Kolom `quote_volume`, `trades`, `taker_buy_*` NULL untuk candle Indodax.** Kode analisis tidak boleh
-  menganggapnya selalu ada.
+## 10. Perintah yang sering dipakai
 
-## 8. Tindakan manual yang masih menunggu Anda
+| Tujuan | Perintah |
+|---|---|
+| Status stack | `bash infrastructure/scripts/status.sh` |
+| Data pasar dan lubang candle | `bash infrastructure/scripts/market-status.sh` |
+| Log satu service | `docker compose logs -f --tail 100 bot` |
+| Status sistem dari HP | kirim `/status` ke bot |
+| Pesan uji Telegram | `docker compose run --rm --no-deps notifier python -m app.cli send-test-message` |
+| Cari chat ID | `docker compose stop bot`, lalu `docker compose run --rm --no-deps notifier python -m app.cli telegram-chats`, lalu `docker compose start bot` |
+| Update Telegram terakhir | `docker compose exec -T timescaledb psql -U postgres -d crypto_intel -c "SELECT update_id, status, result->>'reason' AS reason, received_at FROM telegram_updates ORDER BY update_id DESC LIMIT 10"` |
+| Backup sekarang dan statusnya | `bash infrastructure/scripts/backup-now.sh full`, lalu `docker compose run --rm --no-deps notifier python -m app.cli backup-status` |
+| Paper trading sinyal | `docker compose run --rm --no-deps analysis python -m app.cli signals-report` |
+| Uji ulang sinyal 12 bulan | `docker compose run --rm --no-deps analysis python -m app.cli signals-backtest --save --detail` |
+| Deploy versi baru | `bash infrastructure/scripts/deploy.sh` ([`DEPLOYMENT.md`](DEPLOYMENT.md#memperbarui-ke-versi-baru)) |
+| Ubah watchlist | edit `config/watchlist.yaml`, lalu `docker compose run --rm migrate` dan `docker compose restart ingestor analysis` |
+| Uji alert service mati dan pulih | `bash infrastructure/scripts/alert-smoke.sh` (mengirim 2 pesan nyata) |
+| Uji pemulihan (stop, crash, restart Redis) | `sudo bash infrastructure/scripts/recovery-smoke.sh` |
+| Alert pasar terakhir | `docker compose exec -T timescaledb psql -U postgres -d crypto_intel -c "SELECT created_at, asset, kind, timeframe, severity, status, suppression_reason FROM alerts ORDER BY created_at DESC LIMIT 20"` |
 
-1. Revoke token GitHub lama di GitHub (Settings, Developer settings, Personal access tokens). URL remote sudah
-   bersih, tetapi tokennya masih berlaku sampai di-revoke.
-2. Buat token bot Telegram baru lewat @BotFather (`/revoke`) dan isi ke `.env` PC baru, kalau belum. Di laptop
-   ini `.env` sudah berisi token dan chat ID, dan pengiriman berhasil; saya tidak bisa memastikan apakah token itu
-   sudah yang baru.
-3. Opsional: Task Scheduler Windows agar WSL dan stack jalan otomatis saat login.
-4. CI di GitHub hijau untuk `762f60c` dan `ec36261` (dicek 2026-12-08). Cek lagi tab Actions untuk commit slice 2b setelah push.
+## 11. Jebakan yang sudah ditemui
 
-## 9. Prompt untuk melanjutkan bersama asisten AI
+Umum:
+
+- Satu token untuk satu `bot` yang berjalan (§3). `telegram-chats` juga membaca pesan masuk, jadi hentikan
+  `bot` dulu.
+- `compose.yaml` mengunci nama project `crypto-intel` dan tag image `crypto-intel/*:local`. Jangan menjalankan
+  stack dari clone kedua di mesin produksi. `compose.test.yaml` aman karena memakai project dan image sendiri.
+- Telegram memulai ulang `update_id` dari angka acak setelah seminggu sepi. Jangan menambah filter yang membuang
+  update di bawah offset ([`PHASE5_WORKLOG.md`](upgrade/PHASE5_WORKLOG.md#m1-telegram-masuk-10-des-2026-pc-dev)).
+- Nomor migrasi bergeser satu karena `0008_signals`: M2 = `0010`, M3 = `0011`, dan seterusnya. Setiap migrasi
+  didahului backup otomatis (`backup-premigrate`).
+- Deploy tidak di-rollback otomatis setelah skema database berubah.
+- `.env` harus berakhiran baris LF. `init_env.py` sudah menulis LF.
+- Redis uji memakai DB 15 dan database uji berakhiran `_test`. Fixture menolak berjalan di tempat lain.
+- Lint: panjang baris 110. Aturan `TC` sengaja tidak dipakai karena SQLAlchemy dan pydantic butuh import saat
+  runtime.
+- Pesan "CRYPTO INTEL AKTIF" dikirim setiap notifier start, maksimal sekali per 10 menit.
+- Healthcheck database lewat TCP, bukan socket, supaya `migrate` tidak jalan saat server init sementara masih
+  hidup.
+
+Data pasar:
+
+- Candle bisa berakhir lebih awal dari periodenya (contoh BTCUSDT 1d, 2018-02-08). Disimpan apa adanya
+  (`is_complete=False`).
+- Indodax membatasi rentang waktu per respons (9 hari untuk 1m–15m, 27 hari untuk 1h). Jendela request harus di
+  bawah `MAX_SPAN_MS`.
+- Kolom `quote_volume`, `trades`, dan `taker_buy_*` NULL untuk candle Indodax.
+- `NOTIFY_MONITORED_SOURCES` harus sesuai sumber yang benar-benar jalan. Sumber tanpa heartbeat memicu alert
+  "DATA SOURCE FAILURE".
+- Alert sumber data dikirim sekitar 2,5 menit setelah candle 1m terakhir, dan ditahan saat ingestor sendiri mati.
+
+Windows dan WSL (PC dev):
+
+- Kutip bertingkat PowerShell → WSL → bash sering gagal. Taruh logika di file `.sh`.
+- 24/7 di WSL butuh `%USERPROFILE%\.wslconfig` dengan `instanceIdleTimeout=-1` dan `vmIdleTimeout=-1`.
+- Di jaringan Fortinet sebagian besar domain kripto dicegat. Jangan melewati kontrol itu; pakai jaringan lain.
+
+## 12. Prompt untuk asisten AI
 
 Salin ke sesi baru:
 
-> Saya melanjutkan project `crypto-trading-platform`. Baca `docs/HANDOFF.md`, `docs/blueprint/01-implementation-blueprint.md`
-> (terutama §0a dan §14), dan `docs/blueprint/03-phase1-worklog.md`. Lanjutkan Fase 1 dari "Belum dikerjakan"
-> urutan 1: periksa hasil uji stabilitas 72 jam, lalu lanjut ke Fase 2 (Technical Analysis Agent).
-> Jangan commit atau push tanpa saya minta. Jangan mengubah konfigurasi produksi tanpa persetujuan. Setiap
-> perubahan harus punya test, dan jalankan `ruff`, `mypy`, serta test container sebelum melapor selesai.
+> Saya melanjutkan project `crypto-trading-platform`. Baca `docs/HANDOFF.md`, `docs/upgrade/IMPLEMENTATION_PLAN.md`,
+> `docs/upgrade/PHASE5_WORKLOG.md`, `docs/upgrade/TELEGRAM_COMMAND_DESIGN.md`, dan `docs/upgrade/DATABASE_DESIGN.md`.
+> Lanjutkan M2 (ledger portofolio) sesuai §6 HANDOFF. Balas dalam bahasa Indonesia yang lugas. Jangan commit atau
+> push tanpa saya minta, dan jangan mengubah laptop produksi tanpa persetujuan. Jangan mengarang data atau klaim
+> akurasi. Setiap perubahan harus punya test; jalankan ruff, mypy, dan test container sebelum melapor selesai.

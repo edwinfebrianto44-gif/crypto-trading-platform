@@ -1,14 +1,15 @@
 # Crypto Market Intelligence & Risk Monitoring
 
-Layanan latar belakang 24/7 yang memantau pasar kripto, berita, dan sentimen komunitas, lalu mengirim laporan
-berbasis data ke Telegram. **Sistem ini informational: tidak pernah mengeksekusi transaksi dan tidak menyimpan
-API key exchange.**
+Layanan latar belakang 24/7 yang memantau pasar kripto dan berita, lalu mengirim laporan berbasis data ke
+Telegram. Arahnya: asisten pribadi lewat Telegram untuk catatan portofolio dan manajemen risiko. **Sistem ini
+informational: tidak pernah mengeksekusi transaksi dan tidak menyimpan API key exchange.**
 
-Status: **Fase 0 selesai; konstruksi Fase 1 selesai**: notifikasi Telegram, candle Binance, order book (spread dan
-depth), pasangan IDR dari Indodax, cek silang harga dengan OKX dan CoinGecko, serta alert pergerakan harga dan
-anomali volume dalam shadow mode berjalan. Sisa Fase 1: uji stabilitas 72 jam (sedang berjalan). Progres:
-[`docs/blueprint/03-phase1-worklog.md`](docs/blueprint/03-phase1-worklog.md).
-Rencana lengkap: [`docs/blueprint/01-implementation-blueprint.md`](docs/blueprint/01-implementation-blueprint.md).
+Status per 10 Des 2026: M0 (backup, deploy) dan M1 (perintah Telegram `/status`, `/help`) selesai. Aturan sinyal
+BELI/JUAL v1 hanya berjalan sebagai paper trading karena gagal uji, jadi tidak dikirim. Berikutnya M2 (ledger
+portofolio). Status lengkap, mesin yang dipakai, dan cara melanjutkan: [`docs/HANDOFF.md`](docs/HANDOFF.md).
+
+Rencana upgrade: [`docs/upgrade/IMPLEMENTATION_PLAN.md`](docs/upgrade/IMPLEMENTATION_PLAN.md). Rencana awal:
+[`docs/blueprint/01-implementation-blueprint.md`](docs/blueprint/01-implementation-blueprint.md).
 
 ## Komponen
 
@@ -16,10 +17,14 @@ Rencana lengkap: [`docs/blueprint/01-implementation-blueprint.md`](docs/blueprin
 |---|---|
 | `timescaledb` | PostgreSQL 16 + TimescaleDB |
 | `redis` | Redis Streams (event bus), state circuit breaker dan rate limiter bersama |
+| `backup-premigrate` | Job sekali jalan: dump penting sebelum setiap migrasi. Bila gagal, migrasi tidak jalan |
 | `migrate` | Job sekali jalan: migrasi database + seed watchlist |
+| `backup` | Backup penting harian, backup penuh mingguan, salinan terenkripsi mingguan, uji restore bulanan |
 | `ingestor` | Candle Binance 7 timeframe (backfill, WebSocket live, perbaikan gap otomatis); order book Binance (sampel 30 detik, snapshot dalam 5 menit); candle IDR dari Indodax (polling tiap menit); cek silang harga dengan OKX (30 detik) dan CoinGecko (5 menit) |
-| `analysis` | Alert #2 pergerakan harga signifikan dan #3 anomali volume, dengan konfirmasi multi-timeframe, cooldown, dan shadow mode |
-| `notifier` | Satu-satunya yang bicara ke Telegram: antrean notifikasi, alert service/sumber data mati dan pulih, laporan kesehatan harian 07:00 WIB |
+| `analysis` | Alert #2 pergerakan harga signifikan dan #3 anomali volume, dengan konfirmasi multi-timeframe, cooldown, dan shadow mode. Mencatat sinyal BELI/JUAL v1 untuk paper trading (tidak dikirim) |
+| `notifier` | Satu-satunya pengirim pesan Telegram: antrean notifikasi, alert service, sumber data, database, dan backup, laporan kesehatan harian 07:00 WIB, salinan backup mingguan |
+| `bot` | Satu-satunya penerima pesan Telegram: perintah `/status` dan `/help` dari chat pribadi |
+| `news` | Ringkasan berita tiap 15 menit. Gemini hanya meringkas judul; angka pasar dihitung dari candle |
 
 ## Menjalankan (localhost dengan Docker di WSL2, atau VPS Linux)
 
@@ -30,7 +35,8 @@ bash infrastructure/scripts/status.sh       # status container, migrasi, watchli
 bash infrastructure/scripts/market-status.sh # candle, lubang, order book, alert 24 jam, heartbeat sumber
 ```
 
-Docker Engine dipasang dengan `sudo bash infrastructure/scripts/install-docker-ubuntu.sh`.
+Docker Engine dipasang dengan `sudo bash infrastructure/scripts/install-docker-ubuntu.sh`. Satu token bot
+Telegram hanya untuk satu stack yang berjalan ([`docs/HANDOFF.md` §3](docs/HANDOFF.md#3-mesin-dan-bot)).
 Detail deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 ## Pengujian
@@ -47,12 +53,18 @@ docker compose -f compose.test.yaml down -v
 sudo bash infrastructure/scripts/recovery-smoke.sh
 ```
 
-Detail: [`docs/TESTING.md`](docs/TESTING.md).
+Detail: [`docs/TESTING.md`](docs/TESTING.md). Pemeriksaan lengkap sebelum commit:
+[`docs/HANDOFF.md` §5](docs/HANDOFF.md#5-pemeriksaan-sebelum-commit).
 
 ## Dokumentasi
 
+- [Handoff: status dan cara melanjutkan](docs/HANDOFF.md)
 - [Arsitektur](docs/ARCHITECTURE.md)
 - [Database](docs/DATABASE.md)
 - [Deployment](docs/DEPLOYMENT.md)
+- [Backup](docs/BACKUP.md)
+- [Bot Telegram](docs/BOT.md)
+- [Sinyal BELI/JUAL dan paper trading](docs/SIGNALS.md)
 - [Testing](docs/TESTING.md)
+- [Rencana upgrade](docs/upgrade/IMPLEMENTATION_PLAN.md) dan [catatan kerja](docs/upgrade/PHASE5_WORKLOG.md)
 - [Assessment kode lama](docs/blueprint/00-architecture-assessment.md)
