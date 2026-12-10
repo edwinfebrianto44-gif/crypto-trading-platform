@@ -345,8 +345,9 @@ Lisensi, dengan asumsi repo bisa jadi publik:
 ### 5.2 Hasil event study (bukti bahwa biaya menentukan segalanya)
 
 Sinyal: Bullish Engulfing + RSI14 < 35, BTCUSDT 15m, Desember 2025–November 2026 (35.040 candle, tanpa
-celah). Masuk di open candle berikutnya, keluar setelah 4 candle, sinyal tidak tumpang tindih. Biaya
-0,1% fee + 0,05% slippage per sisi
+celah). Masuk di open candle berikutnya, keluar setelah 4 candle. Sinyal yang berdekatan ikut dihitung
+semua (boleh tumpang tindih; koreksi 10 Des 2026, harness `part_a` tidak menyaring tumpang tindih). Biaya
+0,1% fee + 0,05% slippage per sisi, lebih rendah dari asumsi biaya Ajaib
 ([`es_validation.txt`](evidence/phase2/runs/backtest/outputs/es_validation.txt)):
 
 | Periode | n | Hit rate bersih (Wilson 95%) | Rata-rata bersih | Rata-rata kotor |

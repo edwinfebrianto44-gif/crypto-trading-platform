@@ -42,6 +42,12 @@ Ukuran S/M/L sama dengan di gap analysis. Panah menunjukkan ketergantungan.
 
 M9–M10 bisa dikerjakan paralel dengan M5–M8 karena hanya bergantung pada M4.
 
+Atas permintaan pengguna (10 Des 2026), sebagian M5–M6 dikerjakan lebih dulu: aturan sinyal BELI/JUAL v1 di
+kode, `ta_signals`, `paper_trades`, `signal_stats`, uji 12 bulan, dan paper trading
+([`SIGNALS.md`](../SIGNALS.md)). Migrasinya `0008_signals`, jadi nomor migrasi M1 dan seterusnya bergeser
+satu (M1 = `0009`). Yang belum dikerjakan dari M5–M6: 20 pola dengan cek konteks, S/R fractal, regime,
+backfill data.binance.vision, walk-forward, `signal_outcomes`, dan reproduksi `es_validation`.
+
 ## 3. Rincian dan kriteria lulus
 
 ### M0 Fondasi

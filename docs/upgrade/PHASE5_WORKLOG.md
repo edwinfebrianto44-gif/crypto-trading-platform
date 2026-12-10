@@ -88,3 +88,76 @@ Setelah deploy di laptop:
 2. Cek pesan "✅ Deploy … selesai" dan file "SALINAN BACKUP MINGGUAN" di Telegram.
 3. Cek baris backup di laporan harian 07:00. Backup penuh mingguan pertama jalan Minggu 13 Des 03:30 WIB;
    dump pra-deploy sudah berisi seluruh database.
+
+## Sinyal BELI/JUAL dipindah dari Gemini ke kode (10 Des 2026, PC dev)
+
+Latar belakang:
+
+- Commit `5649059` (dibuat di luar sesi ini) menambah service `news`. Service itu meminta Gemini memilih
+  BELI/JUAL/HOLD per aset dari instruksi teks.
+- Pengguna bertanya kenapa tidak pernah ada BELI atau JUAL. Jawabannya: menurut instruksi itu, tren 4 jam turun
+  dan RSI 44–62 sejak 9 Des 20:00 WIB hanya menghasilkan HOLD.
+- Pengguna memilih: keputusan dipindah ke kode dengan batas angka, setiap sinyal dicatat per aset, diuji 12 bulan
+  dengan biaya Ajaib, lalu paper trading 14 hari sebelum dikirim. Gemini hanya untuk ringkasan berita.
+
+### Isi
+
+| Item | Perubahan | File utama |
+|---|---|---|
+| Indikator | EMA dan RSI Wilder, konvensi TA-Lib, Python murni (tanpa numpy) | `app/ta/indicators.py` |
+| Aturan v1 | BELI/JUAL/HOLD dengan angka eksplisit | `app/ta/rules.py`, [`SIGNALS.md`](../SIGNALS.md) |
+| Biaya dan fill | Model biaya `ajaib_assumed_v1`, fill di open berikutnya, long only | `app/ta/paper.py` |
+| Live | Loop `signal_runner` di `analysis`: satu transaksi per candle, catch-up berurutan, idempoten | `app/ta/live.py`, `services/analysis.py` |
+| Statistik | Wilson, binomial eksak satu sisi, Benjamini–Hochberg | `app/research/stats.py` |
+| Backtest | Simulasi strategi, event study, aturan klaim dan grade, baris `signal_stats` | `app/research/backtest.py`, `report.py` |
+| CLI | `signals-backtest`, `signals-report` | `app/research/commands.py`, `cli.py` |
+| Migrasi `0008_signals` | `ta_signals` (hypertable, retensi 365 hari), `paper_trades`, `signal_stats` | `alembic/versions/20261210_0008_signals.py`, `app/models/signals.py` |
+| Berita | Gemini hanya meringkas judul; angka pasar dari kode dengan jam datanya; tanpa kunci tetap jalan | `services/news.py`, `notifier/templates.py`, `compose.yaml` |
+
+### Bukti
+
+| Kriteria | Hasil |
+|---|---|
+| Indikator = TA-Lib | RSI14, EMA20, dan EMA50 cocok dengan TA-Lib 0.8.4 sejak nilai pertama, selisih relatif ≤ 1e-9, pada 400 candle sintetis dengan seed tetap (`tests/unit/data/talib_reference.json`) |
+| Statistik = acuan | Wilson cocok dengan statsmodels 0.15.0 (7 kasus Phase 2, selisih ≤ 1e-15). BH cocok dengan contoh Benjamini & Hochberg 1995: 4 ditolak, q sama dengan `p.adjust`. Ekor binomial cocok dengan hitungan pecahan eksak |
+| Live = batch | Test integrasi: 100 candle diproses live, lalu dibandingkan dengan simulasi batch. Waktu dan harga entry/exit sama persis, return bersih sama sampai 1e-12 |
+| Idempoten dan tahan celah | Proses ulang tidak menambah baris. Candle yang belum tersimpan ditunggu; candle yang hilang lebih dari 6 jam dilewati |
+| Reproducible | Data dan kode yang sama menghasilkan hasil identik; `dataset_hash` dicatat |
+| Lint dan test | ruff dan mypy strict (84 file) bersih. Unit test lokal: 348 lulus. Container suite: 419 lulus |
+
+Uji 12 bulan pada data PC dev (1 Des 2025 – 1 Des 2026, 5 aset, tanpa celah):
+
+- Mengikuti setiap BELI/JUAL: rata-rata −72,6% per aset, dibanding −43,9% bila dibeli lalu ditahan.
+- Total 371 transaksi, rata-rata −1,57% per transaksi setelah biaya.
+- 0 dari 36 uji lolos aturan klaim; q terkecil 0,59.
+- Rincian: [`SIGNALS.md`](../SIGNALS.md#uji-12-bulan).
+- Kesimpulan: aturan v1 tidak dikirim sebagai saran. Paper trading tetap berjalan untuk memeriksa pencatatan live.
+
+### Temuan pada commit `5649059`, sudah diperbaiki
+
+- "24j" sebenarnya perubahan candle harian kemarin. Contoh 10 Des 06:12 WIB: BTC tertulis −0,21%, padahal
+  perubahan 24 jam sebenarnya +5,89%.
+- Harga diambil dari candle 1 jam terakhir yang sudah tutup, tetapi pesan hanya menampilkan jam kirim. Karena
+  itu pesan 06:12 dan 06:42 identik.
+- Judul memuat "(AJAIB)", padahal harganya harga Binance USDT.
+- CI merah. Penyebab pertama `ruff format`. Di baliknya ada 12 temuan `ruff check`: 11 di `news.py` dan 1 di
+  test-nya. Salah satunya S314: XML feed diparse tanpa pengaman.
+  - Sekarang feed yang mendeklarasikan entity ditolak.
+  - Ukuran respons feed dibatasi 2 MB.
+- `GEMINI_API_KEY` wajib di `compose.yaml`. Di mesin tanpa kunci itu, semua perintah `docker compose` gagal,
+  termasuk `deploy.sh --check`. Sekarang kuncinya opsional.
+- Pesan berita dikirim oleh bot dev (crypto66_bot). Stack di PC dev mati, jadi service itu berjalan di mesin
+  lain dengan token dev. Mesinnya belum dikonfirmasi pengguna.
+
+### Temuan lain
+
+- Laporan riset §5.2 menyebut sinyal Engulfing "tidak tumpang tindih", padahal harness menghitung semua
+  sinyal (n = 126). Teksnya sudah dikoreksi; angkanya tidak berubah.
+- Biaya di riset Phase 2 adalah 0,10% fee dan 0,05% slippage per sisi, lebih rendah dari asumsi Ajaib. Uji
+  aturan v1 memakai asumsi Ajaib (pulang-pergi 1,01%).
+
+### Belum dikerjakan
+
+- Jalur pengiriman Telegram untuk sinyal. Sengaja belum dibuat karena aturan v1 gagal aturan klaim.
+- Bagian lain M5–M6; lihat [`IMPLEMENTATION_PLAN.md` §2](IMPLEMENTATION_PLAN.md#2-milestone).
+- Deploy ke laptop. Paper trading baru mulai saat versi ini berjalan di mesin produksi.

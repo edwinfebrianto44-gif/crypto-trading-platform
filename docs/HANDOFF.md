@@ -98,6 +98,7 @@ dan laporan harian ganda. Hentikan stack di PC pertama (`docker compose stop`) s
 | Lint, format, tipe | dari `backend/`: `ruff format app alembic tests`, `ruff check app alembic tests`, `mypy` |
 | Log satu service | `docker compose logs -f --tail 100 ingestor` |
 | Deploy versi baru (dengan rollback otomatis) | `bash infrastructure/scripts/deploy.sh` ([`DEPLOYMENT.md`](DEPLOYMENT.md#memperbarui-ke-versi-baru)) |
+| Paper trading sinyal BELI/JUAL | `docker compose run --rm --no-deps analysis python -m app.cli signals-report` ([`SIGNALS.md`](SIGNALS.md)) |
 | Kirim pesan uji Telegram | `docker compose run --rm --no-deps notifier python -m app.cli send-test-message` |
 | Uji alert service mati/pulih | `bash infrastructure/scripts/alert-smoke.sh` (mengirim 2 pesan nyata) |
 | Uji alert sumber data gagal | `bash infrastructure/scripts/source-failure-smoke.sh` (2 pesan nyata, sekitar 7 menit) |

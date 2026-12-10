@@ -9,7 +9,7 @@ PostgreSQL 16 + TimescaleDB 2.32.2 (`timescale/timescaledb:2.32.2-pg16`). Semua 
 |---|---|---|
 | `postgres` (superuser) | semua | hanya inisialisasi container |
 | `crypto_intel_owner` | pemilik database dan skema `public`; DDL | `migrate` (Alembic, seed) |
-| `crypto_intel_app` | `SELECT/INSERT/UPDATE/DELETE` pada tabel; tidak bisa DDL | `ingestor`, `analysis`, `notifier` |
+| `crypto_intel_app` | `SELECT/INSERT/UPDATE/DELETE` pada tabel; tidak bisa DDL | `ingestor`, `analysis`, `notifier`, `news` |
 
 Role dibuat oleh `infrastructure/db/init/10-roles.sh` saat volume data masih kosong. Hak default
 (`ALTER DEFAULT PRIVILEGES`) membuat tabel baru dari migrasi otomatis bisa diakses role app.
@@ -70,6 +70,9 @@ erDiagram
 | `orderbook_snapshots` (migrasi `0004`) | hypertable (chunk 7 hari), kompresi setelah 7 hari, segment per `market_id, source` | 90 hari (`add_retention_policy`) |
 | `price_checks` (migrasi `0007`) | hypertable (chunk 7 hari), kompresi setelah 7 hari, segment per `market_id, source` | 90 hari |
 | `alerts` (migrasi `0006`) | biasa; unik per `(kind, market_id, timeframe, candle_open_time)` | permanen (bahan kalibrasi dan analisis false positive) |
+| `ta_signals` (migrasi `0008`) | hypertable (chunk 30 hari), kompresi setelah 30 hari, segment per `market_id, timeframe, name, detector_version` | 365 hari |
+| `paper_trades` (migrasi `0008`) | biasa; maksimal satu posisi terbuka per market dan versi aturan | permanen |
+| `signal_stats` (migrasi `0008`) | biasa; satu baris per uji, dikelompokkan dengan `run_id` | permanen |
 
 `candles`: kunci `(market_id, timeframe, open_time)`, harga dan volume `double precision`, kolom `source`
 (`rest` atau `ws`). Constraint database menolak OHLC yang tidak konsisten dan volume negatif, sebagai lapisan
@@ -98,6 +101,13 @@ cara konfirmasi. `notification_event_id` dan `published_at` membuat pengiriman k
 
 `notifications`: status `pending` → `sent` / `failed` / `expired`, jumlah percobaan, `telegram_message_id`,
 teks yang dikirim, dan error terakhir.
+
+`ta_signals`, `paper_trades`, dan `signal_stats` menyimpan aturan sinyal BELI/JUAL, posisi virtualnya, dan
+hasil uji historisnya ([`SIGNALS.md`](SIGNALS.md)).
+
+- `ta_signals`: kunci `(market_id, timeframe, open_time, name, detector_version)`. `direction` bernilai
+  `bullish`/`bearish`/`neutral` (BELI/JUAL/HOLD). `context` memuat semua input dan syarat keputusan.
+- Return, MAE, dan MFE disimpan sebagai pecahan: 0,01 berarti 1%.
 
 ## Seed watchlist
 

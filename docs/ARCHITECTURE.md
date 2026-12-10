@@ -136,6 +136,28 @@ Konfirmasi dibaca dari database, bukan dari urutan event, karena candle dasar da
 bisa tiba dalam urutan mana pun. Keputusan `SENT` menetapkan ID event outbox di transaksi yang sama; pengiriman
 ke `alerts.outbox` diulang sampai berhasil, dan notifier menolak ID yang sama dua kali.
 
+### Sinyal BELI/JUAL (`app/ta/`, `app/research/`, service `analysis`)
+
+Aturan v1 dijalankan di kode, tanpa LLM. Angka-angkanya, hasil uji 12 bulan, dan cara membaca paper trading ada
+di [`SIGNALS.md`](SIGNALS.md).
+
+- Loop `signal_runner` di `analysis` membaca candle 4 jam yang tutup dari database setiap 60 detik.
+- Keputusan per aset disimpan di `ta_signals`. Posisi virtual disimpan di `paper_trades`, dengan fill di
+  harga open candle berikutnya dan biaya asumsi Ajaib.
+- Semua ini mode bayangan: tidak ada pesan yang dikirim.
+- `python -m app.cli signals-backtest` menguji aturan pada candle yang tersimpan dan menyimpan hasilnya di
+  `signal_stats`. `signals-report` menampilkan paper trading.
+- Backtest dan paper trading memakai fungsi yang sama, sehingga hasil live sama persis dengan simulasi (diuji).
+
+### Pesan berita (service `news`)
+
+- Setiap 15 menit service ini mengambil judul dari CoinDesk, Cointelegraph, Decrypt, dua forum Reddit, dan
+  Fear & Greed.
+- Pesan dikirim bila ada judul baru, atau sekali per jam bila tidak ada.
+- Angka pasar (harga, 24 jam, RSI dan tren 4 jam) dihitung dari candle di database, dan jam datanya ditulis.
+- Gemini hanya meringkas judul berita dan tidak memberi keputusan. Tanpa `GEMINI_API_KEY`, judul berita
+  ditampilkan apa adanya.
+
 ## Runtime service (`app/core/lifecycle.py`)
 
 Setiap service long-running memakai runtime yang sama:

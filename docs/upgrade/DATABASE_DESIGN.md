@@ -254,19 +254,31 @@ Tabel `alerts` tetap untuk detektor lama; CHECK `kind` baru diperluas bila ada j
 
 ## 10. Urutan migrasi
 
+Nomor mengikuti urutan pengerjaan. `0008_signals` (10 Des 2026) dikerjakan lebih dulu atas permintaan
+pengguna ([`SIGNALS.md`](../SIGNALS.md)), jadi migrasi berikutnya bergeser satu nomor.
+
 | Migrasi | Isi | Milestone |
 |---|---|---|
-| `0008_telegram_inbound` | `telegram_updates`, `bot_state`, `pending_actions` | M1 |
-| `0009_portfolio_ledger` | `portfolios` (+ seed `utama`, `simulasi`), `portfolio_transactions`, `portfolio_positions`, `portfolio_notes` | M2 |
-| `0010_valuation` | `fx_rates`, `portfolio_price_history`, `portfolio_snapshots`, kolom `watchlist`, `universe_snapshots` | M3 |
-| `0011_orchestrator` | kolom `notifications`, CHECK baru, isi prioritas baris lama | M4 |
-| `0012_ta_signals` | `ta_signals`, `signal_outcomes`, `candles.source` `bulk` | M5 |
-| `0013_research` | `signal_stats`, `paper_trades` | M6 |
-| `0014_risk` | `portfolio_alerts` | M7 |
-| `0015_opportunities` | `opportunities` | M8 |
-| `0016_intel` | `news_sources`, `news_items`, `llm_calls`, `community_metrics` | M9–M10 |
+| `0008_signals` (sudah ada) | `ta_signals`, `paper_trades`, `signal_stats` untuk aturan sinyal v1 | sebagian M5–M6 |
+| `0009_telegram_inbound` | `telegram_updates`, `bot_state`, `pending_actions` | M1 |
+| `0010_portfolio_ledger` | `portfolios` (+ seed `utama`, `simulasi`), `portfolio_transactions`, `portfolio_positions`, `portfolio_notes` | M2 |
+| `0011_valuation` | `fx_rates`, `portfolio_price_history`, `portfolio_snapshots`, kolom `watchlist`, `universe_snapshots` | M3 |
+| `0012_orchestrator` | kolom `notifications`, CHECK baru, isi prioritas baris lama | M4 |
+| `0013_ta_patterns` | `signal_outcomes`, `candles.source` `bulk` | M5 |
+| `0014_research` | kolom tambahan `signal_stats` dan `paper_trades` (misalnya `opportunity_id`) bila dibutuhkan | M6 |
+| `0015_risk` | `portfolio_alerts` | M7 |
+| `0016_opportunities` | `opportunities` | M8 |
+| `0017_intel` | `news_sources`, `news_items`, `llm_calls`, `community_metrics` | M9–M10 |
 
 Setiap migrasi punya `downgrade`, diuji di container suite, dan didahului backup.
+
+Selisih `0008_signals` dengan rancangan §6:
+
+- `paper_trades` belum punya `opportunity_id`, `portfolio_transaction_id`, dan `notional_idr`, karena tabel
+  yang dirujuk belum ada.
+- `paper_trades` menyimpan return sebagai pecahan (`ret_gross`, `ret_net`), bukan `pnl_net_pct`.
+- `exit_reason` mendapat nilai `signal`.
+- `signal_stats` mendapat `run_id`, `params_hash`, `baseline_hit_rate`, `baseline_mean_net`, dan `details`.
 
 ## 11. Perkiraan ukuran (universe 20 aset + 5 aset lama)
 
