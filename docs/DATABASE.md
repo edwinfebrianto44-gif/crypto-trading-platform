@@ -75,6 +75,14 @@ erDiagram
 | `signal_stats` (migrasi `0008`) | biasa; satu baris per uji, dikelompokkan dengan `run_id` | permanen |
 | `telegram_updates` (migrasi `0009`) | biasa; kunci `update_id` dari Telegram | 90 hari, dihapus oleh service `bot` |
 | `bot_state` (migrasi `0009`) | biasa; kunci-nilai (offset `getUpdates`) | permanen |
+| `portfolios` (migrasi `0010`) | biasa; `utama` dan `simulasi` dibuat oleh migrasi | permanen |
+| `portfolio_transactions` (migrasi `0010`) | biasa; ledger append-only, `seq` = ID transaksi, `idempotency_key` unik | permanen |
+| `portfolio_positions` (migrasi `0010`) | biasa; cache posisi per (portofolio, aset), dihitung ulang dari ledger | permanen |
+| `portfolio_notes` (migrasi `0010`) | biasa; catatan `/catat` dan riwayat `/lengkapi` | permanen |
+| `pending_actions` (migrasi `0010`) | biasa; tombol dan pertanyaan dengan masa berlaku; maksimal satu pertanyaan aktif | permanen (yang lewat masa berlaku ditandai `expired`) |
+| `fx_rates` (migrasi `0011`) | biasa; kurs USDT/IDR yang diambil untuk valuasi | permanen |
+| `portfolio_price_history` (migrasi `0011`) | biasa; harga yang benar-benar dipakai valuasi, dengan umur | permanen |
+| `portfolio_snapshots` (migrasi `0011`) | biasa; ringkasan nilai portofolio tiap `/portfolio`, `/profit`, `/detail` | permanen |
 
 `candles`: kunci `(market_id, timeframe, open_time)`, harga dan volume `double precision`, kolom `source`
 (`rest` atau `ws`). Constraint database menolak OHLC yang tidak konsisten dan volume negatif, sebagai lapisan

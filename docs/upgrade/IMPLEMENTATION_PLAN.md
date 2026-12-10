@@ -56,6 +56,8 @@ Status per 10 Des 2026 ([`PHASE5_WORKLOG.md`](PHASE5_WORKLOG.md)):
 | M0 | Selesai dan di-push; belum di-deploy ke laptop |
 | Sinyal v1 (sebagian M5–M6) | Selesai dan di-push; paper trading mulai setelah deploy ke laptop |
 | M1 | Selesai dan di-push; belum di-deploy ke laptop; E2E dengan bot dev sungguhan belum |
+| M2 | Selesai di PC dev; belum di-deploy ke laptop |
+| M3 | Inti selesai di PC dev (valuasi `IDX`/`BUSD`, `/portfolio`, `/profit`, `/detail` dasar, R5, R6, R10, R12, R13); `BIDR`, Indodax `ticker_all`, JISDOR, dan snapshot terjadwal ditunda; belum di-deploy ke laptop |
 
 ## 3. Rincian dan kriteria lulus
 
@@ -105,6 +107,9 @@ Status per 10 Des 2026 ([`PHASE5_WORKLOG.md`](PHASE5_WORKLOG.md)):
   - property test 5 invarian akuntansi lulus (≥ 10.000 urutan acak);
   - balasan `/beli BTC 10000` sama persis dengan template;
   - data bertahan setelah `docker compose down && up`.
+- Hasil: [`PHASE5_WORKLOG.md`](PHASE5_WORKLOG.md#m2-ledger-portofolio-dan-m3-harga--valuasi-10-des-2026-pc-dev).
+  Keempat kriteria lulus. Baris status di template mengikuti keputusan #1 ("NYATA" untuk `utama`). Backup
+  pra-aktivasi dibuat oleh dump penuh `deploy.sh` sebelum migrasi.
 
 ### M3 Harga & valuasi
 
@@ -115,10 +120,14 @@ Status per 10 Des 2026 ([`PHASE5_WORKLOG.md`](PHASE5_WORKLOG.md)):
   - harga basi diberi label beserta umurnya;
   - selisih IDX vs BUSD tampil;
   - aset tanpa harga ditulis "harga tidak tersedia".
+- Hasil: [`PHASE5_WORKLOG.md`](PHASE5_WORKLOG.md#m2-ledger-portofolio-dan-m3-harga--valuasi-10-des-2026-pc-dev).
+  Keempat kriteria lulus dengan `IDX` (Indodax) dan `BUSD` (Binance USDT × `USDTIDR` yang diambil saat
+  dibutuhkan). Ditunda: pasangan IDR Binance, Indodax `ticker_all`/`usdtidr`, JISDOR, snapshot per jam dan
+  harian, `fx_rates` sebagai hypertable.
 
 ### M4 Notification Orchestrator
 
-- Modul `app/orchestrator`, migrasi `0011`, `NotificationRequest` v2 untuk semua produsen.
+- Modul `app/orchestrator`, migrasi `0012`, `NotificationRequest` v2 untuk semua produsen.
 - Template E (laporan sistem) terpisah dari pesan analisis; laporan C pukul 07:00.
 - Kriteria lulus:
   - replay 7 hari alert produksi dari laptop menghasilkan jumlah push per hari sesuai target (P1 ≤ 6/jam,

@@ -1,7 +1,8 @@
 # Handoff: status pekerjaan dan cara melanjutkan
 
 Dokumen ini cukup untuk melanjutkan di mesin lain, misalnya VPS, tanpa riwayat chat. Terakhir diperbarui
-**10 Des 2026** setelah M1 (commit `4b2b30d` dan `29fcec6`, CI hijau).
+**10 Des 2026** setelah M2 (ledger portofolio) dan M3 (harga dan valuasi), yang dikerjakan sesudah commit
+`8495edd`.
 
 Urutan baca: status (§2), mesin dan bot (§3), menyiapkan VPS (§4), lalu pekerjaan berikutnya (§6).
 
@@ -47,15 +48,17 @@ posisi yang Anda pegang, setelah M2 (portofolio) dan M7 (agen risiko).
 | Service `news`: ringkasan berita, dicek tiap 15 menit | Dibuat di luar sesi, lalu diperbaiki | `5649059`, `e52c85e` | [`ARCHITECTURE.md`](ARCHITECTURE.md#pesan-berita-service-news) |
 | Sinyal BELI/JUAL v1 di kode (sebagian M5–M6) | Selesai. Gagal aturan klaim, jadi hanya dicatat sebagai paper trading dan tidak dikirim | `66e26c0`, `73d6519` | [`SIGNALS.md`](SIGNALS.md) |
 | M1 perintah Telegram: `/status`, `/help` | Selesai, di-push. Uji dengan bot dev sungguhan belum | `4b2b30d`, `29fcec6` | [`BOT.md`](BOT.md) |
-| **M2 ledger portofolio** | **Berikutnya, belum dimulai** | - | §6 |
-| M3–M11 | Belum | - | [`IMPLEMENTATION_PLAN.md` §2](upgrade/IMPLEMENTATION_PLAN.md#2-milestone) |
+| M2 ledger portofolio: `/beli`, `/jual`, `/lengkapi`, `/hapus_transaksi`, `/riwayat`, `/modal`, `/catat`, tombol Batalkan dan Konfirmasi | Selesai di PC dev. Uji dengan bot dev sungguhan belum | sesudah `8495edd` | [`PORTFOLIO.md`](PORTFOLIO.md) |
+| M3 harga dan valuasi: `/portfolio`, `/profit`, `/detail`; perbaikan R5, R6, R10, R12, R13 | Inti selesai di PC dev. Ditunda: pasangan IDR Binance, Indodax `ticker_all`, JISDOR, snapshot terjadwal | sesudah `8495edd` | [`PORTFOLIO.md`](PORTFOLIO.md#nilai-pasar-m3) |
+| **M4 Notification Orchestrator** | **Berikutnya, belum dimulai** | - | §6 |
+| M5–M11 | Belum, kecuali sinyal v1 di atas | - | [`IMPLEMENTATION_PLAN.md` §2](upgrade/IMPLEMENTATION_PLAN.md#2-milestone) |
 
 Semua pekerjaan sesudah `67df851` belum berjalan di laptop produksi. Deploy dijadwalkan 12 Des 2026 03:30 WIB
 (§3 dan §7).
 
 Angka terakhir:
 
-- Test: 380 unit test lokal dan 463 test container lulus; ruff dan mypy strict bersih; CI run #9 hijau.
+- Test: 494 unit test lokal dan 590 test container lulus; ruff dan mypy strict (104 file) bersih.
 - Uji 12 bulan sinyal v1: rata-rata −72,6% per aset bila setiap sinyal diikuti, dibanding −43,9% bila dibeli
   lalu ditahan. 0 dari 36 uji lolos aturan klaim.
 - Catatan kerja lengkap beserta bukti: [`upgrade/PHASE5_WORKLOG.md`](upgrade/PHASE5_WORKLOG.md).
@@ -91,8 +94,9 @@ bash infrastructure/scripts/schedule-deploy.sh      # jadwal default: 2026-12-12
   deploy versi lain). Bila salah, jalankan ulang dengan `--rollback 67df851`.
 - Menjalankan `schedule-deploy.sh` lagi aman: baris cron diganti, dan target rollback yang sudah tercatat tetap
   dipakai.
-- Deploy membawa migrasi `0008` dan `0009`, dan backup dibuat dulu. Setelah skema berubah tidak ada rollback
-  otomatis; ikuti [`DEPLOYMENT.md`](DEPLOYMENT.md#bila-deploy-gagal).
+- Deploy membawa migrasi `0008`–`0011`. Sebelumnya `deploy.sh` membuat dump penuh, lalu `migrate` membuat
+  backup pra-migrasi. Dump penuh itu sekaligus backup pra-aktivasi portofolio. Setelah skema berubah tidak ada
+  rollback otomatis; ikuti [`DEPLOYMENT.md`](DEPLOYMENT.md#bila-deploy-gagal).
 - Laptop harus menyala dan tidak tidur pada jam itu. Deploy yang terlambat lebih dari 6 jam dibatalkan.
 
 ## 4. Menyiapkan development di VPS
@@ -134,15 +138,16 @@ Menjalankan:
 
 ```bash
 bash infrastructure/scripts/check-sources.sh    # sumber data yang terjangkau dari jaringan ini
-docker compose up -d --build                    # backup pra-migrasi, migrasi 0001–0009, semua service
+docker compose up -d --build                    # backup pra-migrasi, migrasi 0001–0011, semua service
 bash infrastructure/scripts/status.sh
 ```
 
-Langkah ini diuji 10 Des 2026 dengan database kosong: backup pra-migrasi berhasil, migrasi sampai `0009`, dan
-watchlist terisi (5 aset, 10 market).
+Langkah ini diuji 10 Des 2026 dengan database kosong: backup pra-migrasi berhasil, migrasi sampai `0011`,
+watchlist terisi (5 aset, 10 market), dan portofolio `utama` serta `simulasi` dibuat.
 
-Lalu kirim `/status` ke bot dev dari HP. Balasan seharusnya datang dalam beberapa detik. Catat waktunya: ini
-sekaligus uji M1 dengan bot sungguhan yang belum dilakukan.
+Lalu kirim dari HP ke bot dev: `/status`, `/beli BTC 10000 sim`, dan `/portfolio sim`, kemudian tekan
+**↩️ Batalkan** di balasan `/beli` (berlaku 10 menit). Balasan seharusnya datang dalam beberapa detik. Catat waktunya: ini sekaligus uji M1–M3 dengan bot sungguhan
+yang belum dilakukan.
 
 - Sebelum menyalakan `bot` di VPS, pastikan mesin lain tidak menjalankan `bot` dengan token yang sama. Stack di
   PC Windows sedang mati.
@@ -157,57 +162,49 @@ python3.12 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python -m ruff format app alembic tests
 .venv/bin/python -m ruff check app alembic tests
-.venv/bin/python -m mypy                       # strict; 93 file per 10 Des
-.venv/bin/python -m pytest -q                  # unit; 380 lulus per 10 Des
+.venv/bin/python -m mypy                       # strict; 104 file per 10 Des
+.venv/bin/python -m pytest -q                  # unit; 494 lulus per 10 Des
 cd ..
-docker compose -f compose.test.yaml run --rm --build tests   # unit + integration; 463 lulus per 10 Des
+docker compose -f compose.test.yaml run --rm --build tests   # unit + integration; 590 lulus per 10 Des
 docker compose -f compose.test.yaml down -v
 ```
 
 CI di GitHub menjalankan pemeriksaan yang sama pada setiap push, ditambah `pip-audit`, build image, dan
 pemeriksaan skrip shell. Hasilnya ada di tab Actions.
 
-## 6. Pekerjaan berikutnya: M2 ledger portofolio
+## 6. Pekerjaan berikutnya: M4 Notification Orchestrator
 
-Isi dan kriteria lulus: [`IMPLEMENTATION_PLAN.md` §3 M2](upgrade/IMPLEMENTATION_PLAN.md#m2-ledger-portofolio).
-Rancangan: [`TELEGRAM_COMMAND_DESIGN.md` §4–7](upgrade/TELEGRAM_COMMAND_DESIGN.md#4-daftar-perintah) dan
-[`DATABASE_DESIGN.md` §2–4](upgrade/DATABASE_DESIGN.md#2-tabel-portofolio-wajib).
+Isi dan kriteria lulus: [`IMPLEMENTATION_PLAN.md` §3 M4](upgrade/IMPLEMENTATION_PLAN.md#m4-notification-orchestrator).
+Rancangan: [`AGENT_DESIGN.md` §10](upgrade/AGENT_DESIGN.md#10-notification-orchestrator),
+[`CRYPTO_PLATFORM_GAP_ANALYSIS.md` §4.2](upgrade/CRYPTO_PLATFORM_GAP_ANALYSIS.md#42-notification-orchestrator-dan-template-11-12),
+dan [`DATABASE_DESIGN.md` §8](upgrade/DATABASE_DESIGN.md#8-orchestrator-perluasan-notifications).
 
 Ringkasnya:
 
-- Perintah `/beli`, `/jual`, `/riwayat`, `/hapus_transaksi`, `/lengkapi`, `/modal`, `/catat`.
-- Perintah slash langsung dicatat. Balasan menampilkan nilai yang dipahami bot, dengan tombol ↩️ Batalkan
-  selama 10 menit. Kalimat bebas dibaca dengan pola tetap dan selalu minta konfirmasi.
-- Pertanyaan lanjutan, misalnya kuantitas setelah `/beli BTC 10000`, memakai `pending_actions`. Maksimal satu
-  pertanyaan aktif.
-- Migrasi `0010_portfolio_ledger`: `portfolios` (seed `utama` dan `simulasi`), `portfolio_transactions`,
-  `portfolio_positions`, `portfolio_notes`, `pending_actions`.
-- Akuntansi rata-rata tertimbang. Fee Ajaib belum diketahui, jadi fee disimpan apa adanya dan diberi label
-  asumsi.
-- Sebelum transaksi pertama: `bash infrastructure/scripts/backup-now.sh full`.
-- Kriteria lulus: semua kasus uji parser (§5.5), property test 5 invarian akuntansi dengan ≥ 10.000 urutan acak,
-  balasan `/beli BTC 10000` sama dengan template, dan data tetap ada setelah `docker compose down` lalu `up`.
+- Modul `app/orchestrator` di antara produsen pesan dan pengiriman: prioritas P0–P3, dedupe, korelasi lintas
+  timeframe, digest, jam tenang 23:00–06:00 WIB untuk P2/P3, anggaran pesan per jam.
+- P0 selalu terkirim, juga saat jam tenang dan saat anggaran habis. P1 untuk aset yang dipegang tetap dikirim
+  saat jam tenang (keputusan #5). Posisi yang dipegang ada di `portfolio_positions` (`status = 'open'`,
+  portofolio `utama`).
+- Template E (laporan sistem) dipisah dari pesan analisis; laporan C pukul 07:00.
+- Migrasi `0012_orchestrator`: kolom baru `notifications`, CHECK baru, prioritas untuk baris lama.
+- Perbaikan R1, R2, R4, R7, R8, R11
+  ([`CRYPTO_PLATFORM_GAP_ANALYSIS.md` §5](upgrade/CRYPTO_PLATFORM_GAP_ANALYSIS.md#5-cacat-yang-ada-dan-tempat-perbaikannya)).
+- Kriteria lulus: replay 7 hari alert produksi dari laptop sesuai target (P1 ≤ 6/jam, P2 lewat digest), satu
+  pergerakan lintas 3 timeframe = 1 pesan, request yang sama dua kali = 1 pesan, P0 tetap terkirim.
 
-Titik sambung di kode M1:
+Replay 7 hari butuh data tabel `alerts` dan `notifications` dari laptop produksi. Minta pengguna menjalankan
+query di [`REPOSITORY_AUDIT.md` §14](upgrade/REPOSITORY_AUDIT.md#14-data-production-yang-perlu-diambil-dari-laptop),
+atau ambil dari dump harian setelah deploy.
 
-| File | Yang perlu ditambah |
-|---|---|
-| `app/telegram/router.py` | Perintah baru di `route` dan `BOT_COMMANDS` (menu Telegram). Sekarang `/beli` dijawab "perintah belum dikenal". `callback_query` (tombol) sekarang diabaikan dengan alasan `button_without_pending_action`; M2 perlu mencocokkannya ke `pending_actions` |
-| `app/telegram/updates.py` | `IncomingUpdate` belum membawa `date` pesan dan `id` callback. `id` itu dibutuhkan untuk `answerCallbackQuery` |
-| `app/telegram/poller.py` (`_handle`) | Tempat menulis ke database dan menerbitkan balasan. Pakai `reply_event_id` supaya balasan tidak dobel |
-| `app/notifier/messages.py`, `templates.py` | Jenis balasan baru (`NotificationKind`) dan renderer-nya |
-| `app/notifier/telegram.py` | `answerCallbackQuery` dan tombol inline di `sendMessage` belum ada |
+Catatan dari M1–M3 untuk M4:
 
-Catatan dari M1 untuk M2:
-
-1. Pesan bisa diproses sampai 24 jam setelah dikirim, misalnya saat bot mati atau laptop tidur. Waktu transaksi
-   default sebaiknya diambil dari `date` pesan, bukan dari jam diproses.
-2. Rancangan memakai `tg:<update_id>` sebagai kunci idempotensi transaksi. Telegram memulai ulang `update_id`
-   dari angka acak setelah seminggu sepi, jadi kunci yang tidak pernah terulang lebih aman, misalnya
-   `tg:<chat_id>:<message_id>`.
-3. `telegram_updates` mengenali update dari `update_id` saja. Bila nomor acak yang baru kebetulan sama dengan
-   update lama yang masih tersimpan (retensi 90 hari), update baru dianggap sudah ditangani. Peluangnya sangat
-   kecil, tetapi untuk transaksi sebaiknya `message_id` ikut dicek.
+1. Balasan perintah (`category=reply`) adalah jawaban atas pesan pengguna sendiri. Jangan ikut jam tenang,
+   anggaran, atau digest. Balasan sudah dedupe lewat ID event dari `reply_event_id`.
+2. `NotificationRequest.buttons` membawa tombol inline (Batalkan, Konfirmasi). Data tombolnya merujuk ke
+   `pending_actions` yang berlaku 10 menit, jadi pesan bertombol tidak boleh ditunda atau digabung ke digest.
+3. Service `bot` menyimpan rencana balasan di `telegram_updates.result` dan menerbitkannya ulang saat update
+   datang lagi. Dedupe orchestrator harus memakai ID event yang sama, bukan menganggapnya pesan baru.
 
 ## 7. Jadwal dan tindakan yang menunggu
 
@@ -216,7 +213,7 @@ Catatan dari M1 untuk M2:
 | Sebelum 12 Des 03:30 WIB | Anda, di laptop | `git pull --ff-only` dan `schedule-deploy.sh` (§3) |
 | 12 Des 03:22 WIB | - | Uji stabilitas 72 jam Fase 1 selesai. Cek `bash infrastructure/scripts/market-status.sh`: jumlah lubang candle harus 0 |
 | 12 Des 03:30 WIB | cron di laptop | Deploy otomatis. Hasilnya pesan "✅ Deploy … selesai" atau "❌ Deploy … gagal" |
-| Setelah deploy | Anda | Simpan `BACKUP_ENCRYPTION_PASSPHRASE` dari `.env` laptop di password manager. Kirim `/status` ke @cnyocrypto_bot; pesan lama ke bot itu (24 jam terakhir) juga akan dijawab sekali. Hentikan `news` di salah satu mesin (§3) |
+| Setelah deploy | Anda | Simpan `BACKUP_ENCRYPTION_PASSPHRASE` dari `.env` laptop di password manager. Kirim `/status` ke @cnyocrypto_bot; pesan lama ke bot itu (24 jam terakhir) juga akan dijawab sekali. Coba portofolio latihan dulu (`/beli BTC 10000 sim`, lalu Batalkan), baru catat posisi nyata dengan `/beli ... qty=... waktu=...`. Hentikan `news` di salah satu mesin (§3) |
 | 13 Des 03:30 WIB | laptop | Backup penuh mingguan pertama |
 | 14 hari setelah deploy | asisten atau Anda | `signals-report --days 14`: periksa paper trading sinyal v1. Sinyal tetap tidak dikirim |
 | Setelah sekitar 2 minggu data shadow mode | asisten atau Anda | Tinjau tabel `alerts`, kalibrasi ambang, baru setel `ALERT_SHADOW_MODE=false` |
@@ -232,6 +229,7 @@ Catatan dari M1 untuk M2:
 | [`DEPLOYMENT.md`](DEPLOYMENT.md) | Pemasangan, Telegram, deploy dan rollback, 24/7 di laptop dan WSL |
 | [`BACKUP.md`](BACKUP.md) | Backup, kunci enkripsi, pemulihan |
 | [`BOT.md`](BOT.md) | Perintah Telegram, aturan keamanan, konflik token |
+| [`PORTFOLIO.md`](PORTFOLIO.md) | Perintah portofolio, cara angka dibaca, perhitungan, nilai pasar, selisih dengan rancangan |
 | [`SIGNALS.md`](SIGNALS.md) | Aturan BELI/JUAL v1, biaya, uji 12 bulan, paper trading |
 | [`TESTING.md`](TESTING.md) | Jenis test dan hasil fase awal |
 | [`upgrade/IMPLEMENTATION_PLAN.md`](upgrade/IMPLEMENTATION_PLAN.md) | Milestone M0–M11, kriteria lulus, keputusan, status |
@@ -254,12 +252,15 @@ backend/app/
   ta/            indikator (EMA, RSI), aturan sinyal v1, biaya dan fill, loop live (signal_runner)
   research/      statistik (Wilson, binomial, Benjamini-Hochberg), backtest, laporan, perintah CLI
   telegram/      pesan masuk: parse, router (allowlist, batas laju, perintah), poller, guard (kunci, 409), status
+  portfolio/     angka Indonesia, parser perintah dan kalimat, akuntansi (ledger), store, perintah bot,
+                 harga IDX/BUSD dan kurs USDT/IDR, valuasi
   notifier/      klien Telegram, template, outbox, health monitor, laporan harian, pantau backup, salinan offsite
   services/      ingestor, analysis, notifier, bot, news (idle hanya untuk test)
   models/ repositories/ schemas/
   cli.py         healthcheck, seed-watchlist, check-config, telegram-chats, send-test-message, backup-status,
                  send-backup-copy, signals-backtest, signals-report
-backend/alembic/versions/   0001 foundation … 0007 price checks, 0008 signals, 0009 telegram inbound
+backend/alembic/versions/   0001 foundation … 0007 price checks, 0008 signals, 0009 telegram inbound,
+                            0010 portfolio ledger, 0011 valuation
 backend/tests/{unit,integration}/
 config/watchlist.yaml       aset dan market yang dipantau
 infrastructure/             backup/ (image backup), db/ (init role database), scripts/ (operasi, deploy, uji)
@@ -307,8 +308,12 @@ Umum:
   stack dari clone kedua di mesin produksi. `compose.test.yaml` aman karena memakai project dan image sendiri.
 - Telegram memulai ulang `update_id` dari angka acak setelah seminggu sepi. Jangan menambah filter yang membuang
   update di bawah offset ([`PHASE5_WORKLOG.md`](upgrade/PHASE5_WORKLOG.md#m1-telegram-masuk-10-des-2026-pc-dev)).
-- Nomor migrasi bergeser satu karena `0008_signals`: M2 = `0010`, M3 = `0011`, dan seterusnya. Setiap migrasi
-  didahului backup otomatis (`backup-premigrate`).
+- Nomor migrasi bergeser satu karena `0008_signals`: M4 = `0012`, dan seterusnya. Setiap migrasi didahului
+  backup otomatis (`backup-premigrate`).
+- Kunci idempotensi transaksi portofolio adalah `tg:<chat_id>:<message_id>`. Jangan diganti `update_id`
+  (alasan di atas).
+- `ruff check --fix --select <sebagian aturan>` bersama `RUF100` menghapus komentar `noqa` yang masih dipakai
+  aturan lain. Jalankan `ruff check` dengan konfigurasi project saja.
 - Deploy tidak di-rollback otomatis setelah skema database berubah.
 - `.env` harus berakhiran baris LF. `init_env.py` sudah menulis LF.
 - Redis uji memakai DB 15 dan database uji berakhiran `_test`. Fixture menolak berjalan di tempat lain.
@@ -340,7 +345,8 @@ Windows dan WSL (PC dev):
 Salin ke sesi baru:
 
 > Saya melanjutkan project `crypto-trading-platform`. Baca `docs/HANDOFF.md`, `docs/upgrade/IMPLEMENTATION_PLAN.md`,
-> `docs/upgrade/PHASE5_WORKLOG.md`, `docs/upgrade/TELEGRAM_COMMAND_DESIGN.md`, dan `docs/upgrade/DATABASE_DESIGN.md`.
-> Lanjutkan M2 (ledger portofolio) sesuai §6 HANDOFF. Balas dalam bahasa Indonesia yang lugas. Jangan commit atau
-> push tanpa saya minta, dan jangan mengubah laptop produksi tanpa persetujuan. Jangan mengarang data atau klaim
-> akurasi. Setiap perubahan harus punya test; jalankan ruff, mypy, dan test container sebelum melapor selesai.
+> `docs/upgrade/PHASE5_WORKLOG.md`, `docs/upgrade/AGENT_DESIGN.md` (§10), dan `docs/upgrade/DATABASE_DESIGN.md`.
+> Lanjutkan M4 (Notification Orchestrator) sesuai §6 HANDOFF. Balas dalam bahasa Indonesia yang lugas. Jangan
+> commit atau push tanpa saya minta, dan jangan mengubah laptop produksi tanpa persetujuan. Jangan mengarang
+> data atau klaim akurasi. Setiap perubahan harus punya test; jalankan ruff, mypy, dan test container sebelum
+> melapor selesai.

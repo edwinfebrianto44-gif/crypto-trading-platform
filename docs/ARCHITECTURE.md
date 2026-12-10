@@ -151,8 +151,14 @@ di [`SIGNALS.md`](SIGNALS.md).
 
 ### Perintah Telegram (service `bot`)
 
-- `bot` adalah satu-satunya service yang memanggil `getUpdates` (long polling). Perintah yang tersedia:
-  `/status`, `/start`, dan `/help` ([`BOT.md`](BOT.md)).
+- `bot` adalah satu-satunya service yang memanggil `getUpdates` (long polling). Perintah: `/status`, `/start`,
+  `/help` ([`BOT.md`](BOT.md)) dan perintah portofolio ([`PORTFOLIO.md`](PORTFOLIO.md)).
+- Portofolio: ledger append-only di `portfolio_transactions`, posisi rata-rata tertimbang yang dihitung ulang
+  dalam transaksi database yang sama (`app/portfolio`). Kalimat dibaca dengan pola tetap dan selalu
+  dikonfirmasi lewat tombol. Perubahan dan balasannya disimpan bersama, jadi update yang datang lagi tidak
+  mencatat dua kali.
+- Valuasi: harga Indodax IDR (candle 1m) dan Binance USDT × USDT/IDR (book ticker Binance `USDTIDR`, diambil
+  saat dibutuhkan, disimpan di `fx_rates`). Harga yang dipakai disimpan di `portfolio_price_history`.
 - Hanya chat pribadi `TELEGRAM_CHAT_ID` yang dijawab. Setiap update dicatat di `telegram_updates`, dan offset
   disimpan di `bot_state`.
 - Balasan lewat `alerts.outbox` dengan ID event yang diturunkan dari ID update, jadi update yang terkirim

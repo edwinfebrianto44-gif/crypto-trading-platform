@@ -227,3 +227,113 @@ Keputusan:
   tidak ada mesin lain yang menjalankan service `bot` dengan token dev.
 - Deploy ke laptop. Deploy terjadwal memakai kode yang sudah di-checkout (`--no-pull`), jadi M1 ikut bila
   laptop menjalankan `git pull --ff-only` setelah M1 di-push dan sebelum jadwal deploy.
+
+## M2 Ledger portofolio dan M3 Harga & valuasi (10 Des 2026, PC dev)
+
+Pengguna meminta M2 dan M3 diselesaikan sebelum 17:00 WIB. Rancangan:
+[`TELEGRAM_COMMAND_DESIGN.md`](TELEGRAM_COMMAND_DESIGN.md) §4–7 dan [`DATABASE_DESIGN.md`](DATABASE_DESIGN.md)
+§2–5. Cara pakai: [`PORTFOLIO.md`](../PORTFOLIO.md).
+
+### Isi
+
+| Item | Perubahan | File utama |
+|---|---|---|
+| Migrasi `0010_portfolio_ledger` (M2) | `portfolios` (seed `utama`, `simulasi`), `portfolio_transactions`, `portfolio_positions`, `portfolio_notes`, `pending_actions`. Tabel biasa, masuk backup harian | `alembic/versions/20261210_0010_portfolio_ledger.py`, `app/models/portfolio.py` |
+| Parser (M2) | Angka Indonesia (`10rb`, `1,5jt`, `1,45 M`, `1.234.567,89`, persen, `semua`), opsi perintah (`qty=`, `harga=`, `fee=`, `terima=`, `waktu=`, `catatan=`, `sim`), kalimat bebas berpola, alias aset. Angka yang bisa dibaca dua cara ditanyakan, tidak ditebak | `app/portfolio/numbers.py`, `parser.py` |
+| Akuntansi (M2) | Rata-rata tertimbang per aset dan portofolio. Nilai yang tidak diketahui tetap kosong. Posisi dibangun ulang dari ledger dalam transaksi database yang sama dengan setiap perubahan | `app/portfolio/ledger.py`, `store.py` |
+| Perintah (M2) | `/beli`, `/jual`, `/lengkapi`, `/hapus_transaksi`, `/riwayat`, `/modal`, `/catat`; kata `sim` untuk portofolio latihan | `app/portfolio/bot.py`, `notifier/portfolio_templates.py` |
+| Tombol (M2) | Batalkan (10 menit); tombol konfirmasi untuk kalimat bebas dan `/hapus_transaksi` (10 menit); pertanyaan jumlah aset dengan tombol Lewati (1 jam, paling banyak satu terbuka). Setiap tekan dijawab `answerCallbackQuery`, lalu tombolnya dilepas lewat `editMessageReplyMarkup` | `telegram/poller.py`, `router.py`, `updates.py`, `notifier/telegram.py`, `messages.py`, `delivery.py` |
+| Tepat sekali (M2) | Perubahan ledger dan rencana balasannya disimpan dalam satu transaksi database (`telegram_updates.result`). Update yang datang lagi mendapat balasan yang sama tanpa mengulang perubahan | `repositories/telegram.py`, `telegram/poller.py` |
+| Migrasi `0011_valuation` (M3) | `fx_rates`, `portfolio_price_history`, `portfolio_snapshots` | `alembic/versions/20261210_0011_valuation.py`, `app/models/valuation.py` |
+| Harga dan kurs (M3) | `IDX` = close 1m Indodax terbaru. `BUSD` = harga Binance USDT terbaru (mid order book atau close 1m) × USDT/IDR. Kurs dari Binance `USDTIDR` (`BOT_PRICE_REST_BASE`), diambil saat dibutuhkan, dipakai ulang selama 60 s; bila Binance gagal, kurs tersimpan yang berumur ≤ 6 jam | `app/portfolio/prices.py` |
+| Valuasi (M3) | Harga segar ≤ 180 s. Urutan: `IDX`, `BUSD`, lalu harga basi terbaru dengan labelnya. Nilai, P/L belum terealisasi, "jika dijual sekarang" dengan asumsi biaya Ajaib, titik impas, selisih `IDX` vs `BUSD` | `app/portfolio/valuation.py` |
+| Perintah (M3) | `/portfolio`, `/profit`, `/detail ASET`. Setiap perintah menyimpan harga yang dipakai dan satu snapshot | `app/portfolio/bot.py`, `store.py`, `notifier/portfolio_templates.py` |
+| Perbaikan audit (M3) | R5, R6, R10, R12, R13 (tabel berikut) | `app/market/price_checker.py`, `services/ingestor.py` |
+| Menu | `setMyCommands` memuat semua perintah portofolio | `telegram/router.py` |
+
+Perbaikan dari [`REPOSITORY_AUDIT.md` §11](REPOSITORY_AUDIT.md#11-temuan):
+
+| ID | Masalah | Perbaikan |
+|---|---|---|
+| R5 | Harga CoinGecko yang tertinggal sampai ~100 s terbaca sebagai divergensi saat pasar bergerak cepat | Harga CoinGecko yang lebih tua dari 60 s (sebelumnya 600 s) tidak dibandingkan |
+| R6 | Saat stream order book Binance putus, OKX tidak ditanya, heartbeat-nya berhenti, lalu muncul alert palsu `okx.rest` | OKX selalu ditanya dan heartbeat dihitung dari jawabannya. Pembandingan tetap butuh harga Binance |
+| R10 | Heartbeat CoinGecko diperbarui walau jawabannya kosong | Hanya jawaban yang berisi harga memperbarui heartbeat |
+| R12 | Depth snapshot mengabaikan `Retry-After` | Ronde berhenti pada `Retry-After` (HTTP 429/418), dan ronde berikutnya dilewati sampai waktunya lewat |
+| R13 | Ronde cek harga tidak memberi beat ke watchdog | Beat untuk setiap market dan di sekitar permintaan CoinGecko |
+
+### Bukti
+
+| Kriteria lulus (rencana) | Hasil |
+|---|---|
+| M2: seluruh tabel kasus uji parser lulus | 15 dari 15 baris [`TELEGRAM_COMMAND_DESIGN.md` §5.5](TELEGRAM_COMMAND_DESIGN.md#55-kasus-uji-wajib). 14 baris di unit test parser. Baris `/jual BTC 0,5` (melebihi saldo) di unit test ledger, test integrasi, dan E2E |
+| M2: property test 5 invarian akuntansi (≥ 10.000 urutan acak) | Setiap invarian diuji pada 10.000 urutan acak dengan seed tetap. Invarian 4 (void) juga diuji terhadap database: 60 riwayat acak dicatat dua kali, sekali lengkap lalu satu transaksi di-void, sekali tanpa transaksi itu. Kedua posisi tersimpan sama. Void ditolak tepat ketika riwayat tanpa transaksi itu mustahil (penjualan sesudahnya bergantung padanya) |
+| M2: balasan `/beli BTC 10000` sama persis dengan template | Unit test membandingkan teks lengkap. Bedanya hanya yang sudah diputuskan: baris status "NYATA (dieksekusi manual di Ajaib)" untuk `utama` (keputusan #1; `simulasi` tetap "SIMULASI"), judul tebal, dan tombol sebagai inline keyboard |
+| M2: data bertahan setelah `docker compose down && up` | E2E: container bot, notifier, migrasi, database, dan Redis dihapus (`docker compose rm -sf`, sama dengan yang dilakukan `down`; volume tetap), lalu dibuat lagi. `/riwayat` dan `/portfolio` menampilkan transaksi dan posisi yang sama |
+| M3: valuasi sama dengan hitungan tangan untuk 3 portofolio contoh | Unit test. A (BTC, IDX segar): nilai Rp10.238,45, P/L +Rp238,45 (+2,3845%), jika dijual Rp10.176,05, titik impas Rp1.508.444.191. B (ETH, IDX basi 400 s → BUSD 2.825,5 × 18.414): nilai Rp26.014,38, P/L +Rp1.014,38, selisih IDX vs BUSD −0,0553%; BTC tanpa jumlah tidak dinilai. C (SOL tanpa harga): tidak dinilai. Test integrasi: snapshot berisi nilai Rp10.238,45 dan modal Rp35.000 |
+| M3: harga basi diberi label beserta umurnya | Unit test: "(basi, umur 10 menit)" dan "(basi, umur 15 menit)". Test integrasi: IDX berumur 900 s ditandai basi |
+| M3: selisih IDX vs BUSD tampil | Unit test −0,05% (BTC) dan −0,0553% (ETH); E2E −0,07% |
+| M3: aset tanpa harga ditulis "harga tidak tersedia" | Unit test dan E2E (ETH tanpa candle) |
+| Lint dan test | ruff dan mypy strict (104 file) bersih. Unit test lokal: 494 lulus. Container suite: 590 lulus |
+
+E2E di PC dev dengan container nyata (bot, notifier, database, Redis), API Telegram tiruan, dan kurs USDT/IDR
+langsung dari Binance:
+
+- 10 pesan dan tekan tombol sebelum restart dijawab dalam 0,24–1,10 s; 2 pesan sesudahnya dalam 0,35–0,88 s.
+- Kalimat "Saya membeli ETH Rp25.000" baru dicatat setelah Konfirmasi (#3). Batalkan mem-void SOL (#4); tekan
+  kedua dijawab "Tombol ini sudah tidak berlaku".
+- `answerCallbackQuery` menerima "Dicatat", "Transaksi dibatalkan", dan "Tombol ini sudah tidak berlaku"; tombol
+  dilepas 3 kali.
+- `/jual BTC 0,5` ditolak: melebihi saldo tercatat 0,000003335.
+- `/portfolio` dengan satu candle BTC per bursa: nilai Rp5.119 (+2,4%), IDX umur 58 detik, jika dijual sekarang
+  +Rp88, USDT/IDR Rp18.418, selisih IDX vs BUSD −0,07%. ETH tanpa candle: "harga tidak tersedia".
+- Log bot tanpa warning atau error.
+
+Temuan saat uji dan review, sudah diperbaiki:
+
+- E2E pertama: `/portfolio` menulis setiap posisi dua kali (daftar modal dan daftar nilai). Sekarang satu baris
+  per posisi, dan unit test memeriksanya.
+- Property test invarian 4 versi pertama membandingkan dua daftar yang sama, jadi hanya menguji bahwa rebuild
+  deterministik. Sekarang ada test terhadap database (di atas), dan unit test membandingkan hasil void dengan
+  ledger yang nomornya disusun ulang tanpa celah.
+- Invarian 5 semula hanya 1.000 urutan, dan invarian 3 dan 4 memeriksa kurang dari 10.000 urutan (5.175 dan
+  6.642). Sekarang masing-masing 10.000.
+
+Review kode independen terhadap seluruh perubahan menemukan 12 hal. Sudah diperbaiki:
+
+- Penjualan per jumlah ditolak selama jumlah posisi masih perkiraan dari harga (`quantity_estimated`); sebelumnya
+  saldo dan P/L tercatat seolah pasti.
+- `waktu=` relatif (`kemarin@20:00`, `10:00`) dihitung dari waktu pesan dikirim, bukan waktu diproses. `waktu=`
+  berupa tanggal tanpa jam ditolak, karena jam 00:00 bisa mengubah urutan terhadap transaksi lain di hari itu.
+- Snapshot hanya dibuat untuk `/portfolio` dan `/profit`, dan total nilai hanya disimpan bila semua posisi
+  terbuka punya harga.
+- `sim` di akhir `catatan=` dikenali sebagai penanda simulasi.
+- Angka dibulatkan ke skala kolom sebelum dihitung, dan angka di luar jangkauan ditolak dengan balasan
+  (`amount_out_of_range`) alih-alih gagal tanpa jawaban. Kurs Binance yang tidak numerik tidak lagi menggagalkan
+  `/portfolio`.
+- Selisih IDX vs BUSD hanya dihitung bila kedua harga segar.
+
+Belum diperbaiki (dampak kecil): debu di bawah langkah kuantitas Ajaib (8 desimal) tidak bisa ditutup dengan
+`terima=0`, label "perkiraan" belum ada di total `/profit` dan `/portfolio`, `/modal` tidak menandai penjualan
+yang uang diterimanya belum diketahui, tombol Lewati yang kedaluwarsa ikut menghapus tombol Batalkan yang masih
+berlaku, dan balasan tersimpan hilang bila update datang ulang saat batas laju sedang penuh.
+
+Keputusan lain ada di [`PORTFOLIO.md`](../PORTFOLIO.md#selisih-dengan-rancangan) dan
+[`DATABASE_DESIGN.md` §10](DATABASE_DESIGN.md#10-urutan-migrasi). Yang terpenting:
+
+- Kunci idempotensi `tg:<chat_id>:<message_id>`, karena `update_id` dimulai ulang setelah seminggu sepi.
+- Kurs USDT/IDR diambil oleh service `bot` saat dibutuhkan. Menambahkan `USDTIDR` ke watchlist akan ikut
+  memasukkannya ke analisis, berita, dan signal runner.
+- Snapshot hanya dibuat saat ada perintah (`on_demand`).
+
+### Belum dikerjakan
+
+- Bagian M3 yang ditunda: pasangan IDR Binance (`BIDR`), Indodax `ticker_all` dan `usdtidr`, JISDOR, snapshot
+  per jam dan harian, `fx_rates` sebagai hypertable. Untuk 5 aset watchlist, valuasi sudah punya dua referensi
+  (`IDX` dan `BUSD`) tanpa itu.
+- `/detail` belum berisi risiko dan konteks teknikal (M7).
+- Fee Ajaib sebenarnya belum diketahui. Perkiraan "jika dijual sekarang" memakai asumsi (fee 0,30%, PPh 0,21%,
+  slippage 0,10%) dan selalu ditulis sebagai asumsi.
+- Backup pra-aktivasi: di laptop, `deploy.sh` membuat dump penuh sebelum migrasi `0010` dan `0011` dijalankan,
+  jadi sebelum transaksi pertama. Bila deploy dilakukan dengan cara lain, jalankan
+  `bash infrastructure/scripts/backup-now.sh full` sebelum transaksi pertama.
+- E2E dengan bot dev sungguhan dan deploy ke laptop, sama seperti M1.

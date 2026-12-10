@@ -37,8 +37,9 @@ Tabel yang sudah ada dan tetap dipakai: `assets`, `markets`, `watchlist`, `candl
 | `created_at`, `archived_at` | timestamptz | |
 
 Dua portofolio terpisah memastikan posisi simulasi tidak pernah tercampur dengan posisi nyata. Arti label
-"Status: SIMULASI" di contoh prompt masih menunggu keputusan pengguna
-([`TELEGRAM_COMMAND_DESIGN.md` §11](TELEGRAM_COMMAND_DESIGN.md#11-keputusan-yang-dibutuhkan)).
+"Status: SIMULASI" di contoh prompt sudah diputuskan pengguna pada 9 Des 2026
+([`TELEGRAM_COMMAND_DESIGN.md` §11](TELEGRAM_COMMAND_DESIGN.md#11-keputusan-yang-dibutuhkan)): balasan
+menulis "Status: NYATA (dieksekusi manual di Ajaib)" untuk `utama` dan "Status: SIMULASI" untuk `simulasi`.
 
 ### `portfolio_transactions`
 
@@ -63,7 +64,7 @@ Dua portofolio terpisah memastikan posisi simulasi tidak pernah tercampur dengan
 | `parse_method` | text | CHECK `command` / `pattern` / `llm` |
 | `source_update_id` | bigint null | `telegram_updates.update_id` |
 | `source_text` | text null | teks asli, maksimal 500 karakter |
-| `idempotency_key` | text unik | `tg:<update_id>` atau `pa:<pending_action_id>` |
+| `idempotency_key` | text unik | `tg:<chat_id>:<message_id>` atau `pa:<pending_action_id>` (rancangan awal `tg:<update_id>`; lihat §10) |
 | `notes` | text null | |
 | `replaces_id` | uuid null FK | transaksi yang digantikan |
 | `voided_at`, `void_reason` | timestamptz, text null | |
@@ -261,13 +262,13 @@ pengguna ([`SIGNALS.md`](../SIGNALS.md)), jadi migrasi berikutnya bergeser satu 
 |---|---|---|
 | `0008_signals` (sudah ada) | `ta_signals`, `paper_trades`, `signal_stats` untuk aturan sinyal v1 | sebagian M5–M6 |
 | `0009_telegram_inbound` (sudah ada) | `telegram_updates`, `bot_state` | M1 |
-| `0010_portfolio_ledger` | `portfolios` (+ seed `utama`, `simulasi`), `portfolio_transactions`, `portfolio_positions`, `portfolio_notes`, `pending_actions` | M2 |
-| `0011_valuation` | `fx_rates`, `portfolio_price_history`, `portfolio_snapshots`, kolom `watchlist`, `universe_snapshots` | M3 |
+| `0010_portfolio_ledger` (sudah ada) | `portfolios` (+ seed `utama`, `simulasi`), `portfolio_transactions`, `portfolio_positions`, `portfolio_notes`, `pending_actions` | M2 |
+| `0011_valuation` (sudah ada, sebagian) | `fx_rates`, `portfolio_price_history`, `portfolio_snapshots`. Kolom `watchlist` dan `universe_snapshots` pindah ke M8 | M3 |
 | `0012_orchestrator` | kolom `notifications`, CHECK baru, isi prioritas baris lama | M4 |
 | `0013_ta_patterns` | `signal_outcomes`, `candles.source` `bulk` | M5 |
 | `0014_research` | kolom tambahan `signal_stats` dan `paper_trades` (misalnya `opportunity_id`) bila dibutuhkan | M6 |
 | `0015_risk` | `portfolio_alerts` | M7 |
-| `0016_opportunities` | `opportunities` | M8 |
+| `0016_opportunities` | `opportunities`, kolom `watchlist`, `universe_snapshots` (dipindah dari `0011`) | M8 |
 | `0017_intel` | `news_sources`, `news_items`, `llm_calls`, `community_metrics` | M9–M10 |
 
 Setiap migrasi punya `downgrade`, diuji di container suite, dan didahului backup.
@@ -279,6 +280,31 @@ Selisih `0008_signals` dengan rancangan §6:
 - `paper_trades` menyimpan return sebagai pecahan (`ret_gross`, `ret_net`), bukan `pnl_net_pct`.
 - `exit_reason` mendapat nilai `signal`.
 - `signal_stats` mendapat `run_id`, `params_hash`, `baseline_hit_rate`, `baseline_mean_net`, dan `details`.
+
+Selisih `0010_portfolio_ledger` dengan rancangan §2–3:
+
+- `idempotency_key` memakai `tg:<chat_id>:<message_id>`, bukan `tg:<update_id>`. Telegram memulai ulang
+  `update_id` setelah seminggu tanpa update ([`BOT.md`](../BOT.md)), sedangkan nomor pesan per chat tidak.
+  Kalimat yang dikonfirmasi tetap memakai `pa:<pending_action_id>`.
+- `portfolio_positions` mendapat kolom `quantity_estimated`: jumlah posisi memuat perkiraan dari harga, jadi
+  nilai pasarnya diberi label "perkiraan".
+- CHECK tambahan: `quantity` dan `quantity_source` selalu terisi bersama.
+- `portfolios.owner_telegram_user_id` dibiarkan kosong. Pemilik ditentukan oleh allowlist service `bot`
+  (`TELEGRAM_CHAT_ID`), jadi nomor itu tidak disimpan dua kali.
+- `portfolio_alerts` tetap di `0015_risk` (M7), sesuai urutan di atas.
+
+Selisih `0011_valuation` dengan rancangan §2 dan §5:
+
+- `fx_rates` tabel biasa, bukan hypertable, dan tanpa retensi. Kurs hanya diambil saat ada perintah portofolio
+  (paling sering sekali per menit), jadi barisnya sedikit. Kolom `ts` diganti `fetched_at` (waktu diambil),
+  di samping `observed_at` (waktu di sumber). Sumber yang dipakai baru `binance`.
+- `portfolio_price_history` tanpa `bid_idr` dan `ask_idr`, karena harga yang dipakai adalah close 1m atau mid
+  order book.
+- `portfolio_snapshots`: `est_exit_value_idr` (nilai bersih jika dijual, berbasis asumsi) menggantikan
+  `est_exit_costs_idr`. `market_value_alt_idr` dan `usd_idr_jisdor` belum ada, karena referensi kedua per
+  aset sudah ada di `portfolio_price_history` dan JISDOR belum dipakai. Snapshot baru berjenis `on_demand`.
+- Kolom `watchlist` dan `universe_snapshots` dipindah ke `0016` (M8), karena discovery universe baru ada di
+  M8.
 
 ## 11. Perkiraan ukuran (universe 20 aset + 5 aset lama)
 

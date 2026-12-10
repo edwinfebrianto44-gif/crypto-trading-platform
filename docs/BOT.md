@@ -1,8 +1,8 @@
 # Bot Telegram: menerima perintah
 
-Service `bot` menerima pesan dari chat pribadi Anda dan menjawab perintah. Ini milestone M1 dari
-[`IMPLEMENTATION_PLAN.md`](upgrade/IMPLEMENTATION_PLAN.md). Pencatatan portofolio (`/beli`, `/jual`,
-`/portfolio`) datang di M2.
+Service `bot` menerima pesan dari chat pribadi Anda dan menjawab perintah (milestone M1 dari
+[`IMPLEMENTATION_PLAN.md`](upgrade/IMPLEMENTATION_PLAN.md)). Pencatatan dan valuasi portofolio (M2–M3) ada
+di [`PORTFOLIO.md`](PORTFOLIO.md).
 
 ## Perintah
 
@@ -10,10 +10,16 @@ Service `bot` menerima pesan dari chat pribadi Anda dan menjawab perintah. Ini m
 |---|---|
 | `/status` | Status sistem saat itu: service, database, sumber data, kejadian 24 jam, backup. Isinya sama dengan laporan harian |
 | `/start`, `/help` | Bantuan dan daftar perintah |
-| Perintah lain atau kalimat bebas | Bantuan, dengan keterangan bahwa perintah itu belum dikenal |
+| `/beli`, `/jual`, `/lengkapi`, `/hapus_transaksi`, `/riwayat`, `/modal`, `/portfolio`, `/profit`, `/detail`, `/catat` | Portofolio ([`PORTFOLIO.md`](PORTFOLIO.md)) |
+| Kalimat seperti "saya membeli BTC Rp10.000" | Tafsiran dengan tombol Konfirmasi; tidak ada yang dicatat sebelum dikonfirmasi |
+| Perintah lain atau kalimat yang tidak dikenali | Bantuan, dengan keterangan bahwa perintah itu belum dikenal |
 
 Daftar perintah juga muncul di menu aplikasi Telegram, karena bot memasang menu itu lewat `setMyCommands`
 setiap kali start. Balasan dikirim sebagai balasan atas pesan Anda.
+
+Tombol (Batalkan, Konfirmasi, Lewati) hanya membawa ID acak dari `pending_actions`. Bot menjawab setiap tekanan
+tombol (`answerCallbackQuery`) dan menghapus atau mengganti tombol di pesan itu. Tombol yang sudah dipakai atau
+kedaluwarsa tidak mengubah apa pun.
 
 ## Aturan keamanan
 
@@ -21,7 +27,7 @@ setiap kali start. Balasan dikirim sebagai balasan atas pesan Anda.
 |---|---|
 | Hanya chat pribadi `TELEGRAM_CHAT_ID`, dari pengguna yang diizinkan | Pesan lain dicatat `rejected` dan tidak dibalas. Jumlahnya muncul di laporan harian |
 | Pengguna yang diizinkan | Default: pemilik `TELEGRAM_CHAT_ID`. Bisa diubah lewat `BOT_ALLOWED_USER_IDS`, tetapi balasan selalu dikirim ke `TELEGRAM_CHAT_ID` |
-| Grup, channel, pesan terusan, pesan bukan teks, tombol | Diabaikan (`ignored`) |
+| Grup, channel, pesan terusan, pesan bukan teks, tombol dengan data yang tidak dikenal | Diabaikan (`ignored`) |
 | Lebih dari 30 pesan per menit | Kelebihannya diabaikan, dengan satu peringatan per menit |
 | Pesan lebih dari 1.000 karakter | Tidak diproses; Anda mendapat pemberitahuan |
 
@@ -90,6 +96,7 @@ atas nama bot tidak terdeteksi.
 | `BOT_MAX_COMMANDS_PER_MIN` | 30 | Batas laju pesan |
 | `BOT_REPLY_TTL_S` | 900 | Batas waktu kirim balasan |
 | `BOT_CONFLICT_RETRY_S` | 300 | Jeda percobaan ulang setelah HTTP 409 |
+| `BOT_PRICE_REST_BASE` | `https://data-api.binance.vision` | Sumber kurs USDT/IDR untuk valuasi portofolio (Binance, tanpa API key) |
 
 Hanya `BOT_ALLOWED_USER_IDS` yang diteruskan oleh `compose.yaml`. Kunci lain memakai default kecuali
 ditambahkan ke bagian `bot` di `compose.yaml`.
