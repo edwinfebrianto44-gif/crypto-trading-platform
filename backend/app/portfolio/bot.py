@@ -7,6 +7,7 @@ change; the poller checks for a stored plan before calling ``handle``.
 - Slash commands that change data are recorded at once, with a "↩️ Batalkan" button for 10 minutes.
 - Sentences are read with fixed patterns and always need "✅ Konfirmasi" before anything is recorded.
 - A purchase without its quantity opens one question; the next number the user sends answers it.
+- /paper only reads: the simulated accounts of the paper-trading run (app.paper.report.status_view).
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from typing import TYPE_CHECKING, Any
 import structlog
 
 from app.notifier.messages import NotificationKind
+from app.paper.report import status_view as paper_status
 from app.portfolio import store
 from app.portfolio.ledger import LedgerError, Position, Sale, rebuild
 from app.portfolio.numbers import AmbiguousNumberError, parse_quantity
@@ -53,6 +55,7 @@ UNDO_S = 600.0
 CONFIRM_S = 600.0
 QUESTION_S = 3600.0
 NO_KEYBOARD: tuple[tuple[Button, ...], ...] = ()
+PAPER_COMMAND = "paper"
 
 
 @dataclass(frozen=True, slots=True)
@@ -252,6 +255,10 @@ class PortfolioCommands:
             if intent is None:
                 return Handled(help_reply("free_text"), "free_text")
             return await self._intent(session, intent, update, now, from_text=True)
+        if action.name == PAPER_COMMAND:
+            # Read only: an open quantity question stays open, and only the reply plan is stored.
+            view = await paper_status(session, now=now)
+            return Handled(_plan(NotificationKind.REPLY_PAPER, view), "paper")
         cancelled = await store.close_questions(session, now=now)
         # waktu= ("10:00", "kemarin") is relative to when the message was sent, not to when it is processed.
         sent = update.date or now

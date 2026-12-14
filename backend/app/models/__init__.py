@@ -4,6 +4,15 @@ from app.models.alerts import Alert
 from app.models.base import Base
 from app.models.market import candles, orderbook_snapshots, price_checks
 from app.models.notifications import Notification
+from app.models.paper import (
+    PaperAccount,
+    PaperDecision,
+    PaperEquity,
+    PaperEvent,
+    PaperFill,
+    PaperRun,
+    PaperUniverseSource,
+)
 from app.models.portfolio import (
     PendingAction,
     Portfolio,
@@ -26,7 +35,14 @@ __all__ = [
     "JobRun",
     "Market",
     "Notification",
+    "PaperAccount",
+    "PaperDecision",
+    "PaperEquity",
+    "PaperEvent",
+    "PaperFill",
+    "PaperRun",
     "PaperTrade",
+    "PaperUniverseSource",
     "PendingAction",
     "Portfolio",
     "PortfolioNote",

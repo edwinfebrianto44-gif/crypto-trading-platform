@@ -1,14 +1,47 @@
-"""News digest: feed parsing, the Gemini prompt (summary only), and the message built from code data."""
+"""News digest: the on/off switch, feed parsing, the Gemini prompt (summary only), and the message built
+from code data."""
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime
+from types import SimpleNamespace
 
+import pytest
+
+from app.core.clock import FakeClock
+from app.core.config import NewsSettings, load_settings
+from app.core.resilience.watchdog import Watchdog
 from app.notifier.messages import NotificationKind, NotificationRequest
 from app.notifier.templates import SIGNALS_IN_TEST, render
-from app.services.news import NewsItem, clean_summary, parse_feed, summary_prompt
+from app.services.news import NewsItem, NewsService, clean_summary, parse_feed, summary_prompt
 
 NOW = datetime(2026, 12, 9, 23, 12, tzinfo=UTC)  # 10 Dec 06:12 WIB
+
+
+async def test_digest_is_off_by_default_and_the_service_idles_until_stopped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("NEWS_DIGEST_ENABLED", raising=False)
+    settings = load_settings(NewsSettings)
+    assert settings.digest_enabled is False
+    clock = FakeClock(NOW)
+    # No Redis, database or HTTP client: the idle service must not need them.
+    ctx = SimpleNamespace(clock=clock, watchdog=Watchdog(clock), stopping=asyncio.Event())
+    task = asyncio.create_task(NewsService(settings).run(ctx))  # type: ignore[arg-type]
+    await asyncio.sleep(0.01)
+    assert not task.done()
+    # No watched loop, so a day without activity never stops the heartbeat.
+    clock.advance(24 * 3600)
+    assert ctx.watchdog.stalled() == []
+    ctx.stopping.set()
+    await asyncio.wait_for(task, timeout=1)
+
+
+def test_digest_can_be_turned_back_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("NEWS_DIGEST_ENABLED", "true")
+    assert load_settings(NewsSettings).digest_enabled is True
+
 
 MARKETS = [
     {

@@ -14,6 +14,7 @@ from typing import Any
 
 from app.core.timefmt import WIB, format_bytes, format_date_wib, format_duration, format_wib
 from app.notifier.messages import NotificationKind, NotificationRequest
+from app.notifier.paper_templates import PAPER_RENDERERS
 from app.notifier.portfolio_templates import PORTFOLIO_RENDERERS
 from app.notifier.telegram import MAX_MESSAGE_LENGTH
 
@@ -34,6 +35,7 @@ SERVICE_IMPACT = {
 SOURCE_DESCRIPTION = {
     "binance.ws": "Binance WebSocket, candle live",
     "binance.book": "Binance WebSocket, order book",
+    "binance.fx": "Binance REST, kurs USDT/IDR",
     "indodax.rest": "Indodax REST, candle pasangan IDR",
     "okx.rest": "OKX REST, harga pembanding",
     "coingecko": "CoinGecko, harga agregat",
@@ -45,6 +47,7 @@ _CROSS_CHECK_IMPACT = (
 SOURCE_IMPACT = {
     "binance.ws": "Candle live dari Binance berhenti; analisis pasar memakai data yang tertunda.",
     "binance.book": "Spread dan likuiditas order book tidak diperbarui; data candle tidak terpengaruh.",
+    "binance.fx": "Kurs USDT/IDR tidak diperbarui; harga paper trading dalam rupiah tertunda.",
     "indodax.rest": "Candle pasangan IDR tidak diperbarui; data Binance tidak terpengaruh.",
     "okx.rest": _CROSS_CHECK_IMPACT,
     "coingecko": _CROSS_CHECK_IMPACT,
@@ -634,6 +637,7 @@ _RENDERERS: dict[NotificationKind, Callable[[Mapping[str, Any], datetime], list[
     NotificationKind.BOT_POLLING_BLOCKED: _render_bot_polling_blocked,
     NotificationKind.BOT_POLLING_RESUMED: _render_bot_polling_resumed,
     **PORTFOLIO_RENDERERS,
+    **PAPER_RENDERERS,
 }
 
 

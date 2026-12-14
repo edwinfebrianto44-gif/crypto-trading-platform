@@ -4,6 +4,9 @@ Gemini only summarises headlines. It no longer picks BELI/JUAL/HOLD: that decisi
 rule (app.ta.rules), which is in paper trading and sends nothing yet (docs/SIGNALS.md). Price, 24-hour
 change, RSI and trend are computed here from closed candles, and the message states each candle's time.
 Without a Gemini key the digest lists the headlines instead of a summary.
+
+The digest is off by default (NEWS_DIGEST_ENABLED): during the paper trading run news belongs in the daily
+report (docs/paper-trading/BLUEPRINT.md §11).
 """
 
 from __future__ import annotations
@@ -235,6 +238,11 @@ class NewsService(Service):
         self._settings = settings
 
     async def run(self, ctx: ServiceContext) -> None:
+        if not self._settings.digest_enabled:
+            # No loop is registered, so the heartbeat keeps the container healthy while it idles.
+            log.info("news digest is off (NEWS_DIGEST_ENABLED=false); nothing is fetched or sent")
+            await ctx.stopping.wait()
+            return
         runtime = ctx.settings.runtime
         ctx.watchdog.register(
             _LOOP, max(runtime.watchdog_max_silence_s, self._settings.poll_interval_s + 120)

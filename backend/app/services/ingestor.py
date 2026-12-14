@@ -18,6 +18,11 @@ Loops (each watched by the watchdog):
   and gap repair runs every ``indodax_poll_interval_s`` and picks up each newly closed candle. ``idr_live``
   handles 1m only and refreshes the data source heartbeat ``src:indodax.rest``; ``idr_sync`` handles the
   other timeframes, so a long backfill there never delays the 1m candles.
+- ``fx_sync``: Binance ``USDTIDR`` (1m, 1h, 1d), the USDT/IDR rate behind simulated IDR prices in paper
+  trading. The market is not on the watchlist, so it is neither streamed nor analysed; it is polled like the
+  IDR markets, through the same REST weight bucket and circuit breaker as ``candle_sync``. Creates the
+  market on start and refreshes the data source heartbeat ``src:binance.fx`` when 1m candles arrive.
+  ``INGEST_FX_ENABLED=false`` turns it off.
 
 If the queue overflows or the database is unavailable for a long time, candles are dropped from the live
 path and the next gap repair restores them from REST, so no data is lost permanently.
@@ -64,6 +69,7 @@ from app.repositories.market import (
     MarketRef,
     active_markets,
     coingecko_ids,
+    ensure_fx_market,
     insert_book_snapshots,
     upsert_candles,
 )
@@ -86,11 +92,18 @@ IDR_SOURCE = "indodax.rest"
 PRICE_CHECK_LOOP = "price_check"
 IDR_SOURCE_KEY = f"{SOURCE_HEARTBEAT_PREFIX}{IDR_SOURCE}"
 # Poll a few seconds after the minute so the exchange has closed the previous bar.
-_IDR_POLL_OFFSET_S = 5.0
+_POLL_OFFSET_S = 5.0
 IDR_LOOPS: tuple[tuple[str, tuple[Timeframe, ...]], ...] = (
     ("idr_live", (Timeframe.M1,)),
     ("idr_sync", tuple(tf for tf in INDODAX_TIMEFRAMES if tf is not Timeframe.M1)),
 )
+FX_LOOP = "fx_sync"
+FX_SOURCE = "binance.fx"
+FX_SOURCE_KEY = f"{SOURCE_HEARTBEAT_PREFIX}{FX_SOURCE}"
+# Backfill depth comes from DEFAULT_HISTORY_DAYS: 35 days of 1m; 730 days of 1h and 3650 days of 1d, which
+# reach back to the listing on 2025-11-29 (1h until November 2027).
+FX_TIMEFRAMES: tuple[Timeframe, ...] = (Timeframe.M1, Timeframe.H1, Timeframe.D1)
+FX_POLL_INTERVAL_S = 60.0
 _WRITE_BATCH = 500
 _SYNC_LOOP_SILENCE_S = 600.0
 # A depth round waits on the shared REST weight bucket (up to 120 s per request).
@@ -147,6 +160,10 @@ class IngestorService(Service):
             async with asyncio.TaskGroup() as group:
                 group.create_task(self._sync_loop(ctx, sync, markets))
                 group.create_task(self._writer_loop(ctx, by_symbol))
+                if self._settings.fx_enabled:
+                    group.create_task(self._fx_loop(ctx, rest))
+                else:
+                    log.info("USDT/IDR candles are off (INGEST_FX_ENABLED=false)")
                 if markets:
                     group.create_task(self._stream_loop(ctx, symbols))
                     group.create_task(self._book_stream_loop(ctx, symbols, self._books))
@@ -598,6 +615,8 @@ class IngestorService(Service):
             log.info("candle sync round finished", loop=loop, **totals)
         return totals
 
+    # --- polled sources (no kline stream) ---------------------------------------------------------------
+
     async def _idr_loop(
         self,
         ctx: ServiceContext,
@@ -607,26 +626,85 @@ class IngestorService(Service):
         timeframes: tuple[Timeframe, ...],
         loop: str,
     ) -> None:
+        await self._poll_loop(
+            ctx,
+            sync,
+            markets,
+            timeframes=timeframes,
+            loop=loop,
+            source=IDR_SOURCE,
+            interval_s=self._settings.indodax_poll_interval_s,
+        )
+
+    async def _fx_loop(self, ctx: ServiceContext, rest: BinanceRestClient) -> None:
+        """USDT/IDR through the shared Binance REST client: same weight bucket, same circuit breaker."""
+        market = await self._ensure_fx_market(ctx)
+        if market is None:
+            return
+        # Its own CandleSync: the poll loop replaces the progress callback, and series state stays separate.
+        sync = CandleSync(rest=rest, sessions=ctx.session_factory, clock=ctx.clock)
+        await self._poll_loop(
+            ctx,
+            sync,
+            [market],
+            timeframes=FX_TIMEFRAMES,
+            loop=FX_LOOP,
+            source=FX_SOURCE,
+            interval_s=FX_POLL_INTERVAL_S,
+        )
+
+    async def _ensure_fx_market(self, ctx: ServiceContext) -> MarketRef | None:
+        """Create the market rows. While the database fails this is retried every poll interval instead of
+        stopping the service. None means the service stopped first."""
+        ctx.watchdog.register(FX_LOOP, _SYNC_LOOP_SILENCE_S)
+        try:
+            while not ctx.stopping.is_set():
+                ctx.watchdog.beat(FX_LOOP)
+                try:
+                    async with ctx.session_factory() as session, session.begin():
+                        return await ensure_fx_market(session)
+                except Exception as exc:
+                    log.warning("USDT/IDR market not created; retrying", error=f"{type(exc).__name__}: {exc}")
+                wait = _until_next_tick(ctx.clock.time() - _POLL_OFFSET_S, FX_POLL_INTERVAL_S)
+                await _wait_any(ctx.stopping, timeout=wait)
+            return None
+        finally:
+            ctx.watchdog.unregister(FX_LOOP)
+
+    async def _poll_loop(
+        self,
+        ctx: ServiceContext,
+        sync: CandleSync,
+        markets: list[MarketRef],
+        *,
+        timeframes: tuple[Timeframe, ...],
+        loop: str,
+        source: str,
+        interval_s: float,
+    ) -> None:
+        """Backfill and gap repair every ``interval_s``, a few seconds after the wall-clock tick, for a source
+        without a kline stream. The first round backfills; later rounds pick up each newly closed candle.
+        The data source heartbeat ``src:<source>`` is refreshed whenever new 1m candles were stored."""
+        heartbeat_key = f"{SOURCE_HEARTBEAT_PREFIX}{source}"
         ctx.watchdog.register(loop, _SYNC_LOOP_SILENCE_S)
         sync.on_progress = lambda: ctx.watchdog.beat(loop)
 
         async def on_series(market: MarketRef, timeframe: Timeframe, fetched: int) -> None:
-            # A healthy Indodax series gets a new bar every period, zero-volume bars included.
+            # A healthy series gets a new bar every period: Indodax and Binance both publish zero-volume bars.
             if timeframe is Timeframe.M1 and fetched:
                 with contextlib.suppress(Exception):
                     await ctx.redis.hset(
-                        IDR_SOURCE_KEY,
+                        heartbeat_key,
                         mapping={"ts": f"{ctx.clock.time():.3f}", "last_market": market.exchange_symbol},
                     )
 
-        interval = self._settings.indodax_poll_interval_s
         try:
             while not ctx.stopping.is_set():
                 ctx.watchdog.beat(loop)
                 await self._sync_all(
                     ctx, sync, markets, timeframes=timeframes, loop=loop, on_series=on_series
                 )
-                wait = _until_next_tick(ctx.clock.time() - _IDR_POLL_OFFSET_S, interval)
+                wait = _until_next_tick(ctx.clock.time() - _POLL_OFFSET_S, interval_s)
                 await _wait_any(ctx.stopping, timeout=wait)
         finally:
             ctx.watchdog.unregister(loop)

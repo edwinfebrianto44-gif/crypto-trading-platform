@@ -66,7 +66,7 @@ SELECT kind, severity, status, count(*), coalesce(max(suppression_reason), '') A
 FROM alerts WHERE created_at > now() - interval '24 hours'
 GROUP BY kind, severity, status ORDER BY kind, severity, status"
 
-for source in binance.ws binance.book indodax.rest okx.rest coingecko; do
+for source in binance.ws binance.book binance.fx indodax.rest okx.rest coingecko; do
   echo "data source heartbeat src:$source:"
   docker compose exec -T redis sh -c "redis-cli --no-auth-warning -a \"\$REDIS_PASSWORD\" HGETALL src:$source"
 done

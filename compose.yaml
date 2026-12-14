@@ -215,7 +215,7 @@ services:
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
       NOTIFY_DAILY_REPORT_HOUR_WIB: ${NOTIFY_DAILY_REPORT_HOUR_WIB:-7}
       # A development PC behind a filtering network can watch fewer sources (see .env.example).
-      NOTIFY_MONITORED_SOURCES: ${NOTIFY_MONITORED_SOURCES:-binance.ws,binance.book,indodax.rest,okx.rest,coingecko}
+      NOTIFY_MONITORED_SOURCES: ${NOTIFY_MONITORED_SOURCES:-binance.ws,binance.book,binance.fx,indodax.rest,okx.rest,coingecko}
       NOTIFY_BACKUP_OFFSITE_DIR: /backups-offsite
     volumes:
       - ./config:/app/config:ro
@@ -238,7 +238,7 @@ services:
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
       BOT_ALLOWED_USER_IDS: ${BOT_ALLOWED_USER_IDS:-}
       # /status judges services and data sources like the notifier does.
-      NOTIFY_MONITORED_SOURCES: ${NOTIFY_MONITORED_SOURCES:-binance.ws,binance.book,indodax.rest,okx.rest,coingecko}
+      NOTIFY_MONITORED_SOURCES: ${NOTIFY_MONITORED_SOURCES:-binance.ws,binance.book,binance.fx,indodax.rest,okx.rest,coingecko}
     mem_limit: 192m
 
   news:
@@ -250,10 +250,26 @@ services:
       DB_USER: crypto_intel_app
       DB_PASSWORD: ${DB_APP_PASSWORD:?Set DB_APP_PASSWORD in .env}
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+      # Off during paper trading: news goes into the daily report (docs/paper-trading/BLUEPRINT.md §11).
+      NEWS_DIGEST_ENABLED: ${NEWS_DIGEST_ENABLED:-false}
       # Optional: without a key the digest lists headlines without a Gemini summary.
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       NEWS_GEMINI_MODEL: ${NEWS_GEMINI_MODEL:-gemini-2.5-flash}
       NEWS_POLL_INTERVAL_S: ${NEWS_POLL_INTERVAL_S:-900}
+    mem_limit: 256m
+
+  # 30-day paper trading validation with virtual money (docs/paper-trading). No exchange keys.
+  paper:
+    <<: *service
+    command: ["python", "-m", "app.services", "paper"]
+    environment:
+      <<: *backend-env
+      SERVICE_NAME: paper
+      DB_USER: crypto_intel_app
+      DB_PASSWORD: ${DB_APP_PASSWORD:?Set DB_APP_PASSWORD in .env}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+      # Optional free CoinGecko Demo key for paper-select (keyless works, slower).
+      PAPER_COINGECKO_API_KEY: ${PAPER_COINGECKO_API_KEY:-}
     mem_limit: 256m
 
 volumes:

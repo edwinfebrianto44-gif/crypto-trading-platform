@@ -25,6 +25,7 @@ from app.models import (
     PortfolioPrice,
     PortfolioSnapshot,
     PortfolioTransaction,
+    WatchlistItem,
 )
 from app.portfolio.ledger import QUANTUM_QTY, Entry, LedgerError, Position, rebuild
 from app.portfolio.valuation import assumptions
@@ -107,7 +108,13 @@ async def portfolio_by_code(session: AsyncSession, code: str) -> Portfolio:
 
 
 async def known_assets(session: AsyncSession) -> frozenset[str]:
-    return frozenset((await session.execute(select(Asset.symbol))).scalars().all())
+    """Watched assets: they have reference prices. Unwatched rows (USDT for the USDT/IDR feed) are not."""
+    query = (
+        select(Asset.symbol)
+        .join(WatchlistItem, WatchlistItem.asset_id == Asset.id)
+        .where(WatchlistItem.is_active.is_(True))
+    )
+    return frozenset((await session.execute(query)).scalars().all())
 
 
 async def entries(

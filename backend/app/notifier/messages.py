@@ -49,6 +49,14 @@ class NotificationKind(StrEnum):
     REPLY_PORTFOLIO_PROBLEM = "reply_portfolio_problem"
     REPLY_PORTFOLIO_HISTORY = "reply_portfolio_history"
     REPLY_PORTFOLIO_POSITIONS = "reply_portfolio_positions"
+    # Paper trading with virtual money (docs/paper-trading/BLUEPRINT.md §11).
+    PAPER_STARTED = "paper_started"
+    PAPER_TRADE = "paper_trade"
+    PAPER_DAILY = "paper_daily"
+    PAPER_WEEKLY = "paper_weekly"
+    PAPER_INCIDENT = "paper_incident"
+    PAPER_CLOSED = "paper_closed"
+    REPLY_PAPER = "reply_paper"
 
 
 class Severity(StrEnum):

@@ -15,6 +15,7 @@ from app.core.config import (
     IngestorSettings,
     NewsSettings,
     NotifierSettings,
+    PaperSettings,
     RedisSettings,
     RuntimeSettings,
     SignalSettings,
@@ -29,6 +30,7 @@ from app.services.bot import BotService
 from app.services.ingestor import IngestorService
 from app.services.news import NewsService
 from app.services.notifier import NotifierService
+from app.services.paper import PaperService
 
 
 def _notifier() -> Service:
@@ -44,6 +46,7 @@ SERVICES: dict[str, Callable[[], Service]] = {
     "analysis": lambda: AnalysisService(load_settings(AnalysisSettings), load_settings(SignalSettings)),
     "notifier": _notifier,
     "news": lambda: NewsService(load_settings(NewsSettings)),
+    "paper": lambda: PaperService(load_settings(PaperSettings)),
     "bot": lambda: BotService(
         load_settings(TelegramSettings), load_settings(BotSettings), load_settings(NotifierSettings)
     ),

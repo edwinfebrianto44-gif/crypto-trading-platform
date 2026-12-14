@@ -163,6 +163,31 @@ def test_every_kind_renders_with_minimal_data() -> None:
         NotificationKind.REPLY_PORTFOLIO_PROBLEM: {"reason": "usage", "command": "beli"},
         NotificationKind.REPLY_PORTFOLIO_HISTORY: {"rows": []},
         NotificationKind.REPLY_PORTFOLIO_POSITIONS: {"view": "modal", "positions": []},
+        NotificationKind.PAPER_STARTED: {
+            "code": "forward-2026-12-19",
+            "t0": NOW.isoformat(),
+            "t_end": (NOW + timedelta(days=30)).isoformat(),
+            "capital_idr": "500000.00",
+            "fills": [],
+        },
+        NotificationKind.PAPER_TRADE: {
+            "asset": "BTC",
+            "side": "buy",
+            "initial": True,
+            "reasons": ["initial_allocation"],
+            "fill_time": NOW.isoformat(),
+            "mid_price_idr": "1500000000",
+            "quantity": "0.000066",
+            "cash_idr": "100000.00",
+            "fee_idr": "299.10",
+            "tax_idr": "0.00",
+            "slippage_idr": "99.70",
+        },
+        NotificationKind.PAPER_DAILY: {"generated_at": NOW.isoformat(), "run": {"day": 1, "days": 30}},
+        NotificationKind.PAPER_WEEKLY: {"generated_at": NOW.isoformat(), "run": {"day": 7, "days": 30}},
+        NotificationKind.PAPER_INCIDENT: {"reason": "markets_missing", "assets": ["SOL"], "fx": "USDTIDR"},
+        NotificationKind.PAPER_CLOSED: {"final": {"utama": None}},
+        NotificationKind.REPLY_PAPER: {"run": None},
     }
     assert set(minimal) == set(NotificationKind)
     for kind, data in minimal.items():

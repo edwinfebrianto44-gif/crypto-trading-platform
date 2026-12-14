@@ -24,6 +24,14 @@ if TYPE_CHECKING:
 
 _BATCH = 1000
 
+# Binance USDT/IDR, the exchange rate behind simulated IDR prices (docs/paper-trading/BLUEPRINT.md section 5).
+# It is not on the watchlist, so nothing that works on watched markets sees it.
+FX_EXCHANGE = "binance"
+FX_SYMBOL = "USDTIDR"
+_FX_BASE = "USDT"
+_FX_QUOTE = "IDR"
+_FX_ASSET_NAME = "Tether"
+
 
 @dataclass(frozen=True, slots=True)
 class MarketRef:
@@ -66,6 +74,63 @@ async def active_markets(session: AsyncSession, exchange: str) -> list[MarketRef
         )
     ).all()
     return [MarketRef(market_id=r.id, asset=r.symbol, exchange_symbol=r.exchange_symbol) for r in rows]
+
+
+async def ensure_fx_market(session: AsyncSession) -> MarketRef:
+    """Create the USDT/IDR market if needed and return it, in the caller's transaction.
+
+    No watchlist entry is created, so ``active_markets`` (analysis, news, signals, streams, price checks)
+    never returns this market. The market row belongs to this function: every call resets it to base USDT,
+    quote IDR, not primary, active (the feed is switched with ``INGEST_FX_ENABLED``, not with ``is_active``).
+    An existing USDT asset is left as it is. A new one gets no CoinGecko ID, because ``coingecko_ids`` reads
+    every asset, watched or not.
+    """
+    await session.execute(
+        insert(Asset)
+        .values(symbol=_FX_BASE, name=_FX_ASSET_NAME)
+        .on_conflict_do_nothing(index_elements=[Asset.symbol])
+    )
+    asset_id = (await session.execute(select(Asset.id).where(Asset.symbol == _FX_BASE))).scalar_one()
+    stmt = (
+        insert(Market)
+        .values(
+            asset_id=asset_id,
+            exchange=FX_EXCHANGE,
+            exchange_symbol=FX_SYMBOL,
+            base=_FX_BASE,
+            quote=_FX_QUOTE,
+            is_primary=False,
+            is_active=True,
+        )
+        .on_conflict_do_update(
+            index_elements=[Market.exchange, Market.exchange_symbol],
+            set_={
+                "asset_id": asset_id,
+                "base": _FX_BASE,
+                "quote": _FX_QUOTE,
+                "is_primary": False,
+                "is_active": True,
+                "updated_at": func.now(),
+            },
+        )
+        .returning(Market.id)
+    )
+    market_id = (await session.execute(stmt)).scalar_one()
+    return MarketRef(market_id=market_id, asset=_FX_BASE, exchange_symbol=FX_SYMBOL)
+
+
+async def fx_market(session: AsyncSession) -> MarketRef | None:
+    """The USDT/IDR market, or None before the ingestor has created it. Read only."""
+    row = (
+        await session.execute(
+            select(Market.id, Asset.symbol, Market.exchange_symbol)
+            .join(Asset, Asset.id == Market.asset_id)
+            .where(Market.exchange == FX_EXCHANGE, Market.exchange_symbol == FX_SYMBOL)
+        )
+    ).one_or_none()
+    if row is None:
+        return None
+    return MarketRef(market_id=row.id, asset=row.symbol, exchange_symbol=row.exchange_symbol)
 
 
 async def upsert_candles(

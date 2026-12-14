@@ -117,7 +117,7 @@ class TelegramSettings(BaseSettings):
 class NotifierSettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="NOTIFY_", case_sensitive=False, extra="ignore", frozen=True)
 
-    monitored_services: str = "ingestor,analysis,bot"
+    monitored_services: str = "ingestor,analysis,bot,paper"
     # A heartbeat older than this counts as missing.
     alive_window_s: float = Field(default=45.0, gt=0)
     # A service must be missing this long before an alert is sent (routine restarts take ~10-20 s).
@@ -128,7 +128,7 @@ class NotifierSettings(BaseSettings):
     max_message_age_s: float = Field(default=3600.0, gt=0)
     startup_notice_cooldown_s: int = Field(default=600, ge=0)
 
-    monitored_sources: str = "binance.ws,binance.book,indodax.rest,okx.rest,coingecko"
+    monitored_sources: str = "binance.ws,binance.book,binance.fx,indodax.rest,okx.rest,coingecko"
     # Sources polled less often than every two minutes need a longer window: "name=seconds,...".
     source_windows: str = "coingecko=900"
     # Closed 1m candles normally arrive every minute. Outages are measured from the last data received,
@@ -245,6 +245,10 @@ class IngestorSettings(BaseSettings):
     indodax_rest_base: str = "https://indodax.com"
     indodax_requests_per_minute: int = Field(default=90, ge=10, le=180)
     indodax_poll_interval_s: float = Field(default=60.0, ge=30)
+    # USDT/IDR candles from Binance (1m, 1h, 1d) for the simulated IDR prices of paper trading. The notifier
+    # watches them as data source binance.fx; a host that turns this off should drop it from
+    # NOTIFY_MONITORED_SOURCES.
+    fx_enabled: bool = True
     # Cross-source price check: OKX ticker per pair, CoinGecko aggregate (keyless public API).
     okx_rest_base: str = "https://www.okx.com"
     coingecko_rest_base: str = "https://api.coingecko.com"
@@ -282,11 +286,48 @@ class NewsSettings(BaseSettings):
         env_prefix="NEWS_", case_sensitive=False, extra="ignore", frozen=True, env_ignore_empty=True
     )
 
+    # Off since the paper trading run (docs/paper-trading/BLUEPRINT.md §11): news goes into the daily report
+    # instead of a message every 15 minutes. While off, the service stays up and fetches nothing.
+    digest_enabled: bool = False
     gemini_api_key: SecretStr | None = Field(default=None, validation_alias="GEMINI_API_KEY")
     gemini_model: str = "gemini-2.5-flash"
     poll_interval_s: float = Field(default=900.0, ge=60)
     max_items: int = Field(default=8, ge=1, le=20)
     request_timeout_s: float = Field(default=25.0, gt=0)
+
+
+class PaperSettings(BaseSettings):
+    """Paper trading validation (service paper, docs/paper-trading). Virtual money only; no exchange keys."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="PAPER_", case_sensitive=False, extra="ignore", frozen=True, env_ignore_empty=True
+    )
+
+    interval_s: float = Field(default=30.0, ge=5, le=300)
+    # Times in WIB (HH:MM). The daily check runs before the reports so a failure is known first.
+    daily_check_time: str = "06:30"
+    daily_report_time: str = "07:05"
+    weekly_report_weekday: int = Field(default=6, ge=0, le=6)  # Monday = 0, Sunday = 6
+    weekly_report_time: str = "19:00"
+    # Trade messages between these WIB times wait until the end of the quiet period.
+    quiet_start: str = "23:00"
+    quiet_end: str = "06:00"
+    # Asset selection (python -m app.cli paper-select), run on the production laptop.
+    coingecko_base: str = "https://api.coingecko.com/api/v3"
+    coingecko_api_key: SecretStr | None = None
+    coingecko_pause_s: float = Field(default=15.0, ge=0)
+    binance_base: str = "https://data-api.binance.vision"
+    indodax_base: str = "https://indodax.com"
+
+    @field_validator(
+        "daily_check_time", "daily_report_time", "weekly_report_time", "quiet_start", "quiet_end"
+    )
+    @classmethod
+    def _hh_mm(cls, value: str) -> str:
+        hours, _, minutes = value.partition(":")
+        if not (hours.isdigit() and minutes.isdigit() and int(hours) < 24 and int(minutes) < 60):
+            raise ValueError("expected HH:MM")
+        return value
 
 
 def load_settings[S: BaseSettings](settings_cls: type[S], **overrides: Any) -> S:
