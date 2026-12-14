@@ -1,0 +1,46 @@
+Asset selection dry run, dev PC, 14 Dec 2026 01:21 UTC. Not the official selection.
+
+binance_24hr 200 1919750B
+cg_markets 000 0B
+cg_markets failed
+cg_stable 000 0B
+cg_stable failed
+usdtidr_first 200 309B
+usdtidr_last 200 302B
+fng 200 313B
+snapshot 20261214T012153Z
+files: None, binance_24hr_20261214T012153Z.json; stablecoin ids from CoinGecko: 0
+CoinGecko markets not available: None
+usdtidr_first: first open 2025-11-29, close 16750.00 (usdtidr_first_20261214T012153Z.json)
+usdtidr_last: first open 2026-12-13, close 18446.00 (usdtidr_last_20261214T012153Z.json)
+fear & greed: 6 (Extreme Fear) at 2026-12-14 00:00 UTC
+2026-12-14 08:22
+
+file binance_24hr_20261214T012153Z.json; USDT pairs with volume: 716
+ # pair          quote vol $m   24h %    trades
+ 1 BTCUSDT                783   -0.15   3044427
+ 2 ETHUSDT                379    0.81   1421458
+ 3 SOLUSDT                124    0.49    266785
+ 4 ZECUSDT                 53    0.01    369219
+ 5 XRPUSDT                 47    0.74    162515
+ 6 HYPEUSDT                40    3.47     86013
+ 7 EDENUSDT                39   48.08    578551
+ 8 INITUSDT                30   -0.23    770181
+ 9 BNBUSDT                 30   -0.29    272536
+10 ATUSDT                  24  -57.70    403820
+11 UNIUSDT                 21    4.15     98153
+12 DOGEUSDT                21    0.50    148105
+13 TRXUSDT                 19    1.28     51510
+14 NEARUSDT                18    0.80    105226
+15 PEPEUSDT                16    1.96     44718
+watchlist pairs:
+  BTCUSDT  last 47681.51000000 24h -0.15% vol $783m
+  ETHUSDT  last 1476.09000000 24h 0.81% vol $379m
+  SOLUSDT  last 57.66000000 24h 0.49% vol $124m
+  BNBUSDT  last 450.05000000 24h -0.29% vol $30m
+  XRPUSDT  last 0.78700000 24h 0.74% vol $47m
+  USDTIDR  last 18439.00 24h -0.29% vol $25,401m
+
+CoinGecko market caps could not be fetched from the dev PC (TLS interception), so there is no market cap
+ranking here. The official selection runs on the production laptop 24 h before T0
+(docs/paper-trading/BLUEPRINT.md section 4).

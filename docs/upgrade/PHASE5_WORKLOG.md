@@ -2,7 +2,11 @@
 
 Rencana: [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md). M0 di-commit dan di-push pada 9 Des 2026
 atas izin pengguna ("lakukan commit push"). M1 di-commit dan di-push pada 10 Des 2026 atas izin pengguna
-("commit push dulu").
+("commit push dulu"). M2 dan M3 di-commit dan di-push pada 14 Des 2026 ("commit push").
+
+Uji paper trading 30 hari (permintaan 14 Des 2026) dicatat di folder sendiri:
+[`paper-trading/IMPLEMENTATION_PLAN.md`](../paper-trading/IMPLEMENTATION_PLAN.md#status) dan
+[`paper-trading/evidence/verification-2026-12-14.md`](../paper-trading/evidence/verification-2026-12-14.md).
 
 ## M0 Fondasi (9 Des 2026, PC dev)
 

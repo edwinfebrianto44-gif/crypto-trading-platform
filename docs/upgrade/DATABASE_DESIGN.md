@@ -255,8 +255,8 @@ Tabel `alerts` tetap untuk detektor lama; CHECK `kind` baru diperluas bila ada j
 
 ## 10. Urutan migrasi
 
-Nomor mengikuti urutan pengerjaan. `0008_signals` (10 Des 2026) dikerjakan lebih dulu atas permintaan
-pengguna ([`SIGNALS.md`](../SIGNALS.md)), jadi migrasi berikutnya bergeser satu nomor.
+Nomor mengikuti urutan pengerjaan. `0008_signals` (10 Des 2026) dan uji paper trading (`0012`, `0013`, 14 Des
+2026) dikerjakan lebih dulu atas permintaan pengguna, jadi nomor milestone sesudahnya bergeser.
 
 | Migrasi | Isi | Milestone |
 |---|---|---|
@@ -264,12 +264,14 @@ pengguna ([`SIGNALS.md`](../SIGNALS.md)), jadi migrasi berikutnya bergeser satu 
 | `0009_telegram_inbound` (sudah ada) | `telegram_updates`, `bot_state` | M1 |
 | `0010_portfolio_ledger` (sudah ada) | `portfolios` (+ seed `utama`, `simulasi`), `portfolio_transactions`, `portfolio_positions`, `portfolio_notes`, `pending_actions` | M2 |
 | `0011_valuation` (sudah ada, sebagian) | `fx_rates`, `portfolio_price_history`, `portfolio_snapshots`. Kolom `watchlist` dan `universe_snapshots` pindah ke M8 | M3 |
-| `0012_orchestrator` | kolom `notifications`, CHECK baru, isi prioritas baris lama | M4 |
-| `0013_ta_patterns` | `signal_outcomes`, `candles.source` `bulk` | M5 |
-| `0014_research` | kolom tambahan `signal_stats` dan `paper_trades` (misalnya `opportunity_id`) bila dibutuhkan | M6 |
-| `0015_risk` | `portfolio_alerts` | M7 |
-| `0016_opportunities` | `opportunities`, kolom `watchlist`, `universe_snapshots` (dipindah dari `0011`) | M8 |
-| `0017_intel` | `news_sources`, `news_items`, `llm_calls`, `community_metrics` | M9–M10 |
+| `0012_paper_trading` (sudah ada) | `paper_runs`, `paper_accounts`, `paper_decisions`, `paper_fills`, `paper_equity`, `paper_events`, `paper_universe_sources` ([`paper-trading/BLUEPRINT.md` §12](../paper-trading/BLUEPRINT.md#12-tabel-dan-jejak-audit)) | uji paper trading |
+| `0013_intel_shadow` | `news_sources`, `news_items`, `community_metrics` (dipindah dari rencana `intel`), mode observasi | tahap S6 paper trading |
+| `0014_orchestrator` | kolom `notifications`, CHECK baru, isi prioritas baris lama | M4 |
+| `0015_ta_patterns` | `signal_outcomes`, `candles.source` `bulk` | M5 |
+| `0016_research` | kolom tambahan `signal_stats` dan `paper_trades` (misalnya `opportunity_id`) bila dibutuhkan | M6 |
+| `0017_risk` | `portfolio_alerts` | M7 |
+| `0018_opportunities` | `opportunities`, kolom `watchlist`, `universe_snapshots` (dipindah dari `0011`) | M8 |
+| `0019_intel` | `llm_calls` dan perluasan tabel berita dan komunitas dari `0013` | M9–M10 |
 
 Setiap migrasi punya `downgrade`, diuji di container suite, dan didahului backup.
 
@@ -291,7 +293,7 @@ Selisih `0010_portfolio_ledger` dengan rancangan §2–3:
 - CHECK tambahan: `quantity` dan `quantity_source` selalu terisi bersama.
 - `portfolios.owner_telegram_user_id` dibiarkan kosong. Pemilik ditentukan oleh allowlist service `bot`
   (`TELEGRAM_CHAT_ID`), jadi nomor itu tidak disimpan dua kali.
-- `portfolio_alerts` tetap di `0015_risk` (M7), sesuai urutan di atas.
+- `portfolio_alerts` tetap di `0017_risk` (M7), sesuai urutan di atas.
 
 Selisih `0011_valuation` dengan rancangan §2 dan §5:
 
@@ -303,7 +305,7 @@ Selisih `0011_valuation` dengan rancangan §2 dan §5:
 - `portfolio_snapshots`: `est_exit_value_idr` (nilai bersih jika dijual, berbasis asumsi) menggantikan
   `est_exit_costs_idr`. `market_value_alt_idr` dan `usd_idr_jisdor` belum ada, karena referensi kedua per
   aset sudah ada di `portfolio_price_history` dan JISDOR belum dipakai. Snapshot baru berjenis `on_demand`.
-- Kolom `watchlist` dan `universe_snapshots` dipindah ke `0016` (M8), karena discovery universe baru ada di
+- Kolom `watchlist` dan `universe_snapshots` dipindah ke `0018` (M8), karena discovery universe baru ada di
   M8.
 
 ## 11. Perkiraan ukuran (universe 20 aset + 5 aset lama)

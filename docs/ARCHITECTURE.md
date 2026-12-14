@@ -166,8 +166,26 @@ di [`SIGNALS.md`](SIGNALS.md).
 - HTTP 409 (ada poller lain atau webhook pada token yang sama) menghentikan polling dengan satu alert, dan
   satu pesan pulih setelah polling berjalan 15 menit tanpa 409.
 
+### Paper trading 30 hari (service `paper`)
+
+- Uji forward dengan uang virtual Rp500.000; tidak ada order ke exchange. Rancangan dan cara menjalankan:
+  [`paper-trading/`](paper-trading/BLUEPRINT.md).
+- Ingestor mengambil candle Binance `USDTIDR` (1m, 1h, 1d) lewat loop `fx_sync`; heartbeat `src:binance.fx`.
+  Market ini tidak masuk watchlist, jadi analisis dan alert tidak memakainya.
+- Engine (`app/paper/engine.py`) mengambil keputusan tiap candle 4 jam tutup dari candle yang sudah tutup saja,
+  mengisi order simulasi di open menit berikutnya (harga Binance USDT × USDT/IDR, biaya `ajaib_assumed_v1`),
+  dan mencatat nilai semua akun tiap jam. Semua tulisan idempoten, jadi restart tidak menggandakan apa pun.
+- Konfigurasi dan file kode yang menentukan keputusan dibekukan dengan hash. Bila berubah, engine berhenti
+  dan mengirim satu insiden.
+- Pesan Telegram: laporan harian 07:05 WIB, transaksi (ditahan saat jam tenang 23:00–06:00), laporan mingguan,
+  insiden, dan `/paper`. Pemeriksaan ulang otomatis (`app/paper/verify.py`) tiap 06:30 WIB.
+
 ### Pesan berita (service `news`)
 
+- Mati secara default sejak uji paper trading (`NEWS_DIGEST_ENABLED=false`,
+  [`BLUEPRINT.md` §11](paper-trading/BLUEPRINT.md#11-telegram-selama-uji)). Service tetap jalan dan sehat, tetapi
+  tidak mengambil atau mengirim apa pun. Berita akan masuk laporan harian. `NEWS_DIGEST_ENABLED=true` di `.env`
+  menyalakan lagi perilaku di bawah.
 - Setiap 15 menit service ini mengambil judul dari CoinDesk, Cointelegraph, Decrypt, dua forum Reddit, dan
   Fear & Greed.
 - Pesan dikirim bila ada judul baru, atau sekali per jam bila tidak ada.

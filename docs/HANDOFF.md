@@ -38,27 +38,29 @@ Gerak = |close/open − 1| per candle, 5 pasangan USDT Binance, 9 Nov – 9 Des 
 Rencananya: rekomendasi hanya untuk 1h–1d dan hanya yang lolos uji. Pemantauan cepat dipakai untuk melindungi
 posisi yang Anda pegang, setelah M2 (portofolio) dan M7 (agen risiko).
 
-## 2. Status per 10 Des 2026
+## 2. Status per 14 Des 2026
 
 | Pekerjaan | Status | Commit | Rincian |
 |---|---|---|---|
 | Fase 0–1: runtime service, candle Binance dan Indodax, order book, cek silang OKX dan CoinGecko, notifikasi Telegram, alert pasar #2 dan #3 dalam shadow mode | Konstruksi selesai, berjalan di laptop produksi. Uji stabilitas 72 jam selesai 12 Des 03:22 WIB | `762f60c` … `67df851` | [`blueprint/03-phase1-worklog.md`](blueprint/03-phase1-worklog.md) |
 | Upgrade Phase 1–4: audit, riset, gap analysis, rancangan | Selesai, disetujui | `23f678d` | [`upgrade/`](upgrade/) |
 | M0 fondasi: backup dan uji restore, health check tahan tidur, `deploy.sh` | Selesai, di-push | `a9561db` | [`BACKUP.md`](BACKUP.md), [`DEPLOYMENT.md`](DEPLOYMENT.md) |
-| Service `news`: ringkasan berita, dicek tiap 15 menit | Dibuat di luar sesi, lalu diperbaiki | `5649059`, `e52c85e` | [`ARCHITECTURE.md`](ARCHITECTURE.md#pesan-berita-service-news) |
+| Service `news`: ringkasan berita, dicek tiap 15 menit | Dibuat di luar sesi, lalu diperbaiki. Mati secara default sejak paper trading (`NEWS_DIGEST_ENABLED`, belum di-commit) | `5649059`, `e52c85e` | [`ARCHITECTURE.md`](ARCHITECTURE.md#pesan-berita-service-news) |
 | Sinyal BELI/JUAL v1 di kode (sebagian M5–M6) | Selesai. Gagal aturan klaim, jadi hanya dicatat sebagai paper trading dan tidak dikirim | `66e26c0`, `73d6519` | [`SIGNALS.md`](SIGNALS.md) |
 | M1 perintah Telegram: `/status`, `/help` | Selesai, di-push. Uji dengan bot dev sungguhan belum | `4b2b30d`, `29fcec6` | [`BOT.md`](BOT.md) |
-| M2 ledger portofolio: `/beli`, `/jual`, `/lengkapi`, `/hapus_transaksi`, `/riwayat`, `/modal`, `/catat`, tombol Batalkan dan Konfirmasi | Selesai di PC dev. Uji dengan bot dev sungguhan belum | sesudah `8495edd` | [`PORTFOLIO.md`](PORTFOLIO.md) |
-| M3 harga dan valuasi: `/portfolio`, `/profit`, `/detail`; perbaikan R5, R6, R10, R12, R13 | Inti selesai di PC dev. Ditunda: pasangan IDR Binance, Indodax `ticker_all`, JISDOR, snapshot terjadwal | sesudah `8495edd` | [`PORTFOLIO.md`](PORTFOLIO.md#nilai-pasar-m3) |
-| **M4 Notification Orchestrator** | **Berikutnya, belum dimulai** | - | §6 |
+| M2 ledger portofolio: `/beli`, `/jual`, `/lengkapi`, `/hapus_transaksi`, `/riwayat`, `/modal`, `/catat`, tombol Batalkan dan Konfirmasi | Selesai, di-push. Uji dengan bot dev sungguhan belum | `2337f2d`, `3ed74c7` | [`PORTFOLIO.md`](PORTFOLIO.md) |
+| M3 harga dan valuasi: `/portfolio`, `/profit`, `/detail`; perbaikan R5, R6, R10, R12, R13 | Inti selesai, di-push. Ditunda: pasangan IDR Binance, Indodax `ticker_all`, JISDOR, snapshot terjadwal | `4003c5d`, `2337f2d` | [`PORTFOLIO.md`](PORTFOLIO.md#nilai-pasar-m3) |
+| **Paper trading 30 hari** (permintaan 14 Des 2026): engine, 7 akun, keputusan tiap 4 jam, laporan, pemeriksaan ulang, backtest | **Dibangun di PC dev (tahap S1–S5); menunggu izin commit, deploy, dan T0** | belum di-commit | [`paper-trading/`](paper-trading/IMPLEMENTATION_PLAN.md), §6 |
+| M4 Notification Orchestrator | Ditunda: uji paper trading didahulukan (keputusan #9, 14 Des 2026) | - | §6.2 |
 | M5–M11 | Belum, kecuali sinyal v1 di atas | - | [`IMPLEMENTATION_PLAN.md` §2](upgrade/IMPLEMENTATION_PLAN.md#2-milestone) |
 
-Semua pekerjaan sesudah `67df851` belum berjalan di laptop produksi. Deploy dijadwalkan 12 Des 2026 03:30 WIB
-(§3 dan §7).
+Semua pekerjaan sesudah `67df851` belum dipastikan berjalan di laptop produksi. Deploy dijadwalkan 12 Des 2026
+03:30 WIB (§3 dan §7); hasilnya belum dikonfirmasi pengguna.
 
 Angka terakhir:
 
-- Test: 494 unit test lokal dan 590 test container lulus; ruff dan mypy strict (104 file) bersih.
+- Test per 14 Des, termasuk paper trading yang belum di-commit: 922 unit test lokal dan 1.044 test container lulus;
+  ruff dan mypy strict (124 file) bersih ([verifikasi](paper-trading/evidence/verification-2026-12-14.md)).
 - Uji 12 bulan sinyal v1: rata-rata −72,6% per aset bila setiap sinyal diikuti, dibanding −43,9% bila dibeli
   lalu ditahan. 0 dari 36 uji lolos aturan klaim.
 - Catatan kerja lengkap beserta bukti: [`upgrade/PHASE5_WORKLOG.md`](upgrade/PHASE5_WORKLOG.md).
@@ -132,6 +134,7 @@ lokal diamankan.
 | `TELEGRAM_BOT_TOKEN` | Token bot dev (@edwinfebrianto66crypto_bot) atau bot baru khusus VPS. Jangan token produksi |
 | `TELEGRAM_CHAT_ID` | `248936256` |
 | `GEMINI_API_KEY` | Opsional. Tanpa kunci, ringkasan berita hanya berisi judul |
+| `NEWS_DIGEST_ENABLED` | Opsional. Default `false`: digest berita 15 menit mati selama uji paper trading |
 | `NOTIFY_MONITORED_SOURCES` | Opsional. Isi hanya sumber yang terjangkau dari jaringan itu (lihat `check-sources.sh`) |
 
 Menjalankan:
@@ -162,17 +165,32 @@ python3.12 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python -m ruff format app alembic tests
 .venv/bin/python -m ruff check app alembic tests
-.venv/bin/python -m mypy                       # strict; 104 file per 10 Des
-.venv/bin/python -m pytest -q                  # unit; 494 lulus per 10 Des
+.venv/bin/python -m mypy                       # strict; 124 file per 14 Des
+.venv/bin/python -m pytest -q                  # unit; 922 lulus per 14 Des
 cd ..
-docker compose -f compose.test.yaml run --rm --build tests   # unit + integration; 590 lulus per 10 Des
+docker compose -f compose.test.yaml run --rm --build tests   # unit + integration; 1.044 lulus per 14 Des
 docker compose -f compose.test.yaml down -v
 ```
 
 CI di GitHub menjalankan pemeriksaan yang sama pada setiap push, ditambah `pip-audit`, build image, dan
 pemeriksaan skrip shell. Hasilnya ada di tab Actions.
 
-## 6. Pekerjaan berikutnya: M4 Notification Orchestrator
+## 6. Pekerjaan berikutnya: uji paper trading 30 hari
+
+Rancangan, rencana, dan cara menjalankan: [`paper-trading/`](paper-trading/BLUEPRINT.md),
+[`IMPLEMENTATION_PLAN.md`](paper-trading/IMPLEMENTATION_PLAN.md#status),
+[`OPERATIONS.md`](paper-trading/OPERATIONS.md), [`PREREGISTRATION.md`](paper-trading/PREREGISTRATION.md).
+
+1. Izin pengguna untuk commit dan push (brief melarang commit otomatis).
+2. Deploy di laptop, lalu `paper-create`, `paper-select` (24 jam sebelum T0), dan `paper-freeze`
+   ([`OPERATIONS.md` §1](paper-trading/OPERATIONS.md#1-sebelum-mulai-hari-0)). Rencana T0: Sabtu 19 Des 2026 07:00 WIB.
+3. Selama uji: jangan mengubah 11 modul di `RunConfig.frozen_modules` (`backend/app/paper/config.py` dan seterusnya,
+   [`OPERATIONS.md` §2](paper-trading/OPERATIONS.md#2-selama-uji)) tanpa `paper-accept-code`. Kerjakan tahap observasi
+   S6 (berita berkategori, Fear & Greed, Bluesky) dan S7 (risiko dan skenario) di modul lain; laporan (`report.py`) dan
+   template boleh diubah.
+4. Hari 30: `paper-report`, lalu lengkapi analisis laporan akhir.
+
+### 6.2 Sesudah itu: M4 Notification Orchestrator
 
 Isi dan kriteria lulus: [`IMPLEMENTATION_PLAN.md` §3 M4](upgrade/IMPLEMENTATION_PLAN.md#m4-notification-orchestrator).
 Rancangan: [`AGENT_DESIGN.md` §10](upgrade/AGENT_DESIGN.md#10-notification-orchestrator),
@@ -187,7 +205,7 @@ Ringkasnya:
   saat jam tenang (keputusan #5). Posisi yang dipegang ada di `portfolio_positions` (`status = 'open'`,
   portofolio `utama`).
 - Template E (laporan sistem) dipisah dari pesan analisis; laporan C pukul 07:00.
-- Migrasi `0012_orchestrator`: kolom baru `notifications`, CHECK baru, prioritas untuk baris lama.
+- Migrasi `0014_orchestrator`: kolom baru `notifications`, CHECK baru, prioritas untuk baris lama.
 - Perbaikan R1, R2, R4, R7, R8, R11
   ([`CRYPTO_PLATFORM_GAP_ANALYSIS.md` §5](upgrade/CRYPTO_PLATFORM_GAP_ANALYSIS.md#5-cacat-yang-ada-dan-tempat-perbaikannya)).
 - Kriteria lulus: replay 7 hari alert produksi dari laptop sesuai target (P1 ≤ 6/jam, P2 lewat digest), satu
@@ -211,6 +229,10 @@ Catatan dari M1–M3 untuk M4:
 | Kapan | Siapa | Tindakan |
 |---|---|---|
 | Sebelum 12 Des 03:30 WIB | Anda, di laptop | `git pull --ff-only` dan `schedule-deploy.sh` (§3) |
+| Sekarang | Anda | Kabari hasil deploy 12 Des; beri izin commit dan push paper trading |
+| Paling lambat Jum 18 Des 07:00 WIB | Anda, di laptop | Deploy versi paper trading, `paper-create`, `paper-select`, `paper-freeze` ([`OPERATIONS.md`](paper-trading/OPERATIONS.md)) |
+| Sab 19 Des 07:00 WIB | laptop | T0 uji paper trading; selesai Sen 18 Jan 2027 07:00 WIB |
+| Hari 22–29 (9–16 Jan 2027) | Anda dan asisten | Uji pemulihan terjadwal ([`IMPLEMENTATION_PLAN.md` §4](paper-trading/IMPLEMENTATION_PLAN.md#4-uji-pemulihan)) |
 | 12 Des 03:22 WIB | - | Uji stabilitas 72 jam Fase 1 selesai. Cek `bash infrastructure/scripts/market-status.sh`: jumlah lubang candle harus 0 |
 | 12 Des 03:30 WIB | cron di laptop | Deploy otomatis. Hasilnya pesan "✅ Deploy … selesai" atau "❌ Deploy … gagal" |
 | Setelah deploy | Anda | Simpan `BACKUP_ENCRYPTION_PASSPHRASE` dari `.env` laptop di password manager. Kirim `/status` ke @cnyocrypto_bot; pesan lama ke bot itu (24 jam terakhir) juga akan dijawab sekali. Coba portofolio latihan dulu (`/beli BTC 10000 sim`, lalu Batalkan), baru catat posisi nyata dengan `/beli ... qty=... waktu=...`. Hentikan `news` di salah satu mesin (§3) |
@@ -230,6 +252,7 @@ Catatan dari M1–M3 untuk M4:
 | [`BACKUP.md`](BACKUP.md) | Backup, kunci enkripsi, pemulihan |
 | [`BOT.md`](BOT.md) | Perintah Telegram, aturan keamanan, konflik token |
 | [`PORTFOLIO.md`](PORTFOLIO.md) | Perintah portofolio, cara angka dibaca, perhitungan, nilai pasar, selisih dengan rancangan |
+| [`paper-trading/`](paper-trading/BLUEPRINT.md) | Uji paper trading 30 hari: audit, blueprint, rencana, cara menjalankan, pra-registrasi, bukti backtest |
 | [`SIGNALS.md`](SIGNALS.md) | Aturan BELI/JUAL v1, biaya, uji 12 bulan, paper trading |
 | [`TESTING.md`](TESTING.md) | Jenis test dan hasil fase awal |
 | [`upgrade/IMPLEMENTATION_PLAN.md`](upgrade/IMPLEMENTATION_PLAN.md) | Milestone M0–M11, kriteria lulus, keputusan, status |
@@ -254,13 +277,15 @@ backend/app/
   telegram/      pesan masuk: parse, router (allowlist, batas laju, perintah), poller, guard (kunci, 409), status
   portfolio/     angka Indonesia, parser perintah dan kalimat, akuntansi (ledger), store, perintah bot,
                  harga IDX/BUSD dan kurs USDT/IDR, valuasi
+  paper/         paper trading 30 hari: config (hash), accounts (fill, biaya), prices, features, strategy,
+                 engine, store, runs, universe (pemilihan aset), metrics, report, verify, backtest, commands
   notifier/      klien Telegram, template, outbox, health monitor, laporan harian, pantau backup, salinan offsite
   services/      ingestor, analysis, notifier, bot, news (idle hanya untuk test)
   models/ repositories/ schemas/
   cli.py         healthcheck, seed-watchlist, check-config, telegram-chats, send-test-message, backup-status,
                  send-backup-copy, signals-backtest, signals-report
 backend/alembic/versions/   0001 foundation … 0007 price checks, 0008 signals, 0009 telegram inbound,
-                            0010 portfolio ledger, 0011 valuation
+                            0010 portfolio ledger, 0011 valuation, 0012 paper trading
 backend/tests/{unit,integration}/
 config/watchlist.yaml       aset dan market yang dipantau
 infrastructure/             backup/ (image backup), db/ (init role database), scripts/ (operasi, deploy, uji)
@@ -308,8 +333,9 @@ Umum:
   stack dari clone kedua di mesin produksi. `compose.test.yaml` aman karena memakai project dan image sendiri.
 - Telegram memulai ulang `update_id` dari angka acak setelah seminggu sepi. Jangan menambah filter yang membuang
   update di bawah offset ([`PHASE5_WORKLOG.md`](upgrade/PHASE5_WORKLOG.md#m1-telegram-masuk-10-des-2026-pc-dev)).
-- Nomor migrasi bergeser satu karena `0008_signals`: M4 = `0012`, dan seterusnya. Setiap migrasi didahului
-  backup otomatis (`backup-premigrate`).
+- Nomor migrasi bergeser karena `0008_signals` dan paper trading (`0012`, `0013`): M4 = `0014`, dan seterusnya
+  ([`DATABASE_DESIGN.md` §10](upgrade/DATABASE_DESIGN.md#10-urutan-migrasi)). Setiap migrasi didahului backup
+  otomatis (`backup-premigrate`).
 - Kunci idempotensi transaksi portofolio adalah `tg:<chat_id>:<message_id>`. Jangan diganti `update_id`
   (alasan di atas).
 - `ruff check --fix --select <sebagian aturan>` bersama `RUF100` menghapus komentar `noqa` yang masih dipakai
@@ -337,6 +363,8 @@ Data pasar:
 Windows dan WSL (PC dev):
 
 - Kutip bertingkat PowerShell → WSL → bash sering gagal. Taruh logika di file `.sh`.
+- Docker di WSL PC dev hanya bisa dipakai root (`wsl -d Ubuntu-24.04 -u root -- bash skrip.sh`). User biasa mendapat
+  `permission denied` pada `/var/run/docker.sock`, dan file log lama di `/tmp` milik root tidak bisa ditimpa.
 - 24/7 di WSL butuh `%USERPROFILE%\.wslconfig` dengan `instanceIdleTimeout=-1` dan `vmIdleTimeout=-1`.
 - Di jaringan Fortinet sebagian besar domain kripto dicegat. Jangan melewati kontrol itu; pakai jaringan lain.
 
@@ -346,7 +374,7 @@ Salin ke sesi baru:
 
 > Saya melanjutkan project `crypto-trading-platform`. Baca `docs/HANDOFF.md`, `docs/upgrade/IMPLEMENTATION_PLAN.md`,
 > `docs/upgrade/PHASE5_WORKLOG.md`, `docs/upgrade/AGENT_DESIGN.md` (§10), dan `docs/upgrade/DATABASE_DESIGN.md`.
-> Lanjutkan M4 (Notification Orchestrator) sesuai §6 HANDOFF. Balas dalam bahasa Indonesia yang lugas. Jangan
+> Lanjutkan uji paper trading 30 hari sesuai §6 HANDOFF dan docs/paper-trading/. Balas dalam bahasa Indonesia yang lugas. Jangan
 > commit atau push tanpa saya minta, dan jangan mengubah laptop produksi tanpa persetujuan. Jangan mengarang
 > data atau klaim akurasi. Setiap perubahan harus punya test; jalankan ruff, mypy, dan test container sebelum
 > melapor selesai.

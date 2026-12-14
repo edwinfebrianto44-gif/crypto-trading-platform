@@ -31,13 +31,13 @@ Ukuran S/M/L sama dengan di gap analysis. Panah menunjukkan ketergantungan.
 | M1 | Telegram masuk: service `bot`, long polling, allowlist, `/start` `/help` `/status`, jalur balasan | `0009` | M | M0, bot dev |
 | M2 | Ledger portofolio: `/beli` `/jual` `/riwayat` `/hapus_transaksi` `/lengkapi` `/modal` `/catat`, parser Indonesia, konfirmasi | `0010` | L | M1 |
 | M3 | Harga & valuasi: pasangan IDR Binance, `USDTIDR`, Indodax `ticker_all`/`usdtidr`, JISDOR, snapshot, `/portfolio` `/detail` (dasar) `/profit`; perbaikan R5, R6, R10, R12, R13 | `0011` | M | M2 |
-| M4 | Notification Orchestrator: P0–P3, dedupe, korelasi, digest, jam tenang, anggaran; template E terpisah; laporan C; anomali volume ke digest; perbaikan R1, R2, R4, R7, R8, R11 | `0012` | L | M3 |
-| M5 | Mesin TA: indikator, 20 pola, konteks, S/R, regime, multi-timeframe, `ta_signals` (shadow); perbaikan R3, R14 | `0013` | L | M4 |
-| M6 | Validasi & paper trading: backfill, event study, `signal_stats`, aturan klaim, `paper_trades` | `0014` | L | M5 |
-| M7 | Agen risiko: gerbang data, cek 10 pertanyaan, level, skenario cut-loss, template B, `/detail` lengkap | `0015` | L | M3, M5 |
-| M8 | Universe & peluang: discovery harian, `/watchlist`, scanner, grade bukti, template A | `0016` | M | M6, M7 |
-| M9 | Agen berita: service `intel`, feed, dedupe, aturan dampak, adapter Gemini berbudget, konfirmasi, template D | `0017` | L | M4 |
-| M10 | Agen komunitas: Fear & Greed, Jetstream, divergensi, bagian laporan C | `0017` | M | M9 |
+| M4 | Notification Orchestrator: P0–P3, dedupe, korelasi, digest, jam tenang, anggaran; template E terpisah; laporan C; anomali volume ke digest; perbaikan R1, R2, R4, R7, R8, R11 | `0014` | L | M3 |
+| M5 | Mesin TA: indikator, 20 pola, konteks, S/R, regime, multi-timeframe, `ta_signals` (shadow); perbaikan R3, R14 | `0015` | L | M4 |
+| M6 | Validasi & paper trading: backfill, event study, `signal_stats`, aturan klaim, `paper_trades` | `0016` | L | M5 |
+| M7 | Agen risiko: gerbang data, cek 10 pertanyaan, level, skenario cut-loss, template B, `/detail` lengkap | `0017` | L | M3, M5 |
+| M8 | Universe & peluang: discovery harian, `/watchlist`, scanner, grade bukti, template A | `0018` | M | M6, M7 |
+| M9 | Agen berita: service `intel`, feed, dedupe, aturan dampak, adapter Gemini berbudget, konfirmasi, template D | `0019` | L | M4 |
+| M10 | Agen komunitas: Fear & Greed, Jetstream, divergensi, bagian laporan C | `0019` | M | M9 |
 | M11 | Opsional: fallback kalimat bebas Gemini (opt-in), grafik Pillow, API publik Ajaib bila terjangkau, Reddit OAuth bila didaftarkan | - | M | sesuai item |
 
 M9–M10 bisa dikerjakan paralel dengan M5–M8 karena hanya bergantung pada M4.
@@ -56,8 +56,9 @@ Status per 10 Des 2026 ([`PHASE5_WORKLOG.md`](PHASE5_WORKLOG.md)):
 | M0 | Selesai dan di-push; belum di-deploy ke laptop |
 | Sinyal v1 (sebagian M5–M6) | Selesai dan di-push; paper trading mulai setelah deploy ke laptop |
 | M1 | Selesai dan di-push; belum di-deploy ke laptop; E2E dengan bot dev sungguhan belum |
-| M2 | Selesai di PC dev; belum di-deploy ke laptop |
-| M3 | Inti selesai di PC dev (valuasi `IDX`/`BUSD`, `/portfolio`, `/profit`, `/detail` dasar, R5, R6, R10, R12, R13); `BIDR`, Indodax `ticker_all`, JISDOR, dan snapshot terjadwal ditunda; belum di-deploy ke laptop |
+| M2 | Selesai dan di-push; belum di-deploy ke laptop |
+| M3 | Inti selesai dan di-push (valuasi `IDX`/`BUSD`, `/portfolio`, `/profit`, `/detail` dasar, R5, R6, R10, R12, R13); `BIDR`, Indodax `ticker_all`, JISDOR, dan snapshot terjadwal ditunda; belum di-deploy ke laptop |
+| Uji paper trading 30 hari | Permintaan 14 Des 2026, disetujui dan didahulukan dari M4. Dibangun di PC dev: [`paper-trading/IMPLEMENTATION_PLAN.md`](../paper-trading/IMPLEMENTATION_PLAN.md#status). Migrasi `0012`, lalu `0013` untuk berita dan sentimen dalam mode observasi; nomor M4 dan seterusnya bergeser dua |
 
 ## 3. Rincian dan kriteria lulus
 
@@ -127,7 +128,7 @@ Status per 10 Des 2026 ([`PHASE5_WORKLOG.md`](PHASE5_WORKLOG.md)):
 
 ### M4 Notification Orchestrator
 
-- Modul `app/orchestrator`, migrasi `0012`, `NotificationRequest` v2 untuk semua produsen.
+- Modul `app/orchestrator`, migrasi `0014`, `NotificationRequest` v2 untuk semua produsen.
 - Template E (laporan sistem) terpisah dari pesan analisis; laporan C pukul 07:00.
 - Kriteria lulus:
   - replay 7 hari alert produksi dari laptop menghasilkan jumlah push per hari sesuai target (P1 ≤ 6/jam,

@@ -184,6 +184,9 @@ percobaan tanpa koreksi akan menghasilkan temuan palsu ([riset Phase 2 §5.3](up
 
 ## Pesan berita setelah perubahan ini
 
+Sejak uji paper trading pesan ini mati secara default (`NEWS_DIGEST_ENABLED=false`,
+[`ARCHITECTURE.md`](ARCHITECTURE.md#pesan-berita-service-news)). Isi di bawah berlaku bila dinyalakan lagi.
+
 - Judulnya sekarang "PANTAUAN KRIPTO", tanpa "(AJAIB)". Harga di pesan adalah harga Binance dalam USDT, bukan
   harga Ajaib.
 - Angka pasar dihitung kode dari candle yang tersimpan, dan jam datanya ditulis:

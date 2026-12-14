@@ -83,6 +83,13 @@ erDiagram
 | `fx_rates` (migrasi `0011`) | biasa; kurs USDT/IDR yang diambil untuk valuasi | permanen |
 | `portfolio_price_history` (migrasi `0011`) | biasa; harga yang benar-benar dipakai valuasi, dengan umur | permanen |
 | `portfolio_snapshots` (migrasi `0011`) | biasa; ringkasan nilai portofolio tiap `/portfolio`, `/profit`, `/detail` | permanen |
+| `paper_runs` (migrasi `0012`) | biasa; satu uji paper trading: T0, akhir, aset, konfigurasi dan hash konfigurasi serta kode; paling banyak satu run forward aktif | permanen |
+| `paper_accounts` (migrasi `0012`) | biasa; akun `utama` dan benchmark (`bh_ew5`, `bh_btc` … `bh_xrp`, `kas`), kas awal per kantong | permanen |
+| `paper_decisions` (migrasi `0012`) | biasa, hanya tambah; satu keputusan per akun, aset, dan jam 4h (termasuk `hold` dan `skip`), dengan fitur, alasan, `data_cutoff`, hash input dan kode | permanen |
+| `paper_fills` (migrasi `0012`) | biasa, hanya tambah; fill simulasi: harga USDT, USDT/IDR, harga rupiah, kuantitas, fee, pajak, slippage, kas sebelum dan sesudah | permanen |
+| `paper_equity` (migrasi `0012`) | biasa, hanya tambah; nilai pasar dan nilai likuidasi tiap akun per jam | permanen |
+| `paper_events` (migrasi `0012`) | biasa, hanya tambah; jejak audit run: dibekukan, mulai, perubahan kode, insiden, pemeriksaan harian, ditutup | permanen |
+| `paper_universe_sources` (migrasi `0012`) | biasa, hanya tambah; respons mentah pemilihan aset beserta SHA-256 | permanen |
 
 `candles`: kunci `(market_id, timeframe, open_time)`, harga dan volume `double precision`, kolom `source`
 (`rest` atau `ws`). Constraint database menolak OHLC yang tidak konsisten dan volume negatif, sebagai lapisan

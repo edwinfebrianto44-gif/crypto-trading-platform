@@ -26,7 +26,8 @@ Rencana upgrade: [`docs/upgrade/IMPLEMENTATION_PLAN.md`](docs/upgrade/IMPLEMENTA
 | `analysis` | Alert #2 pergerakan harga signifikan dan #3 anomali volume, dengan konfirmasi multi-timeframe, cooldown, dan shadow mode. Mencatat sinyal BELI/JUAL v1 untuk paper trading (tidak dikirim) |
 | `notifier` | Satu-satunya pengirim pesan Telegram: antrean notifikasi, alert service, sumber data, database, dan backup, laporan kesehatan harian 07:00 WIB, salinan backup mingguan |
 | `bot` | Satu-satunya penerima pesan Telegram: `/status`, `/help`, dan perintah portofolio (catat beli/jual, nilai pasar, P/L) dari chat pribadi |
-| `news` | Ringkasan berita tiap 15 menit. Gemini hanya meringkas judul; angka pasar dihitung dari candle |
+| `news` | Ringkasan berita tiap 15 menit, mati secara default selama uji paper trading (`NEWS_DIGEST_ENABLED`). Gemini hanya meringkas judul; angka pasar dihitung dari candle |
+| `paper` | Uji paper trading 30 hari dengan uang virtual Rp500.000: keputusan tiap 4 jam, benchmark, laporan harian dan mingguan, pemeriksaan ulang otomatis |
 
 ## Menjalankan (localhost dengan Docker di WSL2, atau VPS Linux)
 
@@ -67,6 +68,7 @@ Detail: [`docs/TESTING.md`](docs/TESTING.md). Pemeriksaan lengkap sebelum commit
 - [Backup](docs/BACKUP.md)
 - [Bot Telegram](docs/BOT.md)
 - [Portofolio lewat Telegram](docs/PORTFOLIO.md)
+- [Paper trading 30 hari](docs/paper-trading/BLUEPRINT.md) dan [cara menjalankannya](docs/paper-trading/OPERATIONS.md)
 - [Sinyal BELI/JUAL dan paper trading](docs/SIGNALS.md)
 - [Testing](docs/TESTING.md)
 - [Rencana upgrade](docs/upgrade/IMPLEMENTATION_PLAN.md) dan [catatan kerja](docs/upgrade/PHASE5_WORKLOG.md)

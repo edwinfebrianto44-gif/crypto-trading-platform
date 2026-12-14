@@ -11,6 +11,7 @@ di [`PORTFOLIO.md`](PORTFOLIO.md).
 | `/status` | Status sistem saat itu: service, database, sumber data, kejadian 24 jam, backup. Isinya sama dengan laporan harian |
 | `/start`, `/help` | Bantuan dan daftar perintah |
 | `/beli`, `/jual`, `/lengkapi`, `/hapus_transaksi`, `/riwayat`, `/modal`, `/portfolio`, `/profit`, `/detail`, `/catat` | Portofolio ([`PORTFOLIO.md`](PORTFOLIO.md)) |
+| `/paper` | Paper trading 30 hari: nilai akun simulasi, benchmark, keputusan terakhir ([`paper-trading/OPERATIONS.md`](paper-trading/OPERATIONS.md)). Hanya membaca |
 | Kalimat seperti "saya membeli BTC Rp10.000" | Tafsiran dengan tombol Konfirmasi; tidak ada yang dicatat sebelum dikonfirmasi |
 | Perintah lain atau kalimat yang tidak dikenali | Bantuan, dengan keterangan bahwa perintah itu belum dikenal |
 
