@@ -139,12 +139,13 @@ S6 harus aktif sebelum hari ke-7 (Jum 25 Des 2026) dan S7 sebelum hari ke-8 (Sab
 23 Des 2026 sekitar 13:00 WIB**. Jam itu di luar jam keputusan (candle 4 jam tutup pukul 03:00, 07:00, 11:00, 15:00,
 19:00, dan 23:00 WIB) dan jauh dari langkah pagi (06:30, 06:45, 07:05).
 
-Bila kode sudah di-push sebelum T0, deploy lebih baik dilakukan **sebelum T0**: paling lambat Jum 18 Des, sebelum
+Kode sudah di-push 17 Des 2026 (`611a432`), sebelum T0, jadi deploy lebih baik dilakukan **sebelum T0**: paling
+lambat Jum 18 Des, sebelum
 langkah §1 (`paper-create`, `paper-select`, `paper-freeze`). Hash kode beku tetap `d5fac447…`, dan uji 30 hari berjalan
 tanpa deploy di tengahnya. Langkah 2–4 di bawah sama; cek hash di langkah 4 dilakukan setelah `paper-freeze`.
 
-1. Pengguna memberi izin commit dan push kode M4–M11 dan S6/S7, dan mengonfirmasi bahwa deploy ini membawa semua kode
-   sekaligus, termasuk perbaikan alert pasar ([`HANDOFF.md` §7.1](../HANDOFF.md#71-keputusan-yang-menunggu-anda)).
+1. ~~Pengguna memberi izin commit dan push kode M4–M11 dan S6/S7~~ Diberikan; di-push 17 Des 2026 (`611a432`).
+   Masih menunggu: pengguna mengonfirmasi bahwa deploy ini membawa semua kode sekaligus, termasuk perbaikan alert pasar ([`HANDOFF.md` §7.1](../HANDOFF.md#71-keputusan-yang-menunggu-anda)).
 2. Di laptop: `git pull --ff-only`, lalu `bash infrastructure/scripts/deploy.sh` pada jam itu, atau jadwalkan dengan
    `bash infrastructure/scripts/schedule-deploy.sh "2026-12-23 13:00"`
    ([`DEPLOYMENT.md`](../DEPLOYMENT.md#memperbarui-ke-versi-baru)). Selama menunggu jadwal, jangan jalankan

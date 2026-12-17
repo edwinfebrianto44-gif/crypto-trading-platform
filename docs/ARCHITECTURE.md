@@ -138,9 +138,10 @@ bisa tiba dalam urutan mana pun. ID event outbox ditetapkan di transaksi yang me
 dari himpunan anggotanya; pengiriman ke `alerts.outbox` diulang sampai berhasil, dan notifier menolak ID yang sama
 dua kali.
 
-#### Perbaikan cacat alert (Des 2026, kode belum di-commit)
+#### Perbaikan cacat alert (Des 2026, `611a432`)
 
-Perbaikan ini tidak punya saklar (kecuali R14) dan aktif sejak deploy yang membawanya. Setiap alert mencatat
+Di-commit dan di-push 17 Des 2026, belum di-deploy ke laptop. Perbaikan ini tidak punya saklar (kecuali R14) dan
+aktif sejak deploy yang membawanya. Setiap alert mencatat
 `metrics.detector_version = 3` dan `confirmation.gate_version = 2`, jadi alert versi lama dan baru bisa dipisahkan
 saat dinilai.
 
@@ -231,7 +232,8 @@ Bagian ini menjelaskan digest berita lama. Runner berita S6/M9 di service yang s
 
 ## M4–M11 dan observasi S6/S7
 
-Kode ini dibangun di PC dev pada 14–17 Des 2026 dan belum di-commit. Sebagian besar mati selama uji paper trading
+Kode ini dibangun di PC dev pada 14–17 Des 2026, di-commit dan di-push 17 Des 2026 (`611a432`), dan belum
+di-deploy ke laptop. Sebagian besar mati selama uji paper trading
 (T0 Sab 19 Des 2026 07:00 WIB, selesai Sen 18 Jan 2027 07:00 WIB). Status per milestone:
 [`upgrade/IMPLEMENTATION_PLAN.md`](upgrade/IMPLEMENTATION_PLAN.md#status-m4m11-per-17-des-2026). Hasil uji:
 [`upgrade/VALIDATION_REPORT.md`](upgrade/VALIDATION_REPORT.md).

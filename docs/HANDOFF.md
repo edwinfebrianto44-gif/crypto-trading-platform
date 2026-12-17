@@ -1,8 +1,9 @@
 # Handoff: status pekerjaan dan cara melanjutkan
 
 Dokumen ini cukup untuk melanjutkan di mesin lain, misalnya VPS, tanpa riwayat chat. Terakhir diperbarui
-**17 Des 2026**, setelah M4–M11 dan tahap observasi S6/S7 dibangun di PC dev. Commit terakhir di GitHub: `20a0181`
-(paper trading, 14 Des); pekerjaan M4–M11 belum di-commit.
+**17 Des 2026**, setelah M4–M11 dan tahap observasi S6/S7 dibangun di PC dev. Pekerjaan itu di-commit dan di-push
+ke `origin/master` pada 17 Des 2026 sekitar 16:30 WIB: `611a432` (kode, migrasi `0013`–`0019`, test, konfigurasi) dan
+`313f7dc` (dokumentasi). Kode itu belum di-deploy ke laptop.
 
 Urutan baca: status (§2), mesin dan bot (§3), menyiapkan VPS (§4), lalu pekerjaan berikutnya (§6) serta keputusan
 dan tindakan yang menunggu Anda (§7).
@@ -53,16 +54,16 @@ posisi yang Anda pegang, setelah M2 (portofolio) dan M7 (agen risiko).
 | M3 harga dan valuasi: `/portfolio`, `/profit`, `/detail`; perbaikan R5, R6, R10, R12, R13 | Inti selesai, di-push. Ditunda: pasangan IDR Binance, Indodax `ticker_all`, JISDOR, snapshot per jam | `4003c5d`, `2337f2d` | [`PORTFOLIO.md`](PORTFOLIO.md#nilai-pasar-m3) |
 | Deploy ke laptop 12 Des 2026 03:30 WIB | Berhasil menurut Anda ("selesai"). Commit yang berjalan belum dicatat; yang diharapkan `3ed74c7` (M0–M3) | – | §3 |
 | **Paper trading 30 hari** (permintaan 14 Des 2026): engine, 7 akun, keputusan tiap 4 jam, laporan, pemeriksaan ulang, backtest (tahap S1–S5) | Di-commit dan di-push 14 Des. **Belum dikonfirmasi apakah versi ini sudah di-deploy ke laptop.** T0 Sab 19 Des 2026 07:00 WIB | `c737821`, `bf36b92`, `20a0181` | [`paper-trading/`](paper-trading/IMPLEMENTATION_PLAN.md), §6 |
-| S6 observasi berita dan sentimen: feed, GDELT, siaran pers BI, Fear & Greed, Bluesky (mati), baris laporan harian, label Q4 | Dibangun di PC dev 17 Des, belum di-commit. Aktif selama uji (`INTEL_ENABLED=true`), tidak mengirim pesan. Deploy target Rab 23 Des ±13:00 WIB | belum di-commit | [`paper-trading/OPERATIONS.md` §6–§8](paper-trading/OPERATIONS.md#6-deploy-s6s7-sebelum-hari-ke-7) |
-| S7 observasi risiko: snapshot 06:45 WIB, skenario, 3 risiko utama, kualitas alert hari 8–14, `paper-observe` | Dibangun di PC dev 17 Des, belum di-commit. Aktif bersama S6 | belum di-commit | [`paper-trading/OPERATIONS.md` §7](paper-trading/OPERATIONS.md#7-berita-sentimen-dan-risiko-di-laporan-harian) |
-| M4 Notification Orchestrator, laporan C, laporan E v2, `/contoh`; perbaikan R1, R2, R4, R7, R8, R11 | Dibangun di PC dev, belum di-commit. Mati selama uji (`NOTIFY_ORCHESTRATOR_ENABLED=false`, `ALERT_ORCHESTRATOR_MODE=off`). Dua baris baru laporan E (jalur notifikasi, ketersediaan sumber) baru tampil saat orchestrator menyala | belum di-commit | [`ARCHITECTURE.md`](ARCHITECTURE.md#notification-orchestrator-m4-service-notifier) |
-| M5 mesin TA: 20 pola, 9 cek konteks, S/R, regime; perbaikan R3, R14 | Dibangun di PC dev, belum di-commit. Mati (`TA_ENABLED=false`) | belum di-commit | [`SIGNALS.md`](SIGNALS.md#mesin-ta-m5-shadow) |
-| M6 riset: backfill dengan checksum, event study, walk-forward, outcome live; reproduksi Phase 2 sama persis | Dibangun di PC dev, belum di-commit. Outcome live mati (`RESEARCH_OUTCOMES_ENABLED=false`) | belum di-commit | [`SIGNALS.md`](SIGNALS.md#riset-dan-validasi-m6) |
-| M7 agen risiko, template B, pengingat, `/detail` lengkap | Dibangun di PC dev, belum di-commit. Runner mati (`RISK_ENABLED=false`); `/detail` lengkap aktif | belum di-commit | [`PORTFOLIO.md`](PORTFOLIO.md#risiko-posisi-m7) |
-| M8 universe, `/watchlist`, scanner peluang, template A | Dibangun di PC dev, belum di-commit. Mati (`UNIVERSE_ENABLED=false`, `OPPORTUNITY_ENABLED=false`). Paper trade peluang A/B belum dibuat | belum di-commit | [`ARCHITECTURE.md`](ARCHITECTURE.md#universe-dan-peluang-m8) |
-| M9 agen berita: routing P0/P2/P3, template D, Gemini berbudget | Dibangun di PC dev, belum di-commit. Gemini mati (`INTEL_LLM_ENABLED=false`); request berita tidak terkirim selama orchestrator mati | belum di-commit | [`ARCHITECTURE.md`](ARCHITECTURE.md#berita-s6-m9-service-news) |
-| M10 agen komunitas: baseline Bluesky, divergensi, `community_spike` | Dibangun di PC dev, belum di-commit. Mati (`INTEL_JETSTREAM_ENABLED=false`) sampai bandwidth diukur | belum di-commit | [`ARCHITECTURE.md`](ARCHITECTURE.md#komunitas-s6-m10-service-news) |
-| M11 opsional | Pembacaan kalimat bebas dengan Gemini dibuat, mati (`BOT_NL_LLM_FALLBACK=false`). Tidak dibuat: grafik Pillow (dependency baru), Ajaib API publik (HTTP 403 dari jaringan ini), Reddit (sumber ditolak) | belum di-commit | [`ARCHITECTURE.md`](ARCHITECTURE.md#gemini-m9-m11) |
+| S6 observasi berita dan sentimen: feed, GDELT, siaran pers BI, Fear & Greed, Bluesky (mati), baris laporan harian, label Q4 | Di-commit dan di-push 17 Des, belum di-deploy ke laptop. Aktif selama uji (`INTEL_ENABLED=true`), tidak mengirim pesan. Deploy: sebaiknya sebelum T0 (paling lambat Jum 18 Des), bila tidak Rab 23 Des ±13:00 WIB (§7.1) | `611a432` | [`paper-trading/OPERATIONS.md` §6–§8](paper-trading/OPERATIONS.md#6-deploy-s6s7-sebelum-hari-ke-7) |
+| S7 observasi risiko: snapshot 06:45 WIB, skenario, 3 risiko utama, kualitas alert hari 8–14, `paper-observe` | Di-commit dan di-push 17 Des, belum di-deploy ke laptop. Aktif bersama S6 | `611a432` | [`paper-trading/OPERATIONS.md` §7](paper-trading/OPERATIONS.md#7-berita-sentimen-dan-risiko-di-laporan-harian) |
+| M4 Notification Orchestrator, laporan C, laporan E v2, `/contoh`; perbaikan R1, R2, R4, R7, R8, R11 | Di-commit dan di-push 17 Des, belum di-deploy ke laptop. Mati selama uji (`NOTIFY_ORCHESTRATOR_ENABLED=false`, `ALERT_ORCHESTRATOR_MODE=off`). Dua baris baru laporan E (jalur notifikasi, ketersediaan sumber) baru tampil saat orchestrator menyala | `611a432` | [`ARCHITECTURE.md`](ARCHITECTURE.md#notification-orchestrator-m4-service-notifier) |
+| M5 mesin TA: 20 pola, 9 cek konteks, S/R, regime; perbaikan R3, R14 | Di-commit dan di-push 17 Des, belum di-deploy ke laptop. Mati (`TA_ENABLED=false`) | `611a432` | [`SIGNALS.md`](SIGNALS.md#mesin-ta-m5-shadow) |
+| M6 riset: backfill dengan checksum, event study, walk-forward, outcome live; reproduksi Phase 2 sama persis | Di-commit dan di-push 17 Des, belum di-deploy ke laptop. Outcome live mati (`RESEARCH_OUTCOMES_ENABLED=false`) | `611a432` | [`SIGNALS.md`](SIGNALS.md#riset-dan-validasi-m6) |
+| M7 agen risiko, template B, pengingat, `/detail` lengkap | Di-commit dan di-push 17 Des, belum di-deploy ke laptop. Runner mati (`RISK_ENABLED=false`); `/detail` lengkap aktif | `611a432` | [`PORTFOLIO.md`](PORTFOLIO.md#risiko-posisi-m7) |
+| M8 universe, `/watchlist`, scanner peluang, template A | Di-commit dan di-push 17 Des, belum di-deploy ke laptop. Mati (`UNIVERSE_ENABLED=false`, `OPPORTUNITY_ENABLED=false`). Paper trade peluang A/B belum dibuat | `611a432` | [`ARCHITECTURE.md`](ARCHITECTURE.md#universe-dan-peluang-m8) |
+| M9 agen berita: routing P0/P2/P3, template D, Gemini berbudget | Di-commit dan di-push 17 Des, belum di-deploy ke laptop. Gemini mati (`INTEL_LLM_ENABLED=false`); request berita tidak terkirim selama orchestrator mati | `611a432` | [`ARCHITECTURE.md`](ARCHITECTURE.md#berita-s6-m9-service-news) |
+| M10 agen komunitas: baseline Bluesky, divergensi, `community_spike` | Di-commit dan di-push 17 Des, belum di-deploy ke laptop. Mati (`INTEL_JETSTREAM_ENABLED=false`) sampai bandwidth diukur | `611a432` | [`ARCHITECTURE.md`](ARCHITECTURE.md#komunitas-s6-m10-service-news) |
+| M11 opsional | Di-commit dan di-push 17 Des, belum di-deploy ke laptop. Pembacaan kalimat bebas dengan Gemini dibuat, mati (`BOT_NL_LLM_FALLBACK=false`). Tidak dibuat: grafik Pillow (dependency baru), Ajaib API publik (HTTP 403 dari jaringan ini), Reddit (sumber ditolak) | `611a432` | [`ARCHITECTURE.md`](ARCHITECTURE.md#gemini-m9-m11) |
 
 Modul kalender makro (agenda FOMC/BLS) tidak dibuat. Status per milestone dengan hal yang belum selesai:
 [`upgrade/IMPLEMENTATION_PLAN.md`](upgrade/IMPLEMENTATION_PLAN.md#status-m4m11-per-17-des-2026).
@@ -99,8 +100,8 @@ Angka terakhir:
 
 | Mesin | Peran | Bot (token di `.env`) | Keadaan 17 Des 2026 |
 |---|---|---|---|
-| Laptop Lenovo Z480, Linux Mint | Produksi 24/7 | @cnyocrypto_bot (token produksi) | Deploy 12 Des 03:30 WIB berhasil menurut Anda. Commit yang berjalan belum dicatat (diharapkan `3ed74c7`, skema `0011`). Versi paper trading (`20a0181`, skema `0012`) belum dipastikan sudah di-deploy |
-| PC Windows + WSL2 Ubuntu 24.04 | Development | @edwinfebrianto66crypto_bot (token dev) | Stack dev mati. Kode M4–M11 ada di working tree, belum di-commit; test integrasi berjalan di stack test terpisah. Jaringannya memakai firewall Fortinet: banyak domain kripto diblokir dan TLS ke `cnyopanda.my.id` dicegat |
+| Laptop Lenovo Z480, Linux Mint | Produksi 24/7 | @cnyocrypto_bot (token produksi) | Deploy 12 Des 03:30 WIB berhasil menurut Anda. Commit yang berjalan belum dicatat (diharapkan `3ed74c7`, skema `0011`). Versi paper trading (`20a0181`, skema `0012`) belum dipastikan sudah di-deploy. Kode M4–M11 dan S6/S7 (`611a432`, skema `0019`) belum di-deploy |
+| PC Windows + WSL2 Ubuntu 24.04 | Development | @edwinfebrianto66crypto_bot (token dev) | Stack dev mati. Kode M4–M11 di-commit dan di-push 17 Des 2026 (`611a432`); test integrasi berjalan di stack test terpisah. Jaringannya memakai firewall Fortinet: banyak domain kripto diblokir dan TLS ke `cnyopanda.my.id` dicegat |
 | VPS rumah (lewat Cloudflare, `cnyopanda.my.id`) | Tempat development berikutnya | Belum dikonfirmasi. Ringkasan berita datang dari bot dev, jadi kemungkinan token dev | Menjalankan service `news`. Commit dan mesinnya belum dikonfirmasi |
 
 Aturan:
@@ -126,10 +127,13 @@ docker compose exec -T timescaledb psql -U postgres -d crypto_intel -t -c "SELEC
 
 1. **Versi paper trading** (`20a0181`, skema `0012_paper_trading`), bila belum berjalan: paling lambat Jum 18 Des
    sekitar 07:00 WIB, supaya `paper-select` sempat jalan 24 jam sebelum T0. Lalu `paper-create`, `paper-select`, dan
-   `paper-freeze` ([`OPERATIONS.md` §1](paper-trading/OPERATIONS.md#1-sebelum-mulai-hari-0)).
-2. **S6/S7 bersama kode M4–M11** (skema `0019_intel`), setelah Anda mengizinkan commit dan push dan mengonfirmasi
-   isi deploy-nya (§7.1): Rab 23 Des sekitar 13:00 WIB, di luar jam keputusan
-   ([`OPERATIONS.md` §6](paper-trading/OPERATIONS.md#6-deploy-s6s7-sebelum-hari-ke-7)).
+   `paper-freeze` ([`OPERATIONS.md` §1](paper-trading/OPERATIONS.md#1-sebelum-mulai-hari-0)). Sejak 17 Des,
+   `git pull --ff-only` dan `deploy.sh` (tanpa `--no-pull`) mengambil `origin/master`, jadi deploy ini ikut membawa
+   `611a432` dan sekaligus menjadi deploy butir 2.
+2. **S6/S7 bersama kode M4–M11** (`611a432`, skema `0019_intel`; di-commit dan di-push 17 Des 2026, belum
+   di-deploy), setelah Anda mengonfirmasi isi deploy-nya (§7.1 butir 2): sebaiknya sebelum T0, paling lambat Jum
+   18 Des sebelum `paper-create`, `paper-select`, dan `paper-freeze`; bila tidak, Rab 23 Des sekitar 13:00 WIB, di
+   luar jam keputusan ([`OPERATIONS.md` §6](paper-trading/OPERATIONS.md#6-deploy-s6s7-sebelum-hari-ke-7)).
 
 Untuk kedua deploy:
 
@@ -228,7 +232,8 @@ Rancangan, rencana, dan cara menjalankan: [`paper-trading/`](paper-trading/BLUEP
 3. Selama uji: jangan mengubah 11 modul di `RunConfig.frozen_modules` (`backend/app/paper/config.py` dan seterusnya,
    [`OPERATIONS.md` §2](paper-trading/OPERATIONS.md#2-selama-uji)) tanpa `paper-accept-code`. Kode M4–M11 tidak
    menyentuh modul itu; `backend/tests/unit/test_frozen_code_guard.py` mengunci hash kode `d5fac447…`.
-4. Izin commit dan push M4–M11 dan S6/S7 serta konfirmasi isi deploy-nya (§7.1), lalu deploy sebelum hari ke-7
+4. ~~Izin commit dan push M4–M11 dan S6/S7~~ Diberikan; di-push 17 Des 2026 (`611a432`). Masih menunggu:
+   konfirmasi isi deploy-nya (§7.1 butir 2), lalu deploy, sebaiknya sebelum T0 dan paling lambat sebelum hari ke-7
    (§6.1).
 5. Hari 30: `paper-report --labels - < labels.csv`, yang juga mengukur Q4 dari label Anda, lalu lengkapi analisis
    laporan akhir ([`OPERATIONS.md` §3](paper-trading/OPERATIONS.md#3-hari-30)).
@@ -273,7 +278,7 @@ Jadwal menyalakan (usulan):
   ≥ 99,5%). Mesin TA dan agen risiko hanya menulis baris, dan selama orchestrator mati request-nya tidak terkirim.
 - Perbaikan alert pasar R1, R2, R3, R4, R7, R8, dan R11 tidak punya saklar, dan R14 menyala secara default
   (`INGEST_REPAIRED_EVENTS=true`). Semuanya aktif sejak deploy 23 Des, sebelum evaluasi alert hari 8–14
-  ([`ARCHITECTURE.md`](ARCHITECTURE.md#perbaikan-cacat-alert-des-2026-kode-belum-di-commit)). Urutan ini menunggu
+  ([`ARCHITECTURE.md`](ARCHITECTURE.md#perbaikan-cacat-alert-des-2026-611a432)). Urutan ini menunggu
   konfirmasi Anda (§7.1 butir 2).
 
 ### 6.2 Sebelum push dinyalakan
@@ -298,8 +303,8 @@ bertombol dikirim langsung, dan dedupe memakai ID event yang sama dengan balasan
 
 ### 7.1 Keputusan yang menunggu Anda
 
-1. **Izin commit dan push.** Kode M4–M11 dan S6/S7 hanya ada di working tree PC dev. Deploy 23 Des baru bisa
-   dilakukan setelah kode itu di-commit dan di-push.
+1. ~~**Izin commit dan push.**~~ Diberikan; di-push 17 Des 2026 ke `origin/master` (`611a432` kode, `313f7dc`
+   dokumentasi). Kode itu belum di-deploy ke laptop.
 2. **Isi deploy sebelum hari ke-7.** Semua service backend memakai satu image (`crypto-intel/backend:local`), dan
    `deploy.sh` membangun ulang image itu lalu membuat ulang container setiap service yang memakainya. Deploy Rab
    23 Des karena itu membawa semua kode sekaligus, bukan hanya S6/S7:
@@ -338,11 +343,11 @@ bertombol dikirim langsung, dan dedupe memakai ID event yang sama dengan balasan
 | Kapan | Siapa | Tindakan |
 |---|---|---|
 | Sekarang | Anda | Kabari commit yang berjalan di laptop (pesan "✅ Deploy … selesai" 12 Des, atau `git log -1 --oneline`), dan apakah versi paper trading 14 Des sudah di-deploy |
-| Sekarang | Anda | Keputusan 1 dan 2 di §7.1: izin commit dan push, dan isi deploy 23 Des |
+| Sekarang | Anda | ~~Keputusan 1 di §7.1: izin commit dan push~~ Diberikan; di-push 17 Des 2026. Keputusan 2 di §7.1: isi dan waktu deploy (sebaiknya sebelum T0, paling lambat Jum 18 Des; bila tidak, Rab 23 Des) |
 | Sekarang | Anda | Jawab apakah perlu latihan uji pemulihan sebelum T0 (ditanyakan 14 Des) |
 | Paling lambat Jum 18 Des sekitar 07:00 WIB | Anda, di laptop | Deploy versi paper trading bila belum, lalu `paper-create`, `paper-select`, `paper-freeze` ([`OPERATIONS.md` §1](paper-trading/OPERATIONS.md#1-sebelum-mulai-hari-0)) |
 | Sab 19 Des 07:00 WIB | laptop | T0 uji paper trading; selesai Sen 18 Jan 2027 07:00 WIB |
-| Rab 23 Des sekitar 13:00 WIB | Anda, di laptop | Setelah keputusan 1 dan 2: deploy S6/S7, cek sumber berita, lalu `fng-backfill` ([`OPERATIONS.md` §6](paper-trading/OPERATIONS.md#6-deploy-s6s7-sebelum-hari-ke-7)) |
+| Rab 23 Des sekitar 13:00 WIB | Anda, di laptop | Bila belum di-deploy sebelum T0, setelah keputusan 2: deploy S6/S7, cek sumber berita, lalu `fng-backfill` ([`OPERATIONS.md` §6](paper-trading/OPERATIONS.md#6-deploy-s6s7-sebelum-hari-ke-7)) |
 | Kam 24 Des 07:05 WIB | Anda | Laporan harian memuat baris berita, Fear & Greed, dan risiko utama |
 | 26 Des – 1 Jan (hari 8–14) | sistem | Kualitas alert pasar disimpan tiap hari (S7) |
 | Sebelum Sab 2 Jan 2027 | Anda | Keputusan 7 di §7.1: jadwal menyalakan saklar |

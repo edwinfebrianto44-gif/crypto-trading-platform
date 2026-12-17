@@ -6,7 +6,8 @@ data produksi, waktu berjalan, atau input pengguna.
 Rencana validasi: [`IMPLEMENTATION_PLAN.md` §4](IMPLEMENTATION_PLAN.md#4-rencana-validasi-phase-6). Sumber laporan
 ini: laporan paket M4–M11 dan tahap S6/S7 paper trading (14–17 Des 2026, PC dev),
 [enam perbaikan integrasi](PHASE5_WORKLOG.md#perbaikan-integrasi-17-des-2026) sesudahnya (17 Des), serta
-[catatan kerja](PHASE5_WORKLOG.md#m4m11-dan-tahap-s6s7-1417-des-2026-pc-dev). Kode M4–M11 belum di-commit.
+[catatan kerja](PHASE5_WORKLOG.md#m4m11-dan-tahap-s6s7-1417-des-2026-pc-dev). Kode M4–M11 di-commit dan di-push
+17 Des 2026 (`611a432`) dan belum di-deploy ke laptop.
 
 ## 1. Ringkasan
 

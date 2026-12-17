@@ -62,7 +62,7 @@ dan biaya yang sama. Metrik: BLUEPRINT §9. Kriteria status: BLUEPRINT §10, den
 | `config_sha256` bila asetnya BTC, ETH, SOL, BNB, XRP | `1d043aa786edc6c71d6a8a60eaba28ffce83ae149ad70145a5a4aa2d30a0edf1` |
 | `code_sha256` (11 modul di `RunConfig.frozen_modules`) | `d5fac44737df579b96b02206afe49a1dffad34788e6add8bb5e5d7736caf3834` |
 
-Kedua hash dihitung 14 Des 2026 di PC dev dari kode yang menunggu izin commit. Bila `paper-select` memilih aset lain,
+Kedua hash dihitung 14 Des 2026 di PC dev dari kode yang menunggu izin commit (di-commit 14 Des 2026, `bf36b92`). Bila `paper-select` memilih aset lain,
 `config_sha256` berbeda; nilai resminya dicetak `paper-freeze`. Hash kode dihitung dari isi file sumber, jadi sama di PC
 dev dan di laptop untuk commit yang sama. Bila salah satu dari 11 modul itu berubah sebelum `paper-freeze`, nilai baru
 dicatat di sini beserta alasannya.

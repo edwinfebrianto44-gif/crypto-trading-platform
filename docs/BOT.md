@@ -3,7 +3,8 @@
 Service `bot` menerima pesan dari chat pribadi Anda dan menjawab perintah (milestone M1 dari
 [`IMPLEMENTATION_PLAN.md`](upgrade/IMPLEMENTATION_PLAN.md)). Pencatatan dan valuasi portofolio (M2–M3) ada
 di [`PORTFOLIO.md`](PORTFOLIO.md). `/contoh` (M4) dan `/watchlist` (M8) dijelaskan di
-[bawah](#perintah-m4-dan-m8); kodenya ada di PC dev dan belum di-commit.
+[bawah](#perintah-m4-dan-m8); kodenya di-commit dan di-push 17 Des 2026 (`611a432`) dan belum di-deploy ke
+laptop.
 
 ## Perintah
 

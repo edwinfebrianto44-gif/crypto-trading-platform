@@ -69,7 +69,8 @@ dua. Tabel di atas sudah memakai nomor baru. M9 dibangun di service `news` yang 
 Semua milestone di bawah dibangun di PC dev pada 14–17 Des 2026 atas permintaan pengguna ("lanjutkan M5-M11 sampai
 selesai semua"; M4, S6, dan S7 ikut karena pesan M5, M7, M8, M9 bergantung pada M4, dan S6/S7 adalah tahap observasi
 uji paper trading). Kode, test, ruff, dan mypy lulus per paket dan pada run lengkap final 17 Des
-([`VALIDATION_REPORT.md` §3](VALIDATION_REPORT.md#3-angka-test-dari-laporan-paket)); **belum di-commit**. Selama uji
+([`VALIDATION_REPORT.md` §3](VALIDATION_REPORT.md#3-angka-test-dari-laporan-paket)); **di-commit dan di-push 17 Des 2026
+(`611a432`), belum di-deploy ke laptop**. Selama uji
 paper trading hanya S6 dan S7 yang aktif. Bukti uji: [`VALIDATION_REPORT.md`](VALIDATION_REPORT.md). Catatan kerja:
 [`PHASE5_WORKLOG.md`](PHASE5_WORKLOG.md#m4m11-dan-tahap-s6s7-1417-des-2026-pc-dev).
 
@@ -283,8 +284,9 @@ lalu smoke test milestone (`/status`, satu transaksi simulasi, laporan E) → pa
 4. Cabut token GitHub lama.
 5. Catat fee dari rincian satu order beli dan satu order jual di Ajaib bila sempat.
 6. Opsional: jalankan dua query di §14 `REPOSITORY_AUDIT.md` di laptop.
-7. Untuk M4–M11 (17 Des 2026): izin commit dan push, konfirmasi isi deploy 23 Des (perbaikan alert pasar dan kode
-   pengiriman M4 ikut ter-deploy), konfirmasi 9 kategori berita, label 50–100 judul berita (Q4), pengukuran bandwidth
+7. Untuk M4–M11 (17 Des 2026): ~~izin commit dan push~~ Diberikan; di-push 17 Des 2026 (`611a432`). Masih
+   menunggu: konfirmasi isi dan waktu deploy (perbaikan alert pasar dan kode pengiriman M4 ikut ter-deploy; sebaiknya
+   sebelum T0, bila tidak Rab 23 Des), konfirmasi 9 kategori berita, label 50–100 judul berita (Q4), pengukuran bandwidth
    Jetstream, jadwal menyalakan saklar, dan izin cron riset mingguan. Rinciannya:
    [`HANDOFF.md` §7.1](../HANDOFF.md#71-keputusan-yang-menunggu-anda); tanggalnya di
    [§7.2](../HANDOFF.md#72-jadwal).

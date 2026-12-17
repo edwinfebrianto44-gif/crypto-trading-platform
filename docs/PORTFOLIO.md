@@ -5,7 +5,8 @@ menilainya dengan harga IDR. Ini milestone M2 (ledger) dan M3 (harga dan valuasi
 [`IMPLEMENTATION_PLAN.md`](upgrade/IMPLEMENTATION_PLAN.md). Bot tidak pernah mengeksekusi transaksi.
 Rancangan lengkap: [`TELEGRAM_COMMAND_DESIGN.md`](upgrade/TELEGRAM_COMMAND_DESIGN.md) §4–7 dan
 [`DATABASE_DESIGN.md`](upgrade/DATABASE_DESIGN.md) §2–5. Risiko posisi (M7), `/detail` lengkap, dan laporan
-portofolio harian (M4) ada di [bagian akhir](#risiko-posisi-m7); kodenya di PC dev dan belum di-commit.
+portofolio harian (M4) ada di [bagian akhir](#risiko-posisi-m7); kodenya di-commit dan di-push 17 Des 2026
+(`611a432`) dan belum di-deploy ke laptop.
 
 ## Perintah
 

@@ -39,7 +39,7 @@ laptop belum dikonfirmasi. Status per tahap pada 14 Des 2026:
 | S4 | Selesai: laporan harian, mingguan, transaksi, insiden, `/paper`, generator laporan akhir. Akun pembanding `signal_v1` belum dibuat (opsional); aturan v1 tetap tercatat di `paper_trades` |
 | S5 | Selesai: backtest 12 bulan, diulang dengan kode final dan angkanya sama ([`PREREGISTRATION.md` §3](PREREGISTRATION.md#3-yang-sudah-dilihat-sebelum-pembekuan)); E2E dengan Telegram tiruan dan data Binance asli; hash pra-registrasi terisi; 922 unit test dan 1.044 test container lulus ([verifikasi](evidence/verification-2026-12-14.md)); digest berita 15 menit dimatikan (keputusan 7). Di-commit dan di-push 14 Des; deploy ke laptop belum dikonfirmasi |
 
-Status S6 dan S7 per 17 Des 2026, di PC dev, belum di-commit:
+Status S6 dan S7 per 17 Des 2026 (di-commit dan di-push 17 Des 2026, `611a432`; belum di-deploy ke laptop):
 
 | Tahap | Status |
 |---|---|
@@ -131,7 +131,8 @@ Uji ini berjalan di hari 22–29 di laptop produksi, dengan persetujuan Anda dan
   - M6: metrik;
   - M7: risiko dan skenario, tanpa push;
   - M9–M10: berita dan sentimen dalam mode observasi.
-- Kode M4–M11 dibangun di PC dev pada 14–17 Des 2026, belum di-commit. Selama uji semuanya mati kecuali S6 dan S7;
+- Kode M4–M11 dibangun di PC dev pada 14–17 Des 2026, di-commit dan di-push 17 Des 2026 (`611a432`), dan belum
+  di-deploy ke laptop. Selama uji semuanya mati kecuali S6 dan S7;
   urutan menyalakannya ada di [`HANDOFF.md` §6](../HANDOFF.md#6-pekerjaan-berikutnya-uji-paper-trading-30-hari-dan-saklar-m4m11).
 - Nomor migrasi menjadi `0012_paper_trading` dan `0013_intel_shadow`; M4–M11 memakai `0014`–`0019`.
 - [`IMPLEMENTATION_PLAN.md`](../upgrade/IMPLEMENTATION_PLAN.md) dan [`HANDOFF.md`](../HANDOFF.md) diperbarui 14 dan
@@ -144,9 +145,10 @@ Uji ini berjalan di hari 22–29 di laptop produksi, dengan persetujuan Anda dan
 3. Kabari apakah versi paper trading (14 Des) sudah di-deploy di laptop (`git log -1 --oneline` di laptop). Bila
    belum, deploy paling lambat Jum 18 Des sekitar 07:00 WIB, lalu `paper-create`, `paper-select` (sekitar 24 jam
    sebelum T0), dan `paper-freeze` ([`OPERATIONS.md` §1](OPERATIONS.md#1-sebelum-mulai-hari-0)).
-4. Izin commit dan push kode S6/S7 dan M4–M11, dan konfirmasi bahwa deploy itu boleh membawa semua kode sekaligus,
-   termasuk perbaikan alert pasar sebelum evaluasi alert hari 8–14
-   ([`HANDOFF.md` §7.1](../HANDOFF.md#71-keputusan-yang-menunggu-anda)). Lalu deploy Rab 23 Des sekitar 13:00 WIB
+4. ~~Izin commit dan push kode S6/S7 dan M4–M11~~ Diberikan; di-push 17 Des 2026 (`611a432`). Masih menunggu:
+   konfirmasi bahwa deploy itu boleh membawa semua kode sekaligus, termasuk perbaikan alert pasar sebelum evaluasi
+   alert hari 8–14 ([`HANDOFF.md` §7.1](../HANDOFF.md#71-keputusan-yang-menunggu-anda)). Lalu deploy, sebaiknya
+   sebelum T0 (paling lambat Jum 18 Des, sebelum `paper-create`); bila tidak, Rab 23 Des sekitar 13:00 WIB
    ([`OPERATIONS.md` §6](OPERATIONS.md#6-deploy-s6s7-sebelum-hari-ke-7)).
 5. Jadwal uji pemulihan di hari 22–29, dan jawaban apakah perlu latihan sebelum T0 (ditanyakan 14 Des).
 6. Label untuk 50–100 judul berita sebelum hari 30 dan konfirmasi 9 kategori berita

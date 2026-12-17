@@ -2,7 +2,8 @@
 
 PostgreSQL 16 + TimescaleDB 2.32.2 (`timescale/timescaledb:2.32.2-pg16`). Semua waktu disimpan sebagai
 `timestamptz` (UTC). Skema lengkap yang direncanakan ada di blueprint §9.2; tabel di bawah adalah yang sudah dibuat.
-Migrasi `0013`–`0019` (M4–M11 dan observasi S6/S7, 15–16 Des 2026) ada di PC dev dan belum di-commit.
+Migrasi `0013`–`0019` (M4–M11 dan observasi S6/S7, 15–16 Des 2026) di-commit dan di-push 17 Des 2026
+(`611a432`); belum di-deploy ke laptop.
 
 ## Role
 

@@ -8,10 +8,10 @@ Status per 17 Des 2026: M0 (backup, deploy), M1 (perintah Telegram `/status`, `/
 `/beli`, `/jual`, `/riwayat`, dan lainnya), dan inti M3 (nilai pasar: `/portfolio`, `/profit`, `/detail`)
 selesai; deploy ke laptop 12 Des berhasil. Aturan sinyal BELI/JUAL v1 hanya berjalan sebagai paper trading karena
 gagal uji, jadi tidak dikirim. Uji paper trading 30 hari dengan uang virtual di-commit 14 Des; T0 Sabtu 19 Des 2026
-07:00 WIB. M4–M11 dan tahap observasi S6/S7 dibangun di PC dev dan belum di-commit. Selama uji paper trading hanya
-S6 (berita dan Fear & Greed) dan S7 (risiko) yang aktif; fitur lain mati lewat saklar di `.env`
-([`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#saklar-fitur)). Status lengkap, mesin yang dipakai, dan cara
-melanjutkan: [`docs/HANDOFF.md`](docs/HANDOFF.md).
+07:00 WIB. M4–M11 dan tahap observasi S6/S7 di-commit dan di-push 17 Des 2026 (`611a432`), tetapi belum di-deploy
+ke laptop. Selama uji paper trading hanya S6 (berita dan Fear & Greed) dan S7 (risiko) yang aktif; fitur lain mati
+lewat saklar di `.env` ([`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#saklar-fitur)). Status lengkap, mesin yang
+dipakai, dan cara melanjutkan: [`docs/HANDOFF.md`](docs/HANDOFF.md).
 
 Rencana upgrade: [`docs/upgrade/IMPLEMENTATION_PLAN.md`](docs/upgrade/IMPLEMENTATION_PLAN.md). Rencana awal:
 [`docs/blueprint/01-implementation-blueprint.md`](docs/blueprint/01-implementation-blueprint.md).
@@ -32,8 +32,9 @@ Rencana upgrade: [`docs/upgrade/IMPLEMENTATION_PLAN.md`](docs/upgrade/IMPLEMENTA
 | `news` | Runner berita (S6, `INTEL_ENABLED`): feed RSS, GDELT, siaran pers Bank Indonesia, dan Fear & Greed disimpan untuk laporan harian paper trading; tidak mengirim pesan. Bluesky dan label Gemini punya saklar sendiri dan mati. Ringkasan berita lama tiap 15 menit mati (`NEWS_DIGEST_ENABLED`) |
 | `paper` | Uji paper trading 30 hari dengan uang virtual Rp500.000: keputusan tiap 4 jam, benchmark, laporan harian dan mingguan, pemeriksaan ulang otomatis, observasi risiko harian 06:45 WIB (S7) |
 
-Bagian M4–M11 dan S6/S7 di tabel ini ada di kode PC dev yang belum di-commit. Di laptop bagian itu baru berjalan
-setelah deploy S6/S7 (target Rabu 23 Des 2026).
+Bagian M4–M11 dan S6/S7 di tabel ini di-commit dan di-push 17 Des 2026 (`611a432`), tetapi belum di-deploy ke
+laptop. Di laptop bagian itu baru berjalan setelah deploy S6/S7: sebaiknya sebelum T0 (paling lambat Jum 18 Des),
+bila tidak Rabu 23 Des 2026 sekitar 13:00 WIB ([`docs/HANDOFF.md` §7.1](docs/HANDOFF.md#71-keputusan-yang-menunggu-anda)).
 
 ## Menjalankan (localhost dengan Docker di WSL2, atau VPS Linux)
 
@@ -51,7 +52,7 @@ Detail deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 ## Perintah operasional
 
 Semua perintah dijalankan sebagai `docker compose run --rm --no-deps <service> python -m app.cli <perintah>`.
-Daftar lengkap ada di docstring `backend/app/cli.py`. Perintah baru M4–M11 dan S6/S7 (kode belum di-commit):
+Daftar lengkap ada di docstring `backend/app/cli.py`. Perintah baru M4–M11 dan S6/S7 (`611a432`, belum di-deploy ke laptop):
 
 | Perintah | Isi | Dokumen |
 |---|---|---|

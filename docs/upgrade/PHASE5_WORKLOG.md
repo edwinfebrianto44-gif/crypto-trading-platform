@@ -3,8 +3,11 @@
 Rencana: [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md). M0 di-commit dan di-push pada 9 Des 2026
 atas izin pengguna ("lakukan commit push"). M1 di-commit dan di-push pada 10 Des 2026 atas izin pengguna
 ("commit push dulu"). M2 dan M3 di-commit dan di-push pada 10 Des 2026 ("commit push"). Paper trading di-commit dan
-di-push pada 14 Des 2026. M4–M11 dan tahap S6/S7 (14–17 Des 2026) belum di-commit
-([catatan](#m4m11-dan-tahap-s6s7-1417-des-2026-pc-dev)).
+di-push pada 14 Des 2026. M4–M11 dan tahap S6/S7 (14–17 Des 2026,
+[catatan](#m4m11-dan-tahap-s6s7-1417-des-2026-pc-dev)) di-commit dan di-push pada 17 Des 2026 sekitar 16:30 WIB atas
+izin pengguna ("git pull dulu di main baru lakukan commit push"): `611a432` (kode, migrasi `0013`–`0019`, test,
+konfigurasi) dan `313f7dc` (dokumentasi). Branch remote-nya `master` (tidak ada `main`); `git pull` tidak menemukan
+perubahan baru, jadi tidak ada konflik. Kode itu belum di-deploy ke laptop.
 
 Uji paper trading 30 hari (permintaan 14 Des 2026) dicatat di folder sendiri:
 [`paper-trading/IMPLEMENTATION_PLAN.md`](../paper-trading/IMPLEMENTATION_PLAN.md#status) dan
@@ -473,7 +476,7 @@ beku yang diubah.
   sama.
 - Butuh laptop: CoinDesk, Cointelegraph, Decrypt; URL feed M9 yang masih tebakan; bandwidth Jetstream; `ta-bench`
   dan beban universe 25 market.
-- Butuh Anda: izin commit dan push, konfirmasi isi deploy 23 Des (perbaikan alert pasar dan kode pengiriman M4 ikut
-  ter-deploy), konfirmasi kategori, label Q4, pengukuran bandwidth Jetstream, rotasi key Gemini, jadwal menyalakan
+- Butuh Anda: ~~izin commit dan push~~ Diberikan; di-push 17 Des 2026 (`611a432`). Masih menunggu: konfirmasi isi
+  dan waktu deploy (perbaikan alert pasar dan kode pengiriman M4 ikut ter-deploy), konfirmasi kategori, label Q4, pengukuran bandwidth Jetstream, rotasi key Gemini, jadwal menyalakan
   saklar, izin cron riset, tinjauan `/contoh` dan replay risiko sebelum push
   ([`HANDOFF.md` §7.1](../HANDOFF.md#71-keputusan-yang-menunggu-anda)).

@@ -5,7 +5,7 @@ ada pesan BELI/JUAL yang dikirim. Uji 12 bulan menunjukkan aturan ini **merugi j
 membeli lalu menahan**, dan tidak satu pun dari 36 uji lolos aturan klaim. Karena itu aturan v1 tidak boleh
 dikirim sebagai saran, apa pun hasil paper trading 14 hari.
 
-**Tambahan (17 Des 2026, PC dev, belum di-commit):** mesin TA M5 (20 pola candlestick dengan 9 cek konteks,
+**Tambahan (17 Des 2026; di-commit dan di-push `611a432`, belum di-deploy ke laptop):** mesin TA M5 (20 pola candlestick dengan 9 cek konteks,
 shadow) dan riset M6 (backfill dengan checksum, event study, walk-forward, outcome live). Reproduksi uji Phase 2
 cocok persis. Lihat [Mesin TA M5](#mesin-ta-m5-shadow) dan [Riset dan validasi](#riset-dan-validasi-m6).
 
@@ -188,7 +188,8 @@ percobaan tanpa koreksi akan menghasilkan temuan palsu ([riset Phase 2 §5.3](up
 
 ## Mesin TA M5 (shadow)
 
-Kode di PC dev, belum di-commit. Mati selama uji paper trading (`TA_ENABLED=false`); rencananya dinyalakan setelah
+Kode di-commit dan di-push 17 Des 2026 (`611a432`), belum di-deploy ke laptop. Mati selama uji paper trading
+(`TA_ENABLED=false`); rencananya dinyalakan setelah
 hari ke-14 uji (paling cepat 2 Jan 2027). Mesin ini tidak mengirim pesan. Pemakainya: agen risiko (support dan
 resistance), scanner peluang M8, laporan C, dan riset M6. Cara kerja runner:
 [`ARCHITECTURE.md`](ARCHITECTURE.md#mesin-ta-m5-service-analysis).
@@ -264,7 +265,7 @@ untuk semua market yang dipantau. Di PC dev hasilnya 0,64 detik tanpa cache dan 
 
 ## Riset dan validasi (M6)
 
-Kode di PC dev, belum di-commit. Semua perintah dijalankan dengan
+Kode di-commit dan di-push 17 Des 2026 (`611a432`), belum di-deploy ke laptop. Semua perintah dijalankan dengan
 `docker compose run --rm --no-deps analysis python -m app.cli research …`.
 
 | Perintah | Isi |
