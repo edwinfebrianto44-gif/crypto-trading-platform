@@ -234,3 +234,50 @@ async def test_a_slow_round_is_not_a_pause(clock: FakeClock) -> None:
     pauses.end()
     clock.advance(15)
     assert await pauses.begin() is None
+
+
+# --- outage intervals for report E v2 (WP-ORCH-INT) ---------------------------------------------------------
+
+
+async def test_recovery_after_a_down_alert_records_the_outage(world: World) -> None:
+    recorded: list[tuple[str, float, float]] = []
+
+    async def record(subject: str, start: float, end: float) -> None:
+        recorded.append((subject, start, end))
+
+    monitor = world.monitor(outages=record)
+    await world.run(monitor, 60, beating=True)
+    await world.run(monitor, 300, beating=False)
+    assert world.kinds == [NotificationKind.SERVICE_DOWN]
+    assert recorded == []
+    await world.run(monitor, 30, beating=True)
+    assert world.kinds[-1] is NotificationKind.SERVICE_RECOVERED
+    assert len(recorded) == 1
+    subject, start, end = recorded[0]
+    assert subject == "ingestor"
+    assert start < end <= world.clock.time()
+
+
+async def test_a_short_gap_without_alert_records_nothing(world: World) -> None:
+    recorded: list[tuple[str, float, float]] = []
+
+    async def record(subject: str, start: float, end: float) -> None:
+        recorded.append((subject, start, end))
+
+    monitor = world.monitor(outages=record)
+    await world.run(monitor, 60, beating=True)
+    await world.run(monitor, 60, beating=False)
+    await world.run(monitor, 60, beating=True)
+    assert world.sent == []
+    assert recorded == []
+
+
+async def test_a_failing_outage_recorder_does_not_block_the_recovery(world: World) -> None:
+    async def broken(subject: str, start: float, end: float) -> None:
+        raise ConnectionError("redis down")
+
+    monitor = world.monitor(outages=broken)
+    await world.run(monitor, 60, beating=True)
+    await world.run(monitor, 300, beating=False)
+    await world.run(monitor, 30, beating=True)
+    assert world.kinds == [NotificationKind.SERVICE_DOWN, NotificationKind.SERVICE_RECOVERED]

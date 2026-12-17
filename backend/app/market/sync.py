@@ -13,11 +13,15 @@ Holes that Binance itself cannot fill (trading halts) are remembered and not req
 
 The source only needs ``klines(symbol, timeframe, start_ms=, end_ms=)`` returning the first candles with
 ``start_ms <= open_time <= end_ms`` in order (Binance REST, Indodax OHLC history).
+
+``on_stored`` (optional) is awaited after each committed upsert with the candles it filled in: the candles
+that were missing before, not the stored ones a fetch range re-wrote between two holes. The ingestor uses it
+to announce gap-repaired candles to the analysis (R14). A failing hook is logged and never stops the sync.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Protocol
 
@@ -50,6 +54,7 @@ DEFAULT_HISTORY_DAYS: dict[Timeframe, int] = {
 }
 
 SeriesKey = tuple[int, Timeframe]
+StoredHook = Callable[["MarketRef", Timeframe, list["Candle"]], Awaitable[None]]
 
 
 class KlineSource(Protocol):
@@ -84,6 +89,7 @@ class CandleSync:
     clock: Clock
     history_days: dict[Timeframe, int] = field(default_factory=lambda: dict(DEFAULT_HISTORY_DAYS))
     on_progress: Callable[[], None] = lambda: None
+    on_stored: StoredHook | None = None
     _known_gaps: dict[SeriesKey, set[int]] = field(default_factory=dict)
     _history_checked: set[SeriesKey] = field(default_factory=set)
 
@@ -128,8 +134,11 @@ class CandleSync:
         ]
         result.missing_before = len(missing)
         fetched: set[int] = set()
+        holes = set(missing)
         for range_start, range_end in _ranges(missing, duration):
-            fetched |= await self._fetch_range(market, timeframe, range_start, range_end, result)
+            fetched |= await self._fetch_range(
+                market, timeframe, range_start, range_end, result, missing=holes
+            )
         if missing:
             newest_known = max(existing | fetched, default=None)
             self._remember_unfillable(key, market, missing, fetched, newest_known, result)
@@ -160,9 +169,18 @@ class CandleSync:
         return dt_to_ms(value) if value is not None else None
 
     async def _fetch_range(
-        self, market: MarketRef, timeframe: Timeframe, start: int, end: int, result: SyncResult
+        self,
+        market: MarketRef,
+        timeframe: Timeframe,
+        start: int,
+        end: int,
+        result: SyncResult,
+        *,
+        missing: set[int] | None = None,
     ) -> set[int]:
-        """Fetch and store closed candles with ``start <= open_time <= end``; return their open times."""
+        """Fetch and store closed candles with ``start <= open_time <= end``; return their open times.
+
+        ``missing``: the open times that were holes (None: every candle in the range was missing)."""
         fetched: set[int] = set()
         while start <= end:
             batch = await self.rest.klines(market.exchange_symbol, timeframe, start_ms=start, end_ms=end)
@@ -175,11 +193,29 @@ class CandleSync:
                 await upsert_candles(session, market.market_id, closed, source="rest")
             result.fetched += len(closed)
             fetched.update(c.open_time for c in closed)
+            if self.on_stored is not None:
+                filled = closed if missing is None else [c for c in closed if c.open_time in missing]
+                await self._announce(market, timeframe, filled)
             next_start = closed[-1].open_time + timeframe.duration_ms
             if next_start <= start:
                 break
             start = next_start
         return fetched
+
+    async def _announce(self, market: MarketRef, timeframe: Timeframe, filled: list[Candle]) -> None:
+        if self.on_stored is None or not filled:
+            return
+        try:
+            await self.on_stored(market, timeframe, filled)
+        except Exception as exc:
+            # The candles are stored; only the notice is lost. The sync must go on.
+            log.warning(
+                "stored-candle hook failed",
+                symbol=market.exchange_symbol,
+                timeframe=timeframe.value,
+                candles=len(filled),
+                error=f"{type(exc).__name__}: {exc}",
+            )
 
     def _remember_unfillable(
         self,

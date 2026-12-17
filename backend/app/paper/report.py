@@ -13,8 +13,9 @@ give stays None.
 - ``final_report_markdown``: the text of docs/paper-trading/PAPER_TRADING_30_DAY_FINAL_REPORT.md.
 
 Accounts are compared at one time, ``as_of``: the newest hour that every account has marked. Liquidation
-values (after exit costs) rank the accounts (§9). Fear & Greed has no stored source yet; ``fear_greed`` is
-the hook for it.
+values (after exit costs) rank the accounts (§9). The briefing also carries the S6/S7 observations as stored
+at ``now`` (SPEC §B.1, §B.2; CONTRACTS-S6S7 §3): verified news, Fear & Greed and Bluesky mentions from the
+intel tables (app/intel/queries.py), and the day's risk report from ``paper_observations``.
 """
 
 from __future__ import annotations
@@ -32,9 +33,12 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import defer
 
+from app.core.timefmt import WIB
+from app.intel import queries as intel
 from app.market.timeframes import Timeframe
 from app.models import PaperAccount, PaperDecision, PaperEquity, PaperEvent, PaperFill, PaperRun
 from app.models.market import candles
+from app.models.observations import PaperObservation
 from app.notifier.paper_templates import (
     EN_DASH,
     EXIT_HORIZONS,
@@ -75,6 +79,8 @@ BRIEFING_PATTERN_TIMEFRAMES = ("1h", "4h", "1d")
 MIN_PATTERN_CHECKS = 3  # of the five context checks (BLUEPRINT §7)
 # Without an hourly mark holding the asset, the briefing takes the newest Binance close x USDT/IDR this old.
 BRIEFING_PRICE_MAX_AGE = timedelta(hours=1)
+BRIEFING_NEWS = 3  # verified news items in the daily report (SPEC §B.1)
+RISK_OBSERVATION = "risk"  # paper_observations.kind of the daily risk report (CONTRACTS-S6S7 §1)
 HORIZONS = (("24h", timedelta(hours=24)), ("72h", timedelta(hours=72)), ("7d", timedelta(days=7)))
 RECENT_DECISIONS = 5
 FINAL_REPORT_NAME = "PAPER_TRADING_30_DAY_FINAL_REPORT.md"
@@ -276,13 +282,82 @@ async def _price_at(
 
 
 async def fear_greed(session: AsyncSession, *, now: datetime) -> dict[str, Any]:
-    """Fear & Greed for the briefing (BLUEPRINT §8, §11). No source is stored yet, so: not available.
+    """Fear & Greed for the briefing (BLUEPRINT §8, §11, §13): the newest ``fear_greed_daily`` value fetched
+    at or before ``now`` whose day is published by then (00:00 UTC + 1 h), with the value of 7 days earlier.
+    ``{"available": False}`` without one; never a guessed value."""
+    latest = await intel.fear_greed_latest(session, now=now)
+    if latest is None:
+        return {"available": False}
+    return {
+        "available": True,
+        "value": latest.value,
+        "classification": latest.classification,
+        "day": latest.day.isoformat(),
+        "value_7d": latest.value_7d,
+        "source": latest.source,
+    }
 
-    Hook: when the S6 observation module stores the Alternative.me index (``community_metrics``, migration
-    0013), read the newest value published at or before ``now`` here and return ``available: True`` with
-    ``value``, ``classification``, ``source`` ("Alternative.me") and ``as_of``. Never return a guessed value.
-    """
-    return {"available": False, "value": None, "classification": None, "source": None, "as_of": None}
+
+async def _news(session: AsyncSession, now: datetime) -> dict[str, Any] | None:
+    """Verified news of the 24 hours before ``now`` (SPEC §B.1); None while the intel runner has stored no
+    item in that time and fetched no source (the module is not running)."""
+    since = now - DAY
+    counts = await intel.news_counts(session, since=since, until=now)
+    if not counts.items and not await intel.intel_alive(session, now=now):
+        return None
+    items = await intel.verified_news(session, since=since, until=now, limit=BRIEFING_NEWS)
+    return {
+        "verified_24h": counts.verified,
+        "relevant_24h": counts.relevant,
+        "items": [
+            {
+                "title": item.title,
+                "impact": item.impact,
+                "sources": list(item.sources),
+                "first_seen_at": item.first_seen_at,
+                "assets": list(item.assets),
+                "verification": item.verification,
+            }
+            for item in items
+        ],
+    }
+
+
+async def _community(session: AsyncSession, assets: Sequence[str], now: datetime) -> dict[str, Any] | None:
+    """Bluesky mentions of the run's assets over 24 hours with the newest z-score; None without a bucket."""
+    view = await intel.community_24h(session, assets=assets, now=now)
+    if view is None:
+        return None
+    return {
+        "assets": [{"asset": row.asset, "mentions_24h": row.mentions, "z": row.z} for row in view.assets],
+        "since": view.since,
+    }
+
+
+async def _risks(session: AsyncSession, run_id: uuid.UUID, now: datetime) -> dict[str, Any] | None:
+    """The risk report (CONTRACTS-S6S7 §1) of the run for the WIB date of ``now``, stored at or before
+    ``now``: its ``report`` object plus ``as_of``. None without one."""
+    day_start = now.astimezone(WIB).replace(hour=0, minute=0, second=0, microsecond=0)
+    query = (
+        select(PaperObservation.as_of, PaperObservation.data)
+        .where(
+            PaperObservation.run_id == run_id,
+            PaperObservation.kind == RISK_OBSERVATION,
+            PaperObservation.as_of >= day_start,
+            PaperObservation.as_of < day_start + DAY,
+            PaperObservation.as_of <= now,
+            PaperObservation.created_at <= now,
+        )
+        .order_by(PaperObservation.as_of.desc(), PaperObservation.id.desc())
+        .limit(1)
+    )
+    row = (await session.execute(query)).first()
+    if row is None:
+        return None
+    body = row.data.get("report") if isinstance(row.data, Mapping) else None
+    if not isinstance(body, Mapping):
+        return None
+    return {**body, "as_of": row.as_of}
 
 
 # --- accounts --------------------------------------------------------------------------------------------
@@ -742,8 +817,9 @@ async def _briefing(
     return {
         "assets": rows,
         "fear_greed": await fear_greed(session, now=now),
-        "news": None,  # S6 observation module: verified news, not stored yet
-        "risks": None,  # S7 observation module: risk report, not stored yet
+        "news": await _news(session, now),
+        "community": await _community(session, assets, now),
+        "risks": await _risks(session, run.id, now),
     }
 
 

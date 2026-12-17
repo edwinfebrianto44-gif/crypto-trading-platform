@@ -21,6 +21,14 @@ from tests.conftest import BACKEND_DIR, RUN_INTEGRATION, WATCHLIST_FILE
 
 # ``portfolios`` is left out on purpose: the migration seeds ``utama`` and ``simulasi``.
 APP_TABLES = (
+    "portfolio_alerts",
+    "universe_snapshots",
+    "llm_calls",
+    "paper_observations",
+    "news_items",
+    "news_sources",
+    "community_metrics",
+    "fear_greed_daily",
     "paper_equity",
     "paper_fills",
     "paper_decisions",
@@ -37,8 +45,10 @@ APP_TABLES = (
     "portfolio_transactions",
     "telegram_updates",
     "bot_state",
+    "signal_outcomes",
     "ta_signals",
     "paper_trades",
+    "opportunities",
     "signal_stats",
     "alerts",
     "price_checks",

@@ -59,8 +59,14 @@ class Market(TimestampMixin, Base):
     is_active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"), nullable=False)
 
 
+WATCHLIST_SOURCES = ("seed", "user", "holding", "universe")
+
+
 class WatchlistItem(Base):
     __tablename__ = "watchlist"
+    __table_args__ = (
+        CheckConstraint("source IN ('seed', 'user', 'holding', 'universe')", name="source_valid"),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     asset_id: Mapped[int] = mapped_column(
@@ -76,3 +82,9 @@ class WatchlistItem(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
+    # Dynamic watchlist (migration 0018). ``source``: why the asset is watched (one row per asset;
+    # precedence user > holding > seed > universe); rows from before 0018 and from seeding are 'seed'.
+    # ``pinned`` rows are never deactivated by discovery; ``removed_at`` is set when the row is switched off.
+    source: Mapped[str] = mapped_column(Text, server_default=text("'seed'"), nullable=False)
+    pinned: Mapped[bool] = mapped_column(Boolean, server_default=text("false"), nullable=False)
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

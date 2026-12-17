@@ -24,8 +24,9 @@ from typing import Any
 
 from app.market.timeframes import HOUR_MS, WEEK_MS, Timeframe, floor_open_time
 
-# Stored in every alert's metrics. 1 (no field): raw-volume z, until 2026-12-09. 2: log-volume z.
-DETECTOR_VERSION = 2
+# Stored in every alert's metrics. 1 (no field): raw-volume z, until 2026-12-09. 2: log-volume z. 3: price
+# moves are confirmed by the first higher-timeframe candle that closes after the base candle (R3).
+DETECTOR_VERSION = 3
 EWMA_LAMBDA = 0.94
 MIN_RETURNS = 200
 SEED_RETURNS = 30
@@ -33,9 +34,8 @@ MIN_BASELINE = 20
 BASELINE_WEEKS = 8
 MAD_SCALE = 1.4826
 
-# Base timeframes and the candle that confirms a price move (blueprint §7 step 4): the higher-timeframe
-# candle containing it, except for 1h, where waiting for the 4h close could take three hours; there the
-# next 1h candle confirms.
+# Base timeframes and the timeframe whose candle confirms a price move (blueprint §7 step 4). 1h is confirmed
+# by the next 1h candle, because waiting for the 4h close could take three hours.
 CONFIRMING_TIMEFRAME: dict[Timeframe, Timeframe] = {
     Timeframe.M5: Timeframe.M15,
     Timeframe.M15: Timeframe.H1,
@@ -45,11 +45,18 @@ BASE_TIMEFRAMES: tuple[Timeframe, ...] = tuple(CONFIRMING_TIMEFRAME)
 
 
 def confirming_candle(timeframe: Timeframe, open_time_ms: int) -> tuple[Timeframe, int]:
-    """Timeframe and open time of the candle whose close confirms a price move on this candle."""
+    """Timeframe and open time of the candle whose close confirms a price move on this candle.
+
+    It is the first higher-timeframe candle that closes strictly after the base candle (R3): the containing
+    candle while the base candle is not its last part, otherwise the next one. A containing candle that closes
+    together with the base candle closes at the same price and would confirm any move.
+    """
     higher = CONFIRMING_TIMEFRAME[timeframe]
-    if higher is timeframe:
-        return timeframe, open_time_ms + timeframe.duration_ms
-    return higher, floor_open_time(open_time_ms, higher)
+    base_close = open_time_ms + timeframe.duration_ms
+    open_ = floor_open_time(open_time_ms, higher)
+    if open_ + higher.duration_ms <= base_close:
+        open_ += higher.duration_ms
+    return higher, open_
 
 
 # Minimum absolute move per base timeframe, in percent.

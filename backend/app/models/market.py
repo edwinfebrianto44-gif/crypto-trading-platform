@@ -38,12 +38,12 @@ candles = Table(
     Column("trades", Integer, nullable=True),
     Column("taker_buy_base", Double, nullable=True),
     Column("taker_buy_quote", Double, nullable=True),
-    # "rest" (backfill and gap repair) or "ws" (live stream).
+    # "rest" (backfill and gap repair), "ws" (live stream) or "bulk" (data.binance.vision archives, 0015).
     Column("source", Text, nullable=False),
     Column("ingested_at", DateTime(timezone=True), server_default=func.now(), nullable=False),
     PrimaryKeyConstraint("market_id", "timeframe", "open_time", name="pk_candles"),
     CheckConstraint(f"timeframe IN ({TIMEFRAMES_SQL})", name="timeframe_valid"),
-    CheckConstraint("source IN ('rest', 'ws')", name="source_valid"),
+    CheckConstraint("source IN ('rest', 'ws', 'bulk')", name="source_valid"),
     CheckConstraint(
         "low > 0 AND high >= greatest(open, close, low) AND low <= least(open, close, high)",
         name="ohlc_valid",

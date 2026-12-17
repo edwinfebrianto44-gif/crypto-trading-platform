@@ -8,6 +8,10 @@ from app/paper/report.py (the daily and weekly reports and the /paper reply). Ev
 Lists end with "… dan N lainnya": a renderer shortens its lists until the message fits Telegram's 4096
 characters, so ``fit_lines`` in templates.py does not have to cut whole lines.
 
+The daily report shows the S6/S7 observations next to the market briefing: Fear & Greed, Bluesky mentions,
+verified news and the main risks of the account ``utama``. A part that report.py could not fill (None) gets
+one short "belum tersedia" line.
+
 The text helpers (``reason_text``, ``trend_text`` and the others) return plain text. app/paper/report.py uses
 them for the Markdown of the final report too.
 """
@@ -109,6 +113,28 @@ CANCEL_TEXT = {
     "nothing_to_sell": "kantong tidak memegang aset untuk dijual",
 }
 EXIT_HORIZONS = (("24h", "24 jam"), ("72h", "72 jam"), ("7d", "7 hari"), ("end", "akhir"))
+# S6/S7 observations in the daily report (SPEC §B.1, §B.2; CONTRACTS-S6S7 §1, §3).
+NEWS_ITEMS_SHOWN = 3
+NEWS_SOURCES_SHOWN = 3
+IMPACT_TEXT = {
+    "VERY_NEGATIVE": "sangat negatif",
+    "NEGATIVE": "negatif",
+    "NEUTRAL": "netral",
+    "POSITIVE": "positif",
+    "VERY_POSITIVE": "sangat positif",
+    "UNCERTAIN": "belum pasti",
+}
+FNG_SOURCE_TEXT = {"alternative.me": "Alternative.me"}
+RISK_TEXT = {
+    "extreme_conditions": "Kondisi pasar ekstrem",
+    "news_negative": "Berita negatif",
+    "drawdown_excess": "Drawdown utama melebihi bh_ew5",
+    "liquidity": "Likuiditas",
+    "concentration": "Konsentrasi",
+    "volatility": "Volatilitas",
+    "scenario_loss": f"Rugi skenario {MINUS}20%",
+}
+LEVEL_TEXT = {"high": "tinggi", "medium": "sedang", "low": "rendah"}
 
 _TALLY = re.compile(r"^(?P<rule>X1|X2|N) (?P<met>\d+)/(?P<total>\d+)(?: \((?P<failed>[^)]*)\))?$")
 _BLOCKED = re.compile(r"^(?P<rule>X1|X2|N) blocked: (?P<block>\S+)$")
@@ -304,11 +330,125 @@ def account_text(account: Mapping[str, Any]) -> str:
 
 
 def fear_greed_text(fear_greed: Mapping[str, Any] | None) -> str:
+    """``Fear & Greed: 25/100 (Extreme Fear) · 7 hari lalu 31 · sumber Alternative.me`` (plain text)."""
     if not fear_greed or not fear_greed.get("available") or fear_greed.get("value") is None:
         return "Fear & Greed: belum tersedia"
     label = f" ({fear_greed['classification']})" if fear_greed.get("classification") else ""
-    source = f" · {fear_greed['source']}" if fear_greed.get("source") else ""
-    return f"Fear & Greed: {fear_greed['value']}/100{label}{source}"
+    before = fear_greed.get("value_7d")
+    parts = [
+        f"Fear & Greed: {fear_greed['value']}/100{label}",
+        f"7 hari lalu {UNKNOWN if before is None else before}",
+    ]
+    if fear_greed.get("source"):
+        source = str(fear_greed["source"])
+        parts.append(f"sumber {FNG_SOURCE_TEXT.get(source, source)}")
+    return " · ".join(parts)
+
+
+def clock_text(value: Any) -> str:
+    """``06:45`` (WIB)."""
+    moment = parse_time(value)
+    return UNKNOWN if moment is None else f"{moment.astimezone(WIB):%H:%M}"
+
+
+def _community_line(community: Mapping[str, Any], cap: int) -> str:
+    rows = _mappings(community.get("assets"))
+    if not rows:
+        return "Percakapan Bluesky 24 jam: belum tersedia"
+    shown = max(cap, 1)
+    parts = [
+        f"{esc(row.get('asset') or '?')} {esc(amount(row.get('mentions_24h')))} "
+        f"(z {esc(number(row.get('z'), 1))})"
+        for row in rows[:shown]
+    ]
+    if len(rows) > shown:
+        parts.append(f"… dan {len(rows) - shown} lainnya")
+    return f"Percakapan Bluesky 24 jam: {' · '.join(parts)} · data tipis, bukan sinyal"
+
+
+def _news_line(item: Mapping[str, Any]) -> str:
+    impact = str(item.get("impact") or UNKNOWN)
+    parts = [f"• [{esc(IMPACT_TEXT.get(impact, impact))}] {esc(item.get('title') or UNKNOWN)}"]
+    sources = [str(source) for source in item.get("sources") or []]
+    if sources:
+        more = len(sources) - NEWS_SOURCES_SHOWN
+        parts.append(
+            esc(" + ".join(sources[:NEWS_SOURCES_SHOWN]) + (f" + {more} lainnya" if more > 0 else ""))
+        )
+    parts.append(f"{esc(clock_text(item.get('first_seen_at')))} WIB")
+    assets = [str(asset) for asset in item.get("assets") or []]
+    if assets:
+        parts.append(esc(", ".join(assets)))
+    return " · ".join(parts)
+
+
+def _news_lines(news: Mapping[str, Any], cap: int) -> list[str]:
+    if not news:
+        return ["Berita terverifikasi 24 jam: belum tersedia (modul berita belum berjalan)."]
+    lines = [
+        "",
+        f"<b>Berita terverifikasi 24 jam</b> (maks. {NEWS_ITEMS_SHOWN} · "
+        f"{esc(amount(news.get('verified_24h')))} terverifikasi dari {esc(amount(news.get('relevant_24h')))} "
+        "relevan)",
+    ]
+    items = [_news_line(item) for item in _mappings(news.get("items"))]
+    lines += capped(items, min(cap, NEWS_ITEMS_SHOWN)) if items else ["Tidak ada berita terverifikasi."]
+    return lines
+
+
+def _risk_value(item: Mapping[str, Any]) -> str:
+    value, unit = item.get("value"), item.get("unit")
+    if item.get("code") == "extreme_conditions":
+        # The reason sits in the detail (app/paper/observations.py): Fear & Greed and/or the ATR% percentile.
+        detail = item.get("detail")
+        detail = detail if isinstance(detail, Mapping) else {}
+        parts = []
+        if detail.get("fear_greed") is not None:
+            parts.append(f"Fear & Greed {number(detail['fear_greed'], 0)}")
+        if detail.get("atr_percentile_1d") is not None:
+            parts.append(f"persentil ATR% 1d {number(detail['atr_percentile_1d'], 0)}")
+        if parts:
+            return ", ".join(parts)
+    if value is None:
+        return UNKNOWN
+    if unit == "pct":
+        return percent(value, 1)
+    if unit == "pp":
+        return f"{number(value, 1)} pp"
+    if unit == "percentile":
+        return f"persentil {number(value, 0)}"
+    if unit == "count":
+        return amount(value)
+    return number(value, 2)
+
+
+def _risk_line(index: int, item: Mapping[str, Any]) -> str:
+    code = str(item.get("code") or UNKNOWN)
+    title = RISK_TEXT.get(code, code) + (f" {item['asset']}" if item.get("asset") else "")
+    level = str(item.get("level") or UNKNOWN)
+    return f"{index}. {esc(title)}: {esc(_risk_value(item))} ({esc(LEVEL_TEXT.get(level, level))})"
+
+
+def _scenario_line(scenario: Mapping[str, Any], cost_model: Any) -> str:
+    if not scenario:
+        return f"Skenario {MINUS}20%: belum tersedia"
+    beta = "beta ke BTC, sebagian beta asumsi 1" if scenario.get("assumption") else "beta ke BTC"
+    line = (
+        f"Skenario {esc(signed_pct(scenario.get('shock_pct'), 0))} ({beta}): "
+        f"jika keluar {esc(money(scenario.get('value_exit_idr')))} · "
+        f"jika tahan {esc(money(scenario.get('value_hold_idr')))}"
+    )
+    return line + (f" · biaya asumsi {esc(cost_model)}" if cost_model else "")
+
+
+def _risk_lines(risks: Mapping[str, Any], cap: int) -> list[str]:
+    if not risks:
+        return ["Risiko utama: belum tersedia (belum ada laporan risiko hari ini)."]
+    lines = ["", f"<b>Risiko utama</b> (akun simulasi utama · {esc(clock_text(risks.get('as_of')))} WIB)"]
+    items = [_risk_line(index, item) for index, item in enumerate(_mappings(risks.get("items")), start=1)]
+    lines += capped(items, max(cap, 1)) if items else ["Tidak ada risiko di atas ambang."]
+    lines.append(_scenario_line(_section(risks, "scenario"), risks.get("cost_model")))
+    return lines
 
 
 def capped(lines: Sequence[str], cap: int) -> list[str]:
@@ -725,7 +865,9 @@ def _daily_lines(data: Mapping[str, Any], produced_at: datetime, cap: int) -> li
         lines.append("Data pasar belum tersedia.")
     lines += [
         esc(fear_greed_text(_section(market, "fear_greed"))),
-        "Berita terverifikasi dan risiko utama: belum tersedia (modul observasi belum aktif).",
+        _community_line(_section(market, "community"), cap),
+        *_news_lines(_section(market, "news"), cap),
+        *_risk_lines(_section(market, "risks"), cap),
         "",
         f"<b>Nilai akun</b> (nilai likuidasi setelah biaya jual · {esc(when(data.get('as_of')))})",
         *_account_lines(data, cap),

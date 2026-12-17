@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import sys
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -19,6 +19,8 @@ from app.paper.runs import RunError, abort_run, accept_code, create_run, freeze_
 from app.paper.universe import SelectionConfig, SelectionError, select_assets
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
     from app.models import PaperRun
@@ -160,20 +162,90 @@ async def paper_check(*, code: str | None) -> int:
     return await _with_sessions(work)
 
 
-async def paper_report(*, code: str | None, out: Path | None) -> int:
+def _percent_id(ratio: float | None) -> str:
+    return "-" if ratio is None else f"{ratio * 100:.1f}".replace(".", ",") + "%"
+
+
+def labels_summary(result: Mapping[str, Any]) -> dict[str, Any]:
+    """The ``labels_score`` line of the news section from a ``labels.score`` result ("key value" pairs)."""
+    skipped = result.get("skipped") or {}
+    return {
+        "judul dinilai": result["n"],
+        "akurasi": _percent_id(result["accuracy"]),
+        "minimum": _percent_id(result["q4_min_accuracy"]),
+        "dilewati": sum(int(count) for count in skipped.values()),
+    }
+
+
+def q4_check(result: Mapping[str, Any]) -> dict[str, Any]:
+    """Gate Q4 from a ``labels.score`` result: passed by ``q4_passed``; not measurable without one
+    labelled item that matches a stored item."""
+    if not result["n"]:
+        return {"passed": None, "measurable": False, "value": "tidak ada judul berlabel yang cocok"}
+    return {
+        "passed": bool(result["q4_passed"]),
+        "measurable": True,
+        "value": f"akurasi {_percent_id(result['accuracy'])} dari {result['n']} judul berlabel",
+    }
+
+
+async def paper_report(*, code: str | None, out: Path | None, labels: Path | None = None) -> int:
+    """The final report. ``labels``: a filled ``news-label-export`` CSV (``-``: standard input); its
+    score against the stored rule impacts measures gate Q4."""
+    from app.intel.commands import label_rule_score, read_labels
+    from app.paper.observations import final_report_checks
     from app.paper.report import final_report_markdown
     from app.paper.verify import daily_check
+
+    label_rows = None if labels is None else read_labels(labels)
 
     async def work(sessions: async_sessionmaker[AsyncSession]) -> int:
         async with sessions() as session:
             run = await _run(session, code)
-            checks = (await daily_check(session, run.id, now=_now())).as_json()
-            text = await final_report_markdown(session, run.id, now=_now(), checks=checks)
+            now = _now()
+            checks = (await daily_check(session, run.id, now=now)).as_json()
+            labels_score = None
+            if label_rows is not None:
+                result = await label_rule_score(session, label_rows)
+                labels_score = labels_summary(result)
+                checks["Q4"] = q4_check(result)
+            # Risk, news, sentiment and alert-quality lines from the stored S6/S7 observations.
+            checks |= await final_report_checks(session, run.id, now=now, labels_score=labels_score)
+            text = await final_report_markdown(session, run.id, now=now, checks=checks)
         if out is None:
             print(text)
         else:
             await asyncio.to_thread(out.write_text, text, encoding="utf-8")
             print(f"written {out}")
+        return 0
+
+    return await _with_sessions(work)
+
+
+async def paper_observe(*, code: str | None, kind: str, date: date | None) -> int:
+    """Store the ``kind`` observation (risk or alert_quality) of one WIB date (default today) at 06:45 WIB.
+
+    Idempotent: an observation already stored for that moment is kept unchanged.
+    """
+    from app.core.timefmt import WIB
+    from app.paper import observations
+
+    if kind not in observations.KINDS:
+        print(f"unknown kind {kind!r}: use one of {', '.join(observations.KINDS)}")
+        return 2
+    settings = load_settings(PaperSettings)
+    day = date or _now().astimezone(WIB).date()
+    as_of = observations.as_of_for(day, time.fromisoformat(settings.observe_time))
+
+    async def work(sessions: async_sessionmaker[AsyncSession]) -> int:
+        async with sessions() as session:
+            run = await _run(session, code)
+        if as_of > _now() or as_of < run.t0:
+            print(f"{as_of.isoformat()} is outside run {run.code} so far; nothing stored")
+            return 1
+        stored = await observations.observe(sessions, run, kind, as_of=as_of)
+        state = "stored" if stored else "already stored, unchanged"
+        print(f"{kind} observation of run {run.code} at {as_of.isoformat()}: {state}")
         return 0
 
     return await _with_sessions(work)

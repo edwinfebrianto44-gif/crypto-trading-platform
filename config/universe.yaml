@@ -1,0 +1,59 @@
+# Universe discovery rules (M8, app/universe/filters.py). Maintained lists only: the thresholds are settings
+# (UNIVERSE_TOP_N, UNIVERSE_MIN_QUOTE_VOLUME_USD, UNIVERSE_MAX_SPREAD_BPS, UNIVERSE_MIN_LISTING_DAYS).
+# Symbols are Binance base assets. Review the lists when Binance lists new stablecoins or stock tokens:
+# a stock token missing here enters the universe as soon as it is liquid enough.
+
+quote: USDT
+
+# Stablecoins, fiat- and gold-backed tokens, and wrapped or staked tokens that track another asset.
+# Built from the SPEC list and the TRADING USDT pairs of 15 Dec 2026 priced at their peg.
+stable_or_pegged:
+  # USD
+  - USDT
+  - USDC
+  - FDUSD
+  - TUSD
+  - USDP
+  - USD1
+  - DAI
+  - PYUSD
+  - USDE
+  - RLUSD
+  - U
+  - XUSD
+  - BFUSD
+  - RWUSD
+  - USDS
+  - USDD
+  - BUSD
+  # EUR
+  - EUR
+  - EURI
+  - AEUR
+  - EURC
+  # gold
+  - PAXG
+  - XAUT
+  # wrapped or staked BTC, ETH, SOL
+  - WBTC
+  - WBETH
+  - BETH
+  - BNSOL
+
+# Tokenized stocks, ETFs and pre-IPO shares (Binance suffix "B", e.g. NVDAB = NVIDIA). The suffix alone does
+# not identify them (BNB, ARB, SHIB are crypto), so the list is kept by hand. 125 TRADING USDT pairs on
+# 15 Dec 2026: every pair with the permission groups of NVDAB plus COSTB, XIAOMIB and ZHONGJIB.
+stock_tokens: [
+  AAOIB, AAPLB, ADBEB, AGPUB, ALABB, AMATB, AMCB, AMDB, AMZNB, ANTB, APPB, ARMB, ARTYB, ASMLB, ASTSB, AVGOB,
+  AXTIB, BABAB, BBB, BEB, BMNRB, BNCB, BOTB, BRKBB, BSPB, CBRSB, COHRB, COINB, COSTB, CRCLB, CRDOB, CRMB,
+  CRWDB, CRWVB, CYPHB, DELLB, DJTB, DRAMB, EWJB, EWTB, EWYB, EWZB, EWZSB, FLNCB, FRHCB, FWDIB, GEVB, GLWB,
+  GMEB, GOOGLB, GPROB, GSB, HIMSB, HOODB, HPEB, IBITB, IBMB, IGVB, INTCB, INTWB, IRENB, IWMB, JPMB, KORUB,
+  KSTRB, LITEB, LLYB, MDBB, MELIB, METAB, MINIMAXB, MRNAB, MRVLB, MSFTB, MSTRB, MUB, MUUB, MVLLB, NBISB,
+  NFLXB, NOKB, NUB, NVDAB, ORCLB, PDDB, PENGB, PLTRB, PYPLB, QCOMB, QNTB, QQQB, RDDTB, RKLBB, SECZB, SHAZB,
+  SKDDB, SKHYB, SKUUB, SMCIB, SMHB, SNDKB, SNXXB, SOXLB, SOXSB, SOXXB, SPCXB, SPYB, SQQQB, STXB, TENCENTB,
+  TMFB, TQQQB, TSLAB, TSMB, TTWOB, USARB, USDEB, UVXYB, VSTB, WDCB, WENB, XIAOMIB, ZHIPUB, ZHONGJIB, ZMB,
+]
+
+# Leveraged tokens: base = another listed base + suffix (BTCUP = BTC + UP). JUP and SYRUP end in UP but
+# J and SYR are no listed bases, so they stay crypto.
+leveraged_suffixes: [UP, DOWN, BULL, BEAR]

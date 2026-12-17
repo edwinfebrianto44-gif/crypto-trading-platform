@@ -8,11 +8,12 @@ too long can be shortened by dropping whole lines without breaking the markup.
 from __future__ import annotations
 
 import html
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime
 from typing import Any
 
 from app.core.timefmt import WIB, format_bytes, format_date_wib, format_duration, format_wib
+from app.notifier.analysis_templates import ANALYSIS_RENDERERS
 from app.notifier.messages import NotificationKind, NotificationRequest
 from app.notifier.paper_templates import PAPER_RENDERERS
 from app.notifier.portfolio_templates import PORTFOLIO_RENDERERS
@@ -299,6 +300,8 @@ def _render_health_report(data: Mapping[str, Any], produced_at: datetime) -> lis
         f"• Alert pasar: terkirim {int(alerts.get('SENT', 0))} · shadow {int(alerts.get('SHADOW', 0))}"
         f" · ditahan {int(alerts.get('SUPPRESSED', 0))}",
         *_bot_report_lines(data.get("bot_24h")),
+        *_lane_report_lines(data.get("notification_lanes_24h")),
+        *_availability_report_lines(data.get("source_availability_24h")),
         "",
         "<b>Resource</b>",
         f"• Database: {esc(format_bytes(data.get('db_size_bytes', 0)))}",
@@ -417,9 +420,15 @@ def _render_price_movement(data: Mapping[str, Any], produced_at: datetime) -> li
             ]
             if confirmed:
                 lines.append(f"Konfirmasi: {confirmed}")
+            # R2: the cross-check recorded at the candle close (absent before cross-checking existed).
+            cross = _cross_check_line(alert.get("confirmation", {}))
+            if cross:
+                lines.append(cross)
         else:
             lines.append(
-                f"{_bullet(alert)}{move} ({sigma}), {prices}" + (f" · {confirmed}" if confirmed else "")
+                f"{_bullet(alert)}{move} ({sigma}), {prices}"
+                + (f" · {confirmed}" if confirmed else "")
+                + _cross_check_short(alert.get("confirmation", {}))
             )
     return lines + _alert_footer(data, produced_at)
 
@@ -541,6 +550,44 @@ def _bot_report_lines(counts: Mapping[str, Any] | None) -> list[str]:
     return [line + (f" · {failed} gagal diproses" if failed else "")]
 
 
+# Report E v2 lanes (``report_e.LANES``) in report order with their names.
+LANE_TEXT = {
+    "P0": "P0",
+    "P1": "P1",
+    "P2": "P2",
+    "digest": "digest",
+    "held": "ditahan",
+    "shadow": "shadow",
+    "expired": "kedaluwarsa",
+}
+
+
+def _lane_report_lines(lanes: Mapping[str, Any] | None) -> list[str]:
+    """Report E v2 (``report_e.notification_lanes``); nothing when the key is absent."""
+    if lanes is None:
+        return []
+    counts = " · ".join(f"{name} {int(lanes.get(key, 0))}" for key, name in LANE_TEXT.items())
+    return [f"• Jalur notifikasi: {counts}"]
+
+
+def _percent_text(value: float) -> str:
+    return f"{value:.2f}".rstrip("0").rstrip(".").replace(".", ",") + "%"
+
+
+def _availability_report_lines(sources: Sequence[Mapping[str, Any]] | None) -> list[str]:
+    """Report E v2 (``report_e.source_availability``); nothing when the key is absent or empty."""
+    if not sources:
+        return []
+    parts = []
+    for source in sources:
+        outages = int(source.get("outages") or 0)
+        gaps = f" ({outages} gangguan)" if outages else ""
+        pct = source.get("availability_pct")
+        shown = _percent_text(float(pct)) if isinstance(pct, int | float) else "-"
+        parts.append(f"{esc(source.get('name') or '?')} {shown}{gaps}")
+    return [f"• Ketersediaan sumber: {' · '.join(parts)}"]
+
+
 HELP_INTRO = {
     "start": "Halo! Bot ini memantau pasar kripto dan kesehatan sistem Anda.",
     "help": "Perintah yang bisa dipakai sekarang:",
@@ -583,6 +630,10 @@ def _render_reply_notice(data: Mapping[str, Any], produced_at: datetime) -> list
         ]
     if reason == "too_long":
         return [f"✂️ Pesan terlalu panjang. Maksimal {limit} karakter."]
+    if reason == "watchlist_off":
+        return [
+            "Perintah /watchlist belum aktif. Daftar pantauan memakai <code>config/watchlist.yaml</code>."
+        ]
     return ["Pesan diterima, tetapi tidak diproses."]
 
 
@@ -638,6 +689,7 @@ _RENDERERS: dict[NotificationKind, Callable[[Mapping[str, Any], datetime], list[
     NotificationKind.BOT_POLLING_RESUMED: _render_bot_polling_resumed,
     **PORTFOLIO_RENDERERS,
     **PAPER_RENDERERS,
+    **ANALYSIS_RENDERERS,
 }
 
 

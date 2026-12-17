@@ -17,6 +17,7 @@ from app.core.timefmt import WIB
 from app.models import JobRun, system_events
 from app.notifier.backup import backup_summary, load_backup_runs
 from app.notifier.health import PAUSES_KEY
+from app.notifier.report_e import extra_health_fields
 from app.repositories.alerts import alert_counts_since
 from app.repositories.notifications import count_by_status_since
 from app.repositories.telegram import update_counts_since
@@ -52,7 +53,10 @@ async def collect_health_snapshot(
     services: dict[str, bool],
     now: datetime,
     sources: dict[str, bool] | None = None,
+    extended: bool = False,
 ) -> dict[str, Any]:
+    """``extended``: add the report E v2 fields. Only with the orchestrator on: without it, finished source
+    outages are not recorded, so the availability line would show only an outage still open."""
     since = now - timedelta(hours=24)
     events_by_level = {
         level: int(count)
@@ -107,4 +111,10 @@ async def collect_health_snapshot(
         "host_pauses_24h": host_pauses,
         "backup": backup,
         "bot_24h": bot,
+        # Report E v2 lines; only the keys with data, so the report keeps today's lines without them.
+        **(
+            await extra_health_fields(session, redis, now=now, sources=list((sources or {}).keys()))
+            if extended
+            else {}
+        ),
     }

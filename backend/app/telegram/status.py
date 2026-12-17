@@ -79,5 +79,10 @@ async def status_snapshot(
     sources = await source_monitor.current_status()
     async with sessions() as session:
         return await collect_health_snapshot(
-            session, redis, services=services, sources=sources, now=clock.now()
+            session,
+            redis,
+            services=services,
+            sources=sources,
+            now=clock.now(),
+            extended=settings.orchestrator_enabled,
         )

@@ -1,0 +1,81 @@
+# Asset, exchange and crypto-term names for news classification (app/schemas/feeds.py, app/intel/classify.py).
+# assets: symbol -> names and aliases, matched case-insensitively as whole words. The symbol itself is matched
+# upper-case only (and as a cashtag), so it is not listed. Never add an alias that is an ordinary English or
+# Indonesian word in lower case: sol, link, near, one, dot, uni, ton, ada ("there is"), avalanche, stellar,
+# cosmos, ripple ("ripple effect"), graph, flow.
+# Known upper-case collision: DOGE is also the US "Department of Government Efficiency".
+assets:
+  BTC: [Bitcoin, Bitcoins]
+  ETH: [Ethereum, Ether]
+  SOL: [Solana]
+  BNB: [Binance Coin, BNB Chain]
+  XRP: [XRP Ledger]
+  USDT: [USDt, Tether USD]
+  USDC: [USD Coin]
+  DOGE: [Dogecoin]
+  ADA: [Cardano]
+  TRX: [Tron]
+  TON: [Toncoin]
+  AVAX: []  # "Avalanche" is an ordinary word
+  LINK: [Chainlink]
+  DOT: [Polkadot]
+  SHIB: [Shiba Inu]
+  LTC: [Litecoin]
+  BCH: [Bitcoin Cash]
+  XLM: [Stellar Lumens]
+  SUI: [Sui Network]
+  NEAR: [NEAR Protocol]
+  APT: [Aptos]
+  UNI: [Uniswap]
+  HBAR: [Hedera]
+  ARB: [Arbitrum]
+  XMR: [Monero]
+  FIL: [Filecoin]
+
+# Exchange (and USDT issuer) ids -> names, matched as whole words.
+# "ajaib" is also an Indonesian adjective ("magic"): match the capitalised brand only.
+exchanges:
+  binance: [Binance]
+  indodax: [Indodax]
+  ajaib: [Ajaib, Ajaib Kripto]
+  tether: [Tether]
+  coinbase: [Coinbase]
+  okx: [OKX]
+  bybit: [Bybit]
+  kraken: [Kraken]
+
+# Words that make an item crypto-related without naming an asset (English, then Indonesian). "token",
+# "wallet", "mining" and "airdrop" are left out: they have ordinary meanings (token listrik, e-wallet, gold
+# mining, aid airdrops).
+crypto_terms:
+  - crypto
+  - cryptocurrency
+  - cryptocurrencies
+  - crypto asset
+  - crypto assets
+  - digital asset
+  - digital assets
+  - stablecoin
+  - stablecoins
+  - blockchain
+  - DeFi
+  - decentralized finance
+  - altcoin
+  - altcoins
+  - memecoin
+  - memecoins
+  - NFT
+  - NFTs
+  - Web3
+  - tokenization
+  - tokenized
+  - on-chain
+  - onchain
+  - kripto
+  - aset kripto
+  - mata uang kripto
+  - uang kripto
+  - koin kripto
+  - bursa kripto
+  - pedagang aset kripto
+  - aset keuangan digital

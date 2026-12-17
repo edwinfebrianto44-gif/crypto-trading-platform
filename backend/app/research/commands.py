@@ -3,13 +3,19 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import AsyncIterator, Sequence
+from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING
 
+import httpx
+
 from app import __version__
-from app.core.config import DatabaseSettings, load_settings
+from app.core.clock import SystemClock
+from app.core.config import DatabaseSettings, ResearchSettings, load_settings
 from app.core.db import create_engine, create_session_factory
 from app.core.timefmt import format_wib
+from app.market.timeframes import Timeframe
 from app.repositories.market import active_markets
 from app.repositories.signals import (
     latest_stats_run,
@@ -18,7 +24,9 @@ from app.repositories.signals import (
     save_signal_stats,
     signals_since,
 )
+from app.research import runner as research_runner
 from app.research.backtest import ALL_SCOPE, BACKTEST_VERSION, WARMUP_CANDLES, run_backtest, stat_rows
+from app.research.binance_vision import VisionCache
 from app.research.report import ACTION_LABELS, pct, render
 from app.research.stats import summarize
 from app.ta.bars import Bar, gaps
@@ -26,6 +34,8 @@ from app.ta.paper import AJAIB_ASSUMED
 from app.ta.rules import ACTIONS, DEFAULT_PARAMS, RULE_NAME, RULE_TIMEFRAME, RULE_VERSION, Action
 
 if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
     from app.models import PaperTrade, SignalStat
 
 EXCHANGE = "binance"
@@ -242,3 +252,171 @@ def _print_backtest(stats: list[SignalStat], days: int) -> None:
 
 def parse_day(value: str) -> date:
     return date.fromisoformat(value)
+
+
+# ``research`` commands (M6, SPEC §B.5). History comes from the data.binance.vision file cache.
+RESEARCH_SYMBOLS = ("BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT")
+RESEARCH_TIMEFRAMES = (Timeframe.M15, Timeframe.H1, Timeframe.H4)
+
+
+def parse_symbols(value: str) -> list[str]:
+    return [s.strip().upper() for s in value.split(",") if s.strip()]
+
+
+def parse_timeframes(value: str) -> list[Timeframe]:
+    return [Timeframe(s.strip()) for s in value.split(",") if s.strip()]
+
+
+def research_period(
+    today: date, oos_months: int, *, start: date | None, split: date | None, end: date | None
+) -> tuple[date, date, date]:
+    """Defaults: the last 12 full months, the last ``oos_months`` of them out-of-sample."""
+    default_end = date(today.year, today.month, 1)
+    end = end or default_end
+    return start or add_months(end, -12), split or add_months(end, -oos_months), end
+
+
+@asynccontextmanager
+async def _vision() -> AsyncIterator[tuple[ResearchSettings, VisionCache]]:
+    settings = load_settings(ResearchSettings)
+    async with httpx.AsyncClient(timeout=httpx.Timeout(60.0), follow_redirects=False) as http:
+        yield settings, VisionCache(settings.cache_dir, http, base=settings.vision_base)
+
+
+@asynccontextmanager
+async def _database() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
+    engine = create_engine(load_settings(DatabaseSettings), application_name="cli")
+    try:
+        yield create_session_factory(engine)
+    finally:
+        await engine.dispose()
+
+
+async def research_backfill(
+    *,
+    symbols: Sequence[str] = RESEARCH_SYMBOLS,
+    timeframes: Sequence[Timeframe] = RESEARCH_TIMEFRAMES,
+    start: date | None = None,
+    end: date | None = None,
+    store: bool = False,
+) -> int:
+    async with _vision() as (settings, cache):
+        start, _, end = research_period(
+            datetime.now(UTC).date(), settings.oos_months, start=start, split=None, end=end
+        )
+        if store:
+            async with _database() as sessions:
+                try:
+                    result = await research_runner.backfill(
+                        cache,
+                        sessions,
+                        symbols=symbols,
+                        timeframes=timeframes,
+                        start=start,
+                        end=end,
+                        store=True,
+                    )
+                except research_runner.PaperRunActiveError as exc:
+                    print(f"refused: {exc}")
+                    return 1
+        else:
+            result = await research_runner.backfill(
+                cache, None, symbols=symbols, timeframes=timeframes, start=start, end=end
+            )
+    print(f"verified files: {len(result.files)} in {settings.cache_dir}; dataset_hash {result.dataset_hash}")
+    for name in result.missing:
+        print(f"not published: {name}")
+    for reason in result.rejected:
+        print(f"REJECTED {reason}")
+    if store:
+        print(f"bulk candles stored: {result.stored}")
+    return 1 if result.rejected else 0
+
+
+async def research_event_study(
+    *,
+    symbols: Sequence[str] = RESEARCH_SYMBOLS,
+    timeframes: Sequence[Timeframe] = RESEARCH_TIMEFRAMES,
+    start: date | None = None,
+    split: date | None = None,
+    end: date | None = None,
+    overlap: bool = False,
+) -> int:
+    async with _vision() as (settings, cache), _database() as sessions:
+        start, split, end = research_period(
+            datetime.now(UTC).date(), settings.oos_months, start=start, split=split, end=end
+        )
+        try:
+            run_id = await research_runner.event_study(
+                cache,
+                sessions,
+                symbols=symbols,
+                timeframes=timeframes,
+                start=start,
+                split=split,
+                end=end,
+                overlap=overlap,
+            )
+        except research_runner.ResearchDataError as exc:
+            print(f"data problem: {exc}")
+            return 1
+        print(f"saved event study, run_id {run_id}")
+        print(await research_runner.report(sessions, run_id))
+    return 0
+
+
+async def research_walk_forward(
+    *,
+    symbols: Sequence[str] = RESEARCH_SYMBOLS,
+    timeframes: Sequence[Timeframe] = RESEARCH_TIMEFRAMES,
+    start: date | None = None,
+    end: date | None = None,
+    overlap: bool = False,
+) -> int:
+    async with _vision() as (settings, cache), _database() as sessions:
+        start, _, end = research_period(
+            datetime.now(UTC).date(), settings.oos_months, start=start, split=None, end=end
+        )
+        try:
+            run_id = await research_runner.walk_forward(
+                cache,
+                sessions,
+                symbols=symbols,
+                timeframes=timeframes,
+                start=start,
+                end=end,
+                train_months=settings.train_months,
+                test_months=settings.test_months,
+                overlap=overlap,
+            )
+        except research_runner.ResearchDataError as exc:
+            print(f"data problem: {exc}")
+            return 1
+        print(f"saved walk-forward, run_id {run_id}")
+    return 0
+
+
+async def research_report(*, run_id: uuid.UUID) -> int:
+    async with _database() as sessions:
+        print(await research_runner.report(sessions, run_id))
+    return 0
+
+
+async def research_repro_phase2() -> int:
+    async with _vision() as (_, cache):
+        return await research_runner.repro_phase2(cache)
+
+
+async def research_outcomes() -> int:
+    async with _database() as sessions:
+        stored = await research_runner.OutcomeFiller(sessions, SystemClock()).run_once()
+    print(f"signal outcomes stored: {stored}")
+    return 0
+
+
+async def research_weekly() -> int:
+    """Weekly run (host cron, SPEC §B.5): backfill to the cache, event study, walk-forward, outcomes."""
+    status = await research_backfill()
+    if status == 0:
+        status = max(await research_event_study(), await research_walk_forward())
+    return max(status, await research_outcomes())

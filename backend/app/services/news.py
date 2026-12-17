@@ -6,7 +6,12 @@ change, RSI and trend are computed here from closed candles, and the message sta
 Without a Gemini key the digest lists the headlines instead of a summary.
 
 The digest is off by default (NEWS_DIGEST_ENABLED): during the paper trading run news belongs in the daily
-report (docs/paper-trading/BLUEPRINT.md §11).
+report (docs/paper-trading/BLUEPRINT.md §11). With INTEL_ENABLED the service also runs the intel runner
+(app.intel.runner: news items, Fear & Greed, price reactions). It stores data and requests
+``news_critical`` / ``news_important`` through the orchestrator (M9; shadow unless NOTIFY_PUSH_KINDS lists
+them); with INTEL_LLM_ENABLED and a GEMINI_API_KEY it also labels items with Gemini. With
+INTEL_JETSTREAM_ENABLED the loop ``intel_community`` (M10) labels closed mention buckets and requests
+``community_spike`` (P3, never pushed). A failure in that loop is logged and never stops the service.
 """
 
 from __future__ import annotations
@@ -34,7 +39,7 @@ from app.ta import indicators
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-    from app.core.config import NewsSettings
+    from app.core.config import IntelSettings, LlmSettings, NewsSettings
     from app.core.lifecycle import ServiceContext
 
 log = structlog.get_logger(__name__)
@@ -54,11 +59,6 @@ NEWS_FEEDS: tuple[tuple[str, str], ...] = (
     ("CoinDesk", "https://www.coindesk.com/arc/outboundfeeds/rss/"),
     ("Cointelegraph", "https://cointelegraph.com/rss"),
     ("Decrypt", "https://decrypt.co/feed"),
-)
-
-FORUM_FEEDS: tuple[tuple[str, str], ...] = (
-    ("Reddit/r/CryptoCurrency", "https://www.reddit.com/r/CryptoCurrency/hot/.rss?limit=5"),
-    ("Reddit/r/Bitcoin", "https://www.reddit.com/r/Bitcoin/hot/.rss?limit=5"),
 )
 
 FNG_URL = "https://api.alternative.me/fng/?limit=1"
@@ -183,17 +183,15 @@ async def market_snapshot(sessions: async_sessionmaker[AsyncSession], now_ms: in
     return lines
 
 
-def summary_prompt(news_items: list[NewsItem], forum_items: list[NewsItem]) -> str:
+def summary_prompt(news_items: list[NewsItem]) -> str:
     news_block = "\n".join(f"- [{i.source}] {i.title}" for i in news_items[:8]) or "(tidak ada berita baru)"
-    forum_block = "\n".join(f"- [{i.source}] {i.title}" for i in forum_items[:5]) or "(tidak ada data forum)"
     return (
         "Ringkas judul berita kripto di bawah dalam Bahasa Indonesia.\n"
         "- Maksimal 3 poin. Setiap poin satu kalimat pendek (maksimal 20 kata), diawali '• ', dan diakhiri "
         "nama sumbernya dalam kurung, misalnya (CoinDesk).\n"
         "- Tulis isi berita saja. Jangan memberi saran beli, jual, atau tahan, jangan memprediksi harga, "
-        "dan jangan menambahkan fakta yang tidak ada di judul.\n"
-        "- Judul forum adalah obrolan, bukan fakta. Sebut hanya bila topiknya sama dengan berita.\n\n"
-        f"Berita:\n{news_block}\n\nForum:\n{forum_block}"
+        "dan jangan menambahkan fakta yang tidak ada di judul.\n\n"
+        f"Berita:\n{news_block}"
     )
 
 
@@ -210,14 +208,13 @@ async def _summarize_with_gemini(
     api_key: str,
     model: str,
     news_items: list[NewsItem],
-    forum_items: list[NewsItem],
 ) -> str:
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     resp = await http.post(
         url,
         headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
         json={
-            "contents": [{"parts": [{"text": summary_prompt(news_items, forum_items)}]}],
+            "contents": [{"parts": [{"text": summary_prompt(news_items)}]}],
             "generationConfig": {"temperature": 0.2, "maxOutputTokens": 500},
         },
     )
@@ -234,15 +231,82 @@ async def _summarize_with_gemini(
 class NewsService(Service):
     name = "news"
 
-    def __init__(self, settings: NewsSettings) -> None:
+    def __init__(
+        self, settings: NewsSettings, intel: IntelSettings | None = None, llm: LlmSettings | None = None
+    ) -> None:
+        """``llm``: Gemini settings for the intel runner's labels (used only with INTEL_LLM_ENABLED and a
+        key); None: no LLM labels."""
         self._settings = settings
+        self._intel = intel
+        self._llm = llm
 
     async def run(self, ctx: ServiceContext) -> None:
+        intel = self._intel if self._intel is not None and self._intel.enabled else None
         if not self._settings.digest_enabled:
+            log.info("news digest is off (NEWS_DIGEST_ENABLED=false); no digest is fetched or sent")
+        if intel is None:
+            log.info("intel runner is off (INTEL_ENABLED=false)")
+        jobs = [self._run_intel(ctx, intel)] if intel is not None else []
+        if intel is not None and intel.jetstream_enabled:
+            jobs.append(self._run_community(ctx, intel))
+        if self._settings.digest_enabled:
+            jobs.append(self._run_digest(ctx))
+        if not jobs:
             # No loop is registered, so the heartbeat keeps the container healthy while it idles.
-            log.info("news digest is off (NEWS_DIGEST_ENABLED=false); nothing is fetched or sent")
             await ctx.stopping.wait()
             return
+        await asyncio.gather(*jobs)
+
+    async def _run_intel(self, ctx: ServiceContext, intel: IntelSettings) -> None:
+        """The intel runner's loops, each registered with the watchdog; it stores data and sends nothing."""
+        from app.intel.config import load_intel_config
+        from app.intel.runner import IntelRunner
+
+        config = load_intel_config(intel)
+        timeout = httpx.Timeout(intel.request_timeout_s, connect=10.0)
+        async with httpx.AsyncClient(timeout=timeout) as http:
+            runner = IntelRunner(
+                ctx.session_factory,
+                ctx.redis,
+                ctx.clock,
+                intel,
+                config=config,
+                http=http,
+                beat=ctx.watchdog.beat,
+                publisher=ctx.publisher,
+                llm_settings=self._llm,
+            )
+            loops = runner.loops()
+            for loop, max_silence_s in loops.items():
+                ctx.watchdog.register(loop, max_silence_s)
+            try:
+                await runner.run(ctx.stopping)
+            finally:
+                for loop in loops:
+                    ctx.watchdog.unregister(loop)
+
+    async def _run_community(self, ctx: ServiceContext, intel: IntelSettings) -> None:
+        """M10: divergence labels and ``community_spike`` requests (P3, never pushed) for closed buckets."""
+        from app.intel.community import COMMUNITY_LOOP, LOOP_SILENCE_S, run_community
+
+        ctx.watchdog.register(COMMUNITY_LOOP, LOOP_SILENCE_S)
+        try:
+            await run_community(
+                ctx.session_factory,
+                ctx.publisher,
+                ctx.clock,
+                intel,
+                beat=lambda: ctx.watchdog.beat(COMMUNITY_LOOP),
+                stop=ctx.stopping,
+                producer=self.name,
+            )
+        except Exception as exc:
+            # run_community retries failed steps itself; anything else ends only this loop.
+            log.error("community loop stopped", error=f"{type(exc).__name__}: {exc}"[:300])
+        finally:
+            ctx.watchdog.unregister(COMMUNITY_LOOP)
+
+    async def _run_digest(self, ctx: ServiceContext) -> None:
         runtime = ctx.settings.runtime
         ctx.watchdog.register(
             _LOOP, max(runtime.watchdog_max_silence_s, self._settings.poll_interval_s + 120)
@@ -279,13 +343,11 @@ class NewsService(Service):
     async def _run_cycle(
         self, ctx: ServiceContext, http: httpx.AsyncClient, publisher: StreamPublisher
     ) -> None:
-        news_batches, forum_batches, fear_greed = await asyncio.gather(
+        news_batches, fear_greed = await asyncio.gather(
             asyncio.gather(*(_fetch_feed(http, src, url) for src, url in NEWS_FEEDS)),
-            asyncio.gather(*(_fetch_feed(http, src, url) for src, url in FORUM_FEEDS)),
             _fetch_fear_and_greed(http),
         )
         all_news = [item for batch in news_batches for item in batch]
-        forum_items = [item for batch in forum_batches for item in batch]
 
         new_items: list[NewsItem] = []
         for item in all_news:
@@ -316,7 +378,6 @@ class NewsService(Service):
                     api_key=key.get_secret_value(),
                     model=self._settings.gemini_model,
                     news_items=new_items,
-                    forum_items=forum_items,
                 )
             except Exception as exc:
                 log.warning("gemini summarization failed; will retry next cycle", error=str(exc))

@@ -40,11 +40,18 @@ Notify = Callable[[NotificationRequest], Awaitable[None]]
 HeartbeatReader = Callable[[str], Awaitable[float | None]]
 DetailsReader = Callable[[str], Awaitable[dict[str, Any]]]
 PauseCallback = Callable[[float], Awaitable[None]]
+# (subject, down since, recovered at) of an outage that had a down alert.
+OutageCallback = Callable[[str, float, float], Awaitable[None]]
 
 SOURCE_HEARTBEAT_PREFIX = "src:"
 # Sorted set of detected monitor pauses (score = resume time), for the daily report.
 PAUSES_KEY = "health:pauses"
 DATABASE_SUBJECT = "database"
+# Sorted set per subject of finished outages (score = start, member = "start:end"), for report E v2.
+OUTAGES_PREFIX = "health:outages:"
+OUTAGE_RETENTION_S = 7 * 86_400
+# State hashes of the source monitor (``source_spec``).
+SOURCE_STATE_PREFIX = "health:src:"
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,7 +93,7 @@ def source_spec(
         NotificationKind.DATA_SOURCE_RECOVERED,
         alive_window_s,
         down_after_s,
-        "health:src:",
+        SOURCE_STATE_PREFIX,
         dict(overrides or {}),
     )
 
@@ -270,6 +277,17 @@ def redis_pause_recorder(redis: Redis) -> PauseCallback:
     return record
 
 
+def redis_outage_recorder(redis: Redis) -> OutageCallback:
+    """Record a finished outage (kept 7 days) so report E can show the availability of each subject."""
+
+    async def record(subject: str, start: float, end: float) -> None:
+        key = f"{OUTAGES_PREFIX}{subject}"
+        await redis.zadd(key, {f"{start!r}:{end!r}": start})
+        await redis.zremrangebyscore(key, "-inf", end - OUTAGE_RETENTION_S)
+
+    return record
+
+
 def _iso(epoch: float) -> str:
     return datetime.fromtimestamp(epoch, UTC).isoformat()
 
@@ -285,6 +303,7 @@ class HealthMonitor:
         notify: Notify,
         clock: Clock,
         details: DetailsReader | None = None,
+        outages: OutageCallback | None = None,
     ) -> None:
         self._subjects = subjects
         self._spec = spec
@@ -293,6 +312,7 @@ class HealthMonitor:
         self._notify = notify
         self._clock = clock
         self._details = details
+        self._outages = outages
         # Start of the current uninterrupted observation: the first check or the last detected resume.
         self._observed_from: float | None = None
 
@@ -321,6 +341,17 @@ class HealthMonitor:
             state = await self._store.load(subject)
             if state is not None and not state.alerted:
                 await self._store.delete(subject)
+
+    async def _record_outage(self, subject: str, start: float, end: float) -> None:
+        """Keep the interval for the availability line of report E; a failure never blocks monitoring."""
+        if self._outages is None:
+            return
+        try:
+            await self._outages(subject, start, end)
+        except Exception as exc:
+            log.warning(
+                "could not record the outage", subject=subject, error=f"{type(exc).__name__}: {exc}"[:200]
+            )
 
     async def _alive(self, subject: str, now: float) -> bool:
         heartbeat = await self._read_heartbeat(subject)
@@ -352,6 +383,7 @@ class HealthMonitor:
                             },
                         )
                     )
+                    await self._record_outage(subject, state.since, now)
                 log.info("heartbeat is back", subject=subject, kind=spec.subject, alerted=state.alerted)
                 await self._store.save(subject, SubjectHealth(up=True, since=now, last_seen=heartbeat))
             elif heartbeat != state.last_seen:

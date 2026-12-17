@@ -26,6 +26,10 @@ log = structlog.get_logger(__name__)
 
 KLINES_WEIGHT = 2
 KLINES_MAX_LIMIT = 1000
+# Universe discovery (M8): request weights of the all-symbol endpoints (Binance docs, Dec 2026).
+EXCHANGE_INFO_WEIGHT = 20
+TICKER_24HR_ALL_WEIGHT = 80
+BOOK_TICKER_ALL_WEIGHT = 4
 # GET /api/v3/depth request weight by ``limit`` (upper bound of each tier, weight).
 DEPTH_WEIGHTS = ((100, 5), (500, 25), (1000, 50), (5000, 250))
 DEPTH_MAX_LIMIT = DEPTH_WEIGHTS[-1][0]
@@ -108,6 +112,37 @@ class BinanceRestClient:
             "/api/v3/depth", {"symbol": symbol, "limit": limit}, weight=depth_weight(limit)
         )
         return parse_depth(symbol, body)
+
+    # --- universe discovery (M8): raw JSON bodies, parsed by app.universe.discovery ---------------------
+
+    async def exchange_info(self) -> Any:
+        """``GET /api/v3/exchangeInfo`` for every symbol (weight 20)."""
+        return await self._get("/api/v3/exchangeInfo", {}, weight=EXCHANGE_INFO_WEIGHT)
+
+    async def ticker_24hr(self) -> Any:
+        """``GET /api/v3/ticker/24hr`` for every symbol (weight 80)."""
+        return await self._get("/api/v3/ticker/24hr", {}, weight=TICKER_24HR_ALL_WEIGHT)
+
+    async def book_ticker(self) -> Any:
+        """``GET /api/v3/ticker/bookTicker`` for every symbol (weight 4)."""
+        return await self._get("/api/v3/ticker/bookTicker", {}, weight=BOOK_TICKER_ALL_WEIGHT)
+
+    async def first_daily_open(self, symbol: str) -> int | None:
+        """Open time (ms) of the first 1d candle of ``symbol`` (the listing day); None without candles."""
+        body = await self._get(
+            "/api/v3/klines",
+            {"symbol": symbol, "interval": "1d", "startTime": 0, "limit": 1},
+            weight=KLINES_WEIGHT,
+        )
+        if not isinstance(body, list):
+            raise TransientError("binance /api/v3/klines returned a non-list body")
+        if not body:
+            return None
+        first = body[0]
+        open_ms = first[0] if isinstance(first, list) and first else None
+        if isinstance(open_ms, bool) or not isinstance(open_ms, int) or open_ms < 0:
+            raise BinanceRequestError("/api/v3/klines", 200, f"first row without an open time: {first!r:.80}")
+        return open_ms
 
     async def _get(self, path: str, params: dict[str, Any], *, weight: int) -> Any:
         await self._bucket.acquire(weight, max_wait_s=120)

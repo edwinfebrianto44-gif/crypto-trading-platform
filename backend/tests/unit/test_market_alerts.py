@@ -66,7 +66,7 @@ def test_large_move_relative_to_volatility_and_above_the_floor_is_detected() -> 
     assert hit is not None
     assert (hit.kind, hit.direction, hit.severity) == ("price_movement", "up", "EXTREME")
     assert hit.metrics["move_pct"] == pytest.approx(1.2)
-    assert hit.metrics["detector_version"] == 2
+    assert hit.metrics["detector_version"] == 3
     assert hit.metrics["z"] > 6
     down = detect_price_movement(with_last_move(walk(MIN_RETURNS + 50, sigma=0.001), -1.2), Timeframe.M5)
     assert down is not None

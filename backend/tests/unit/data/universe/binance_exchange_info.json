@@ -1,0 +1,3382 @@
+{
+ "timezone": "UTC",
+ "serverTime": 1797296986050,
+ "rateLimits": [
+  {
+   "rateLimitType": "REQUEST_WEIGHT",
+   "interval": "MINUTE",
+   "intervalNum": 1,
+   "limit": 6000
+  },
+  {
+   "rateLimitType": "ORDERS",
+   "interval": "SECOND",
+   "intervalNum": 10,
+   "limit": 100
+  },
+  {
+   "rateLimitType": "ORDERS",
+   "interval": "DAY",
+   "intervalNum": 1,
+   "limit": 200000
+  },
+  {
+   "rateLimitType": "RAW_REQUESTS",
+   "interval": "MINUTE",
+   "intervalNum": 5,
+   "limit": 300000
+  }
+ ],
+ "exchangeFilters": [],
+ "symbols": [
+  {
+   "symbol": "BTCUSDT",
+   "status": "TRADING",
+   "baseAsset": "BTC",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "ETHUSDT",
+   "status": "TRADING",
+   "baseAsset": "ETH",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "SOLUSDT",
+   "status": "TRADING",
+   "baseAsset": "SOL",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "ZECUSDT",
+   "status": "TRADING",
+   "baseAsset": "ZEC",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "XRPUSDT",
+   "status": "TRADING",
+   "baseAsset": "XRP",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "HYPEUSDT",
+   "status": "TRADING",
+   "baseAsset": "HYPE",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "EDENUSDT",
+   "status": "TRADING",
+   "baseAsset": "EDEN",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "NEARUSDT",
+   "status": "TRADING",
+   "baseAsset": "NEAR",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "BNBUSDT",
+   "status": "TRADING",
+   "baseAsset": "BNB",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "INITUSDT",
+   "status": "TRADING",
+   "baseAsset": "INIT",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "DOGEUSDT",
+   "status": "TRADING",
+   "baseAsset": "DOGE",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "STRKUSDT",
+   "status": "TRADING",
+   "baseAsset": "STRK",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "TRXUSDT",
+   "status": "TRADING",
+   "baseAsset": "TRX",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "MIRAUSDT",
+   "status": "TRADING",
+   "baseAsset": "MIRA",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "UNIUSDT",
+   "status": "TRADING",
+   "baseAsset": "UNI",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "LTCUSDT",
+   "status": "TRADING",
+   "baseAsset": "LTC",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "TAOUSDT",
+   "status": "TRADING",
+   "baseAsset": "TAO",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "LINKUSDT",
+   "status": "TRADING",
+   "baseAsset": "LINK",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "SAPIENUSDT",
+   "status": "TRADING",
+   "baseAsset": "SAPIEN",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "SUIUSDT",
+   "status": "TRADING",
+   "baseAsset": "SUI",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "ADAUSDT",
+   "status": "TRADING",
+   "baseAsset": "ADA",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "WLDUSDT",
+   "status": "TRADING",
+   "baseAsset": "WLD",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "TRUMPUSDT",
+   "status": "TRADING",
+   "baseAsset": "TRUMP",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "ENAUSDT",
+   "status": "TRADING",
+   "baseAsset": "ENA",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "PEPEUSDT",
+   "status": "TRADING",
+   "baseAsset": "PEPE",
+   "baseAssetPrecision": 2,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 2,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "PREDICTUSDT",
+   "status": "TRADING",
+   "baseAsset": "PREDICT",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": true,
+   "limitQuoteNotionalLimitAllowed": true,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "MONUSDT",
+   "status": "TRADING",
+   "baseAsset": "MON",
+   "baseAssetPrecision": 2,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 2,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": true,
+   "limitQuoteNotionalLimitAllowed": true,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "AVAXUSDT",
+   "status": "TRADING",
+   "baseAsset": "AVAX",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "ALGOUSDT",
+   "status": "TRADING",
+   "baseAsset": "ALGO",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "BTTCUSDT",
+   "status": "TRADING",
+   "baseAsset": "BTTC",
+   "baseAssetPrecision": 1,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 1,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": false,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "JUPUSDT",
+   "status": "TRADING",
+   "baseAsset": "JUP",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "SYRUPUSDT",
+   "status": "TRADING",
+   "baseAsset": "SYRUP",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "1000CHEEMSUSDT",
+   "status": "TRADING",
+   "baseAsset": "1000CHEEMS",
+   "baseAssetPrecision": 2,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 2,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "USDCUSDT",
+   "status": "TRADING",
+   "baseAsset": "USDC",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "USD1USDT",
+   "status": "TRADING",
+   "baseAsset": "USD1",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "RLUSDUSDT",
+   "status": "TRADING",
+   "baseAsset": "RLUSD",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "UUSDT",
+   "status": "TRADING",
+   "baseAsset": "U",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "XUSDUSDT",
+   "status": "TRADING",
+   "baseAsset": "XUSD",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": false,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "FDUSDUSDT",
+   "status": "TRADING",
+   "baseAsset": "FDUSD",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "USDEUSDT",
+   "status": "TRADING",
+   "baseAsset": "USDE",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "TUSDUSDT",
+   "status": "TRADING",
+   "baseAsset": "TUSD",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": false,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "EURUSDT",
+   "status": "TRADING",
+   "baseAsset": "EUR",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": false,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN_001"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "EURIUSDT",
+   "status": "TRADING",
+   "baseAsset": "EURI",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "PAXGUSDT",
+   "status": "TRADING",
+   "baseAsset": "PAXG",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "XAUTUSDT",
+   "status": "TRADING",
+   "baseAsset": "XAUT",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "WBTCUSDT",
+   "status": "TRADING",
+   "baseAsset": "WBTC",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "WBETHUSDT",
+   "status": "TRADING",
+   "baseAsset": "WBETH",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "BNSOLUSDT",
+   "status": "TRADING",
+   "baseAsset": "BNSOL",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "NVDABUSDT",
+   "status": "TRADING",
+   "baseAsset": "NVDAB",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "SOXLBUSDT",
+   "status": "TRADING",
+   "baseAsset": "SOXLB",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "ANTBUSDT",
+   "status": "TRADING",
+   "baseAsset": "ANTB",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "SPCXBUSDT",
+   "status": "TRADING",
+   "baseAsset": "SPCXB",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "MSTRBUSDT",
+   "status": "TRADING",
+   "baseAsset": "MSTRB",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "GOOGLBUSDT",
+   "status": "TRADING",
+   "baseAsset": "GOOGLB",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "EWYBUSDT",
+   "status": "TRADING",
+   "baseAsset": "EWYB",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "USDEBUSDT",
+   "status": "TRADING",
+   "baseAsset": "USDEB",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "XIAOMIBUSDT",
+   "status": "TRADING",
+   "baseAsset": "XIAOMIB",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": true,
+   "limitQuoteNotionalLimitAllowed": true,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "BTCUPUSDT",
+   "status": "BREAK",
+   "baseAsset": "BTCUP",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": false,
+   "opoAllowed": false,
+   "quoteOrderQtyMarketAllowed": false,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": false,
+   "pegInstructionsAllowed": false,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": false,
+   "isMarginTradingAllowed": false,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "LEVERAGED"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "BTCDOWNUSDT",
+   "status": "BREAK",
+   "baseAsset": "BTCDOWN",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": false,
+   "opoAllowed": false,
+   "quoteOrderQtyMarketAllowed": false,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": false,
+   "pegInstructionsAllowed": false,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": false,
+   "isMarginTradingAllowed": false,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "LEVERAGED"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "ETHUPUSDT",
+   "status": "BREAK",
+   "baseAsset": "ETHUP",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": false,
+   "opoAllowed": false,
+   "quoteOrderQtyMarketAllowed": false,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": false,
+   "pegInstructionsAllowed": false,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": false,
+   "isMarginTradingAllowed": false,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "LEVERAGED"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "BNBBULLUSDT",
+   "status": "BREAK",
+   "baseAsset": "BNBBULL",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": false,
+   "opoAllowed": false,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": false,
+   "pegInstructionsAllowed": false,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": false,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "XRPBEARUSDT",
+   "status": "BREAK",
+   "baseAsset": "XRPBEAR",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": false,
+   "opoAllowed": false,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": false,
+   "pegInstructionsAllowed": false,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": false,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "BULLUSDT",
+   "status": "BREAK",
+   "baseAsset": "BULL",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": false,
+   "opoAllowed": false,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": false,
+   "pegInstructionsAllowed": false,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": false,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "BUSDUSDT",
+   "status": "BREAK",
+   "baseAsset": "BUSD",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": false,
+   "opoAllowed": false,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": false,
+   "pegInstructionsAllowed": false,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": false,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "USDPUSDT",
+   "status": "BREAK",
+   "baseAsset": "USDP",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": false,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "\u5e01\u5b89\u4eba\u751fUSDT",
+   "status": "TRADING",
+   "baseAsset": "\u5e01\u5b89\u4eba\u751f",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "SUSDT",
+   "status": "TRADING",
+   "baseAsset": "S",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDT",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "ETHBTC",
+   "status": "TRADING",
+   "baseAsset": "ETH",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "BTC",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "BTCFDUSD",
+   "status": "TRADING",
+   "baseAsset": "BTC",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "FDUSD",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  },
+  {
+   "symbol": "BTCUSDC",
+   "status": "TRADING",
+   "baseAsset": "BTC",
+   "baseAssetPrecision": 8,
+   "quoteAsset": "USDC",
+   "quotePrecision": 8,
+   "quoteAssetPrecision": 8,
+   "baseCommissionPrecision": 8,
+   "quoteCommissionPrecision": 8,
+   "orderTypes": [
+    "LIMIT",
+    "LIMIT_MAKER",
+    "MARKET",
+    "STOP_LOSS",
+    "STOP_LOSS_LIMIT",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_LIMIT"
+   ],
+   "icebergAllowed": true,
+   "ocoAllowed": true,
+   "otoAllowed": true,
+   "opoAllowed": true,
+   "quoteOrderQtyMarketAllowed": true,
+   "allowTrailingStop": true,
+   "cancelReplaceAllowed": true,
+   "amendAllowed": true,
+   "pegInstructionsAllowed": true,
+   "marketQuoteNotionalLimitAllowed": false,
+   "limitQuoteNotionalLimitAllowed": false,
+   "isSpotTradingAllowed": true,
+   "isMarginTradingAllowed": true,
+   "permissions": [],
+   "permissionSets": [
+    [
+     "SPOT",
+     "MARGIN"
+    ]
+   ],
+   "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+   "allowedSelfTradePreventionModes": [
+    "EXPIRE_TAKER",
+    "EXPIRE_MAKER",
+    "EXPIRE_BOTH",
+    "DECREMENT",
+    "TRANSFER"
+   ]
+  }
+ ]
+}

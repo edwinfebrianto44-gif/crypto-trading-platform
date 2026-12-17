@@ -1,6 +1,6 @@
-"""Signals, paper trades and validation statistics (migration 0008, docs/SIGNALS.md).
+"""Signals, paper trades and validation statistics (migrations 0008, 0015, 0016, 0018; docs/SIGNALS.md).
 
-``ta_signals`` is a TimescaleDB hypertable (one row per rule evaluation), so it is a Core ``Table``.
+``ta_signals`` and ``signal_outcomes`` are TimescaleDB hypertables, so they are Core ``Table`` objects.
 Returns, MAE and MFE are fractions: 0.01 means 1%.
 """
 
@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
@@ -21,6 +22,7 @@ from sqlalchemy import (
     Identity,
     Index,
     Integer,
+    Numeric,
     PrimaryKeyConstraint,
     Table,
     Text,
@@ -57,6 +59,41 @@ ta_signals = Table(
     CheckConstraint("direction IN ('bullish', 'bearish', 'neutral')", name="direction_valid"),
 )
 
+# Live outcome of a ``ta_signals`` row (migration 0015): entry at the next open, exit at the close of the
+# signal candle + ``horizon`` candles, net of ``cost_model``. No FK to the ta_signals hypertable.
+signal_outcomes = Table(
+    "signal_outcomes",
+    Base.metadata,
+    Column("market_id", BigInteger, ForeignKey("markets.id", ondelete="RESTRICT"), nullable=False),
+    Column("timeframe", Text, nullable=False),
+    # Open time of the signal candle (the ta_signals row).
+    Column("open_time", DateTime(timezone=True), nullable=False),
+    Column("name", Text, nullable=False),
+    Column("detector_version", Integer, nullable=False),
+    Column("horizon", Integer, nullable=False),  # candles
+    Column("cost_model", Text, nullable=False),
+    Column("entry_time", DateTime(timezone=True), nullable=False),
+    Column("entry_price", Double, nullable=False),
+    Column("exit_time", DateTime(timezone=True), nullable=False),
+    Column("exit_price", Double, nullable=False),
+    Column("ret_gross", Double, nullable=False),
+    Column("ret_net", Double, nullable=False),
+    Column("mae", Double, nullable=False),
+    Column("mfe", Double, nullable=False),
+    Column("computed_at", DateTime(timezone=True), server_default=func.now(), nullable=False),
+    PrimaryKeyConstraint(
+        "market_id",
+        "timeframe",
+        "open_time",
+        "name",
+        "detector_version",
+        "horizon",
+        "cost_model",
+        name="pk_signal_outcomes",
+    ),
+    CheckConstraint(f"timeframe IN ({TIMEFRAMES_SQL})", name="timeframe_valid"),
+)
+
 
 class PaperTrade(TimestampMixin, Base):
     """Virtual trade: filled at the open after a signal, never sent to any exchange."""
@@ -87,6 +124,7 @@ class PaperTrade(TimestampMixin, Base):
             postgresql_where=text("status = 'open'"),
         ),
         Index("ix_paper_trades_entry_time", "entry_time"),
+        Index("ix_paper_trades_opportunity_id", "opportunity_id"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
@@ -113,6 +151,16 @@ class PaperTrade(TimestampMixin, Base):
     mfe: Mapped[float | None] = mapped_column(Double, nullable=True)
     candles_held: Mapped[int | None] = mapped_column(Integer, nullable=True)
     status: Mapped[str] = mapped_column(Text, nullable=False)
+    # Opportunity paper trades (migration 0016; the ``opportunity_id`` FK is from 0018).
+    notional_idr: Mapped[Decimal | None] = mapped_column(Numeric(24, 2), nullable=True)
+    portfolio_transaction_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("portfolio_transactions.id"), nullable=True
+    )
+    opportunity_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("opportunities.id"), nullable=True
+    )
+    invalidation_price: Mapped[float | None] = mapped_column(Double, nullable=True)
+    shortfall_bps: Mapped[float | None] = mapped_column(Double, nullable=True)
 
 
 class SignalStat(Base):
@@ -141,6 +189,7 @@ class SignalStat(Base):
     period_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     period_end: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     split: Mapped[str] = mapped_column(Text, nullable=False)
+    fold: Mapped[int | None] = mapped_column(Integer, nullable=True)  # walk-forward fold (migration 0016)
     horizon: Mapped[str] = mapped_column(Text, nullable=False)
     cost_model: Mapped[str] = mapped_column(Text, nullable=False)
     n: Mapped[int] = mapped_column(Integer, nullable=False)

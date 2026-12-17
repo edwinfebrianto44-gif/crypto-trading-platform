@@ -272,6 +272,87 @@ def briefing() -> list[dict[str, Any]]:
 EXIT_REASONS = ["X2", "X2 2/2", "X1 3/4 (close_below_swing_low)"]
 
 
+def observations() -> dict[str, Any]:
+    """market["fear_greed" | "community" | "news" | "risks"] as daily_report() fills them (CONTRACTS-S6S7)."""
+    return {
+        "fear_greed": {
+            "available": True,
+            "value": 25,
+            "classification": "Extreme Fear",
+            "day": "2026-12-21",
+            "value_7d": 31,
+            "source": "alternative.me",
+        },
+        "community": {
+            "assets": [
+                {"asset": "BTC", "mentions_24h": 1234, "z": 0.84},
+                {"asset": "ETH", "mentions_24h": 456, "z": -0.31},
+                {"asset": "SOL", "mentions_24h": 78, "z": None},
+            ],
+            "since": "2026-12-20T00:05:00+00:00",
+        },
+        "news": {
+            "verified_24h": 2,
+            "relevant_24h": 9,
+            "items": [
+                {
+                    "title": "Indodax halts withdrawals after hot wallet exploit",
+                    "impact": "VERY_NEGATIVE",
+                    "sources": ["CoinDesk", "Decrypt"],
+                    "first_seen_at": "2026-12-20T13:12:00+00:00",
+                    "assets": [],
+                    "verification": "confirmed",
+                },
+                {
+                    "title": "SEC menggugat bursa kripto & token XRP",
+                    "impact": "NEGATIVE",
+                    "sources": ["SEC"],
+                    "first_seen_at": "2026-12-20T23:30:00+00:00",
+                    "assets": ["XRP", "BTC"],
+                    "verification": "official",
+                },
+            ],
+        },
+        "risks": {
+            "items": [
+                {
+                    "code": "concentration",
+                    "level": "high",
+                    "value": 41.2,
+                    "unit": "pct",
+                    "asset": "BTC",
+                    "detail": {},
+                },
+                {
+                    "code": "drawdown_excess",
+                    "level": "medium",
+                    "value": 1.37,
+                    "unit": "pp",
+                    "asset": None,
+                    "detail": {},
+                },
+                {
+                    "code": "liquidity",
+                    "level": "low",
+                    "value": 3.1,
+                    "unit": "pct",
+                    "asset": "SOL",
+                    "detail": {},
+                },
+            ],
+            "scenario": {
+                "shock_pct": -20.0,
+                "value_exit_idr": "401234.56",
+                "value_hold_idr": "405000.00",
+                "liquidation_now_idr": "498765.43",
+                "assumption": False,
+            },
+            "cost_model": "ajaib_assumed_v1",
+            "as_of": "2026-12-20T23:45:00+00:00",
+        },
+    }
+
+
 def daily() -> dict[str, Any]:
     """daily_report() on day 3: SOL left by X2 yesterday, processed late after an outage."""
     exit_decision = {
@@ -323,7 +404,7 @@ def daily() -> dict[str, Any]:
         "generated_at": iso(NOW),
         "run": run(3),
         "as_of": iso(AS_OF),
-        "market": {"assets": briefing(), "fear_greed": {"available": False, "value": None}},
+        "market": {"assets": briefing(), **observations()},
         "accounts": accounts(),
         "rank": {"position": 5, "of": 8, "by": "liquidation_value", "leader": "bh_xrp"},
         "utama": {"code": "utama", "sleeves": sleeves()},
@@ -531,8 +612,18 @@ DAILY_TEXT = """\
 • <b>XRP</b> Rp38.296 · 24 jam +3,5% · 7 hari +8,2%
   Tren 1d naik, 4h naik, 1h naik, 15m naik, 5m naik → semua timeframe naik
   RSI 1d 62,0 · ATR 4h 2,00% · struktur 4h campuran · pola doji 1d (netral, 3/5 cek konteks)
-Fear &amp; Greed: belum tersedia
-Berita terverifikasi dan risiko utama: belum tersedia (modul observasi belum aktif).
+Fear &amp; Greed: 25/100 (Extreme Fear) · 7 hari lalu 31 · sumber Alternative.me
+Percakapan Bluesky 24 jam: BTC 1.234 (z 0,8) · ETH 456 (z −0,3) · SOL 78 (z -) · data tipis, bukan sinyal
+
+<b>Berita terverifikasi 24 jam</b> (maks. 3 · 2 terverifikasi dari 9 relevan)
+• [sangat negatif] Indodax halts withdrawals after hot wallet exploit · CoinDesk + Decrypt · 20:12 WIB
+• [negatif] SEC menggugat bursa kripto &amp; token XRP · SEC · 06:30 WIB · XRP, BTC
+
+<b>Risiko utama</b> (akun simulasi utama · 06:45 WIB)
+1. Konsentrasi BTC: 41,2% (tinggi)
+2. Drawdown utama melebihi bh_ew5: 1,4 pp (sedang)
+3. Likuiditas SOL: 3,1% (rendah)
+Skenario −20% (beta ke BTC): jika keluar Rp401.235 · jika tahan Rp405.000 · biaya asumsi ajaib_assumed_v1
 
 <b>Nilai akun</b> (nilai likuidasi setelah biaya jual · 21 Des 2026 07:00 WIB)
 • #1 bh_xrp Rp541.251 · P/L +Rp41.251 (+8,3%) · pasar Rp543.987
@@ -704,6 +795,92 @@ def test_daily_report_message() -> None:
     assert text(NotificationKind.PAPER_DAILY, daily()) == DAILY_TEXT
 
 
+MISSING_LINES = {
+    "fear_greed": "Fear &amp; Greed: belum tersedia",
+    "community": "Percakapan Bluesky 24 jam: belum tersedia",
+    "news": "Berita terverifikasi 24 jam: belum tersedia (modul berita belum berjalan).",
+    "risks": "Risiko utama: belum tersedia (belum ada laporan risiko hari ini).",
+}
+PRESENT_TEXT = {
+    "fear_greed": "Fear &amp; Greed: 25/100",
+    "community": "Percakapan Bluesky 24 jam: BTC",
+    "news": "<b>Berita terverifikasi 24 jam</b>",
+    "risks": "<b>Risiko utama</b>",
+}
+
+
+def test_daily_report_without_observations() -> None:
+    head = DAILY_TEXT[: DAILY_TEXT.index("Fear &amp; Greed")]
+    tail = DAILY_TEXT[DAILY_TEXT.index("\n\n<b>Nilai akun</b>") :]
+    expected = head + "\n".join(MISSING_LINES.values()) + tail
+    data = daily()
+    data["market"].update(fear_greed={"available": False}, community=None, news=None, risks=None)
+    assert text(NotificationKind.PAPER_DAILY, data) == expected
+    data["market"] = {"assets": briefing()}  # reports written before the observation modules
+    assert text(NotificationKind.PAPER_DAILY, data) == expected
+
+
+@pytest.mark.parametrize("part", list(MISSING_LINES))
+def test_daily_report_with_one_observation_missing(part: str) -> None:
+    data = daily()
+    data["market"][part] = {"available": False} if part == "fear_greed" else None
+    out = text(NotificationKind.PAPER_DAILY, data)
+    assert MISSING_LINES[part] in out
+    assert PRESENT_TEXT[part] not in out
+    for other, present in PRESENT_TEXT.items():
+        if other != part:
+            assert present in out, other
+            assert MISSING_LINES[other] not in out, other
+
+
+def test_daily_observation_edge_cases() -> None:
+    data = daily()
+    market = data["market"]
+    market["fear_greed"]["value_7d"] = None
+    market["news"] = {"verified_24h": 0, "relevant_24h": 4, "items": []}
+    market["risks"] = {**market["risks"], "items": [], "scenario": None}
+    out = text(NotificationKind.PAPER_DAILY, data)
+    assert "Fear &amp; Greed: 25/100 (Extreme Fear) · 7 hari lalu - · sumber Alternative.me\n" in out
+    assert "(maks. 3 · 0 terverifikasi dari 4 relevan)\nTidak ada berita terverifikasi.\n" in out
+    assert "06:45 WIB)\nTidak ada risiko di atas ambang.\nSkenario −20%: belum tersedia\n" in out  # noqa: RUF001
+
+    data = daily()
+    market = data["market"]
+    market["news"]["items"][0]["sources"] = ["A", "B", "C", "D"]
+    market["risks"]["scenario"]["assumption"] = True
+    market["risks"]["items"] = [
+        {"code": "volatility", "level": "high", "value": 96, "unit": "percentile", "asset": "ETH"},
+        {"code": "news_negative", "level": "medium", "value": 2, "unit": "count", "asset": None},
+        {"code": "new_code", "level": "odd", "value": None, "unit": None, "asset": None},
+    ]
+    out = text(NotificationKind.PAPER_DAILY, data)
+    assert " · A + B + C + 1 lainnya · 20:12 WIB\n" in out
+    assert (
+        "1. Volatilitas ETH: persentil 96 (tinggi)\n2. Berita negatif: 2 (sedang)\n3. new_code: - (odd)\n"
+        in out
+    )
+    assert "Skenario −20% (beta ke BTC, sebagian beta asumsi 1): jika keluar Rp401.235 · " in out  # noqa: RUF001
+
+    # Extreme conditions name their reason from the detail (Fear & Greed, ATR% percentile).
+    data = daily()
+    data["market"]["risks"]["items"] = [
+        {
+            "code": "extreme_conditions",
+            "level": "high",
+            "value": None,
+            "unit": None,
+            "asset": None,
+            "detail": {"fear_greed": 6, "atr_percentile_1d": 97.4},
+        },
+        {"code": "extreme_conditions", "level": "high", "value": None, "unit": None, "asset": None},
+    ]
+    out = text(NotificationKind.PAPER_DAILY, data)
+    assert (
+        "1. Kondisi pasar ekstrem: Fear &amp; Greed 6, persentil ATR% 1d 97 (tinggi)\n"
+        "2. Kondisi pasar ekstrem: - (tinggi)\n"
+    ) in out
+
+
 def test_weekly_report_message() -> None:
     assert text(NotificationKind.PAPER_WEEKLY, weekly(), WEEKLY_NOW) == WEEKLY_TEXT
 
@@ -815,11 +992,16 @@ def test_long_lists_end_with_a_count_and_messages_stay_within_telegram_limit() -
     data["decisions"]["trades"] = data["decisions"]["trades"] * 200
     data["decisions"]["almost"] = data["decisions"]["almost"] * 150
     data["trades"] = data["trades"] * 300
+    data["market"]["news"]["items"] = data["market"]["news"]["items"] * 30
+    data["market"]["community"]["assets"] = data["market"]["community"]["assets"] * 30
+    data["market"]["risks"]["items"] = data["market"]["risks"]["items"] * 30
     out = text(NotificationKind.PAPER_DAILY, data)
     assert len(out) <= MAX_MESSAGE_LENGTH
     assert "pesan dipotong" not in out  # shortened by the renderer, not cut by fit_lines
-    assert out.count(" lainnya") >= 4
-    assert "<b>Transaksi 24 jam</b>" in out  # every section is still there
+    assert out.count(" lainnya") >= 7
+    for section in ("<b>Berita terverifikasi 24 jam</b>", "<b>Risiko utama</b>", "<b>Transaksi 24 jam</b>"):
+        assert section in out  # every section is still there
+    assert "Skenario −20% (beta ke BTC)" in out  # noqa: RUF001
 
     long_weekly = weekly()
     long_weekly["exits"] = long_weekly["exits"] * 400
@@ -847,11 +1029,22 @@ def test_values_are_html_escaped() -> None:
     data["market"]["assets"][0]["asset"] = "<b>BTC</b>"
     data["accounts"][0]["code"] = "a&b"
     data["decisions"]["trades"][0]["reasons"] = ["<script>alert(1)</script>"]
+    market = data["market"]
+    market["fear_greed"]["classification"] = "<Fear>"
+    market["community"]["assets"][0]["asset"] = "<u>BTC</u>"
+    market["news"]["items"][0].update(title="<b>hack</b>", sources=["<i>src</i>"], assets=["A&B"])
+    market["risks"]["items"][0].update(code="<script>", asset="<x>", level="<y>")
+    market["risks"]["cost_model"] = "<cost>"
     out = text(NotificationKind.PAPER_DAILY, data)
     assert "<b>&lt;b&gt;BTC&lt;/b&gt;</b>" in out
     assert "a&amp;b" in out
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in out
     assert "<script>" not in out
+    assert "(&lt;Fear&gt;)" in out
+    assert "&lt;u&gt;BTC&lt;/u&gt; 1.234" in out
+    assert "&lt;b&gt;hack&lt;/b&gt; · &lt;i&gt;src&lt;/i&gt; · 20:12 WIB · A&amp;B" in out
+    assert "1. &lt;script&gt; &lt;x&gt;: 41,2% (&lt;y&gt;)" in out
+    assert "biaya asumsi &lt;cost&gt;" in out
 
     trade = text(NotificationKind.PAPER_TRADE, {**late_exit(), "asset": "<i>SOL"})
     assert "&lt;i&gt;SOL" in trade

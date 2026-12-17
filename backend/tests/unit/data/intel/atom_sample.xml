@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hand-made Atom 1.0 feed for tests/unit/test_intel_feeds.py. -->
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Example Atom feed</title>
+  <id>urn:example:atom</id>
+  <updated>2026-12-16T10:00:00Z</updated>
+  <link rel="self" href="https://example.org/atom.xml"/>
+  <entry>
+    <title type="html">SEC &amp;amp; CFTC sue &lt;i&gt;exchange&lt;/i&gt; over withdrawals</title>
+    <link rel="self" href="https://example.org/api/entries/1"/>
+    <link rel="alternate" type="text/html" href="https://example.org/news/sec-cftc-sue#top"/>
+    <id>urn:example:1</id>
+    <published>2026-12-16T09:15:00-05:00</published>
+    <updated>2026-12-16T10:00:00Z</updated>
+    <summary type="html">&lt;p&gt;Both agencies filed charges.&lt;/p&gt;</summary>
+  </entry>
+  <entry>
+    <title type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml">Tether <b>mints</b> 1B USDT</div></title>
+    <link href="https://example.org/news/tether-mints"/>
+    <id>urn:example:2</id>
+    <updated>2026-12-16T08:00:00Z</updated>
+    <content type="text">Content used when there is no summary.</content>
+  </entry>
+  <entry>
+    <title>Entry whose id is its link</title>
+    <id>https://example.org/news/3</id>
+    <updated>2026-12-16T07:00:00</updated>
+  </entry>
+</feed>

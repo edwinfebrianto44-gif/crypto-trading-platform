@@ -8,6 +8,10 @@ change; the poller checks for a stored plan before calling ``handle``.
 - Sentences are read with fixed patterns and always need "✅ Konfirmasi" before anything is recorded.
 - A purchase without its quantity opens one question; the next number the user sends answers it.
 - /paper only reads: the simulated accounts of the paper-trading run (app.paper.report.status_view).
+- /contoh only reads: stored samples of the new message kinds (app.orchestrator.samples.samples_view).
+- /watchlist (only when the bot service passes ``watchlist``, UNIVERSE_ENABLED): app.universe.commands.
+- Free text the patterns cannot read goes to ``nl_parse`` (only when given: BOT_NL_LLM_FALLBACK and a
+  GEMINI_API_KEY). A trade read that way still needs "✅ Konfirmasi" and is stored with parse_method "llm".
 """
 
 from __future__ import annotations
@@ -21,6 +25,7 @@ from typing import TYPE_CHECKING, Any
 import structlog
 
 from app.notifier.messages import NotificationKind
+from app.orchestrator.samples import samples_view
 from app.paper.report import status_view as paper_status
 from app.portfolio import store
 from app.portfolio.ledger import LedgerError, Position, Sale, rebuild
@@ -40,14 +45,22 @@ from app.portfolio.parser import (
 from app.portfolio.prices import RateSource, latest_prices, usdt_idr
 from app.portfolio.valuation import assumptions, valuation_view, value_position
 from app.repositories.telegram import store_reply_plan
+from app.risk.detail import detail_context
 from app.telegram.router import BotAction, Button, ReplyPlan, help_reply
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
     from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
     from app.core.clock import Clock
+    from app.llm.nl_parse import ParseResult
     from app.models import PendingAction, Portfolio, PortfolioPosition, PortfolioTransaction
     from app.telegram.updates import IncomingUpdate
+    from app.universe.commands import WatchlistCommands
+
+    # (text, known assets) -> the LLM reading of a sentence, or None.
+    NlParse = Callable[[str, frozenset[str]], Awaitable[ParseResult]]
 
 log = structlog.get_logger(__name__)
 
@@ -56,6 +69,11 @@ CONFIRM_S = 600.0
 QUESTION_S = 3600.0
 NO_KEYBOARD: tuple[tuple[Button, ...], ...] = ()
 PAPER_COMMAND = "paper"
+SAMPLES_COMMAND = "contoh"
+SAMPLES_DAYS = 3  # NOTIFY_SAMPLES_DAYS default
+WATCHLIST_COMMAND = "watchlist"
+WATCHLIST_PENDING_KIND = "watchlist_change"  # app.universe.commands.PENDING_KIND
+WATCHLIST_OFF = "watchlist_off"  # REPLY_NOTICE reason: /watchlist while UNIVERSE_ENABLED is off
 
 
 @dataclass(frozen=True, slots=True)
@@ -214,10 +232,18 @@ class PortfolioCommands:
         confirm_s: float = CONFIRM_S,
         question_s: float = QUESTION_S,
         rates: RateSource | None = None,
+        samples_days: int = SAMPLES_DAYS,
+        watchlist: WatchlistCommands | None = None,
+        nl_parse: NlParse | None = None,
     ) -> None:
+        """``watchlist``: handles /watchlist and its buttons (None: as before M8). ``nl_parse``: the opt-in
+        LLM reading of free text the patterns cannot read (None: patterns only)."""
         self._sessions = sessions
         self._clock = clock
         self._rates = rates
+        self._samples_days = samples_days
+        self._watchlist = watchlist
+        self._nl_parse = nl_parse
         self._undo = timedelta(seconds=undo_s)
         self._confirm = timedelta(seconds=confirm_s)
         self._question = timedelta(seconds=question_s)
@@ -251,7 +277,13 @@ class PortfolioCommands:
                 answered = await self._answer(session, question, update)
                 if answered is not None:
                     return answered
-            intent = parse_text(action.args, known_assets=await store.known_assets(session))
+            known = await store.known_assets(session)
+            intent = parse_text(action.args, known_assets=known)
+            if intent is None and self._nl_parse is not None:
+                read = await self._read_with_llm(action.args, known)
+                if isinstance(read, Trade):
+                    return await self._ask_confirmation(session, read, update, now, parse_method="llm")
+                intent = read
             if intent is None:
                 return Handled(help_reply("free_text"), "free_text")
             return await self._intent(session, intent, update, now, from_text=True)
@@ -259,6 +291,18 @@ class PortfolioCommands:
             # Read only: an open quantity question stays open, and only the reply plan is stored.
             view = await paper_status(session, now=now)
             return Handled(_plan(NotificationKind.REPLY_PAPER, view), "paper")
+        if action.name == SAMPLES_COMMAND:
+            # Read only, like /paper: stored samples of the new (shadow) message kinds.
+            samples = await samples_view(session, alias=action.args or None, now=now, days=self._samples_days)
+            return Handled(_plan(NotificationKind.REPLY_SAMPLES, dict(samples)), "samples")
+        if action.name == WATCHLIST_COMMAND:
+            if self._watchlist is None:
+                # UNIVERSE_ENABLED is off: the menu still lists /watchlist, so say why nothing changes.
+                return Handled(
+                    _plan(NotificationKind.REPLY_NOTICE, {"reason": WATCHLIST_OFF}), "watchlist_off"
+                )
+            # /watchlist list, tambah, hapus (with confirmation); an open quantity question stays open.
+            return await self._watchlist.handle(session, action.args, update, now)
         cancelled = await store.close_questions(session, now=now)
         # waktu= ("10:00", "kemarin") is relative to when the message was sent, not to when it is processed.
         sent = update.date or now
@@ -372,15 +416,35 @@ class PortfolioCommands:
         outcome = "recorded" if recorded.created else "recorded_before"
         return Handled(_plan(NotificationKind.REPLY_PORTFOLIO_RECORDED, data, (tuple(row),)), outcome)
 
+    async def _read_with_llm(self, text: str, known: frozenset[str]) -> ParseResult:
+        """The opt-in LLM reading of ``text``; None when it fails, so the usual help reply is sent."""
+        if self._nl_parse is None:
+            return None
+        try:
+            read = await self._nl_parse(text, known)
+        except Exception as exc:
+            log.warning("llm free-text reading failed", error=f"{type(exc).__name__}: {exc}"[:300])
+            return None
+        log.info("free text read by the llm fallback", result=type(read).__name__ if read else None)
+        return read
+
     async def _ask_confirmation(
-        self, session: AsyncSession, trade: Trade, update: IncomingUpdate, now: datetime
+        self,
+        session: AsyncSession,
+        trade: Trade,
+        update: IncomingUpdate,
+        now: datetime,
+        *,
+        parse_method: str = "pattern",
     ) -> Handled:
         executed_at = trade.executed_at or update.date or now
-        payload = {
+        payload: dict[str, Any] = {
             "trade": trade_json(replace(trade, executed_at=executed_at)),
             "source_text": (update.text or "")[:500],
             "source_update_id": update.update_id,
         }
+        if parse_method != "pattern":
+            payload["parse_method"] = parse_method  # read on confirmation; pattern rows stay as before
         pending = await store.create_pending(
             session,
             kind="record_transaction",
@@ -475,6 +539,8 @@ class PortfolioCommands:
             data["note"] = (
                 None if note is None else {"text": note.text, "created_at": note.created_at.isoformat()}
             )
+            if any(r.status == "open" for r in rows):
+                data["context"] = await self._detail_context(session, portfolio.code, intent.asset, now)
         data["positions"] = [stored_position_view(r) for r in rows]
         if intent.name != "modal":
             # A portfolio snapshot only for views of the whole portfolio, not for /detail of one asset.
@@ -482,6 +548,19 @@ class PortfolioCommands:
                 session, portfolio, rows, now, snapshot=intent.name in ("portfolio", "profit")
             )
         return Handled(_plan(NotificationKind.REPLY_PORTFOLIO_POSITIONS, data), f"summary:{intent.name}")
+
+    async def _detail_context(
+        self, session: AsyncSession, portfolio_code: str, asset: str, now: datetime
+    ) -> dict[str, Any] | None:
+        """Risk, scenarios, technical context and news of /detail (M7); None when they cannot be read, so
+        the position lines are still answered."""
+        try:
+            async with session.begin_nested():
+                context = await detail_context(session, portfolio_code=portfolio_code, asset=asset, now=now)
+        except Exception as exc:
+            log.warning("detail context failed", asset=asset, error=f"{type(exc).__name__}: {exc}"[:300])
+            return None
+        return dict(context)
 
     async def _valuations(
         self,
@@ -572,6 +651,8 @@ class PortfolioCommands:
         if pending.expires_at <= now:
             store.resolve_pending(pending, status="expired", now=now, result={"update_id": update.update_id})
             return Handled(_done("expired"), "button_expired", "Tombol ini sudah kedaluwarsa", NO_KEYBOARD)
+        if pending.kind == WATCHLIST_PENDING_KIND and self._watchlist is not None:
+            return await self._watchlist.button(session, pending, action.name, now)
         seq = int(pending.payload.get("seq") or 0)
         if pending.kind == "void_transaction":
             return await self._void_button(session, pending, action, update, now, seq)
@@ -589,7 +670,7 @@ class PortfolioCommands:
                 now,
                 executed_at=trade.executed_at or now,
                 idempotency_key=f"pa:{pending.id}",
-                parse_method="pattern",
+                parse_method=str(pending.payload.get("parse_method") or "pattern"),
                 source_text=pending.payload.get("source_text"),
                 source_update_id=pending.payload.get("source_update_id"),
             )

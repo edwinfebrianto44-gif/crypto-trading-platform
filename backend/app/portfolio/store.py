@@ -44,6 +44,8 @@ QUANTUM_FRACTION = Decimal("1e-8")
 MONEY_LIMIT = Decimal("1e22")
 QUANTITY_LIMIT = Decimal("1e20")
 PRICE_LIMIT = Decimal("1e20")
+# ``portfolio_snapshots.kind`` values (CHECK ``kind_valid``).
+SNAPSHOT_KINDS = ("hourly", "daily", "transaction", "on_demand")
 _WIDE = Context(prec=60, rounding=ROUND_HALF_EVEN)
 
 
@@ -373,10 +375,14 @@ async def record_valuation(
     rate: Rate | None,
     now: datetime,
     snapshot: bool = True,
+    kind: str = "on_demand",
 ) -> None:
     """Keep every price a valuation used (``portfolio_price_history``) and, for a whole-portfolio view, one
-    on-demand snapshot. Value totals are stored only when every open position could be valued, so a
-    snapshot never sets a partial market value against the full cost."""
+    snapshot of ``kind`` (``on_demand`` for commands, ``daily`` for report C). Value totals are stored only
+    when every open position could be valued, so a snapshot never sets a partial market value against the
+    full cost."""
+    if kind not in SNAPSHOT_KINDS:
+        raise ValueError(f"unknown snapshot kind {kind!r}")
     for valuation in valuations.values():
         for price in valuation.prices.values():
             session.add(
@@ -422,7 +428,7 @@ async def record_valuation(
     stmt = insert(PortfolioSnapshot).values(
         portfolio_id=portfolio.id,
         taken_at=now,
-        kind="on_demand",
+        kind=kind,
         primary_ref=",".join(primaries) or None,
         cost_basis_idr=cost_total,
         market_value_idr=value_total,

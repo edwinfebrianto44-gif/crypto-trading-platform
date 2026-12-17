@@ -10,10 +10,11 @@ from types import SimpleNamespace
 import pytest
 
 from app.core.clock import FakeClock
-from app.core.config import NewsSettings, load_settings
+from app.core.config import IntelSettings, NewsSettings, load_settings
 from app.core.resilience.watchdog import Watchdog
 from app.notifier.messages import NotificationKind, NotificationRequest
 from app.notifier.templates import SIGNALS_IN_TEST, render
+from app.services import news
 from app.services.news import NewsItem, NewsService, clean_summary, parse_feed, summary_prompt
 
 NOW = datetime(2026, 12, 9, 23, 12, tzinfo=UTC)  # 10 Dec 06:12 WIB
@@ -34,6 +35,18 @@ async def test_digest_is_off_by_default_and_the_service_idles_until_stopped(
     # No watched loop, so a day without activity never stops the heartbeat.
     clock.advance(24 * 3600)
     assert ctx.watchdog.stalled() == []
+    ctx.stopping.set()
+    await asyncio.wait_for(task, timeout=1)
+
+
+async def test_with_intel_disabled_the_service_idles_without_loops() -> None:
+    clock = FakeClock(NOW)
+    ctx = SimpleNamespace(clock=clock, watchdog=Watchdog(clock), stopping=asyncio.Event())
+    service = NewsService(load_settings(NewsSettings), IntelSettings(enabled=False))
+    task = asyncio.create_task(service.run(ctx))  # type: ignore[arg-type]
+    await asyncio.sleep(0.01)
+    assert not task.done()
+    assert ctx.watchdog.registered() == []
     ctx.stopping.set()
     await asyncio.wait_for(task, timeout=1)
 
@@ -108,11 +121,17 @@ def test_old_digest_payload_still_renders() -> None:
 
 
 def test_prompt_asks_for_a_summary_only() -> None:
-    prompt = summary_prompt([NewsItem("CoinDesk", "Bitcoin ETF inflows", "", "")], [])
+    prompt = summary_prompt([NewsItem("CoinDesk", "Bitcoin ETF inflows", "", "")])
     assert "Bitcoin ETF inflows" in prompt
     assert "Jangan memberi saran beli, jual, atau tahan" in prompt
     assert "BELI" not in prompt
     assert "RSI" not in prompt
+    assert "Forum" not in prompt  # Reddit feeds were removed (RSS ended 13 Nov 2026)
+
+
+def test_reddit_forum_feeds_are_gone() -> None:
+    assert not hasattr(news, "FORUM_FEEDS")
+    assert all("reddit" not in url for _, url in news.NEWS_FEEDS)
 
 
 def test_summary_lines_that_read_like_a_decision_are_dropped() -> None:

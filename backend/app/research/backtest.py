@@ -33,6 +33,7 @@ SPLITS = ("full", "in_sample", "out_of_sample")
 CLAIM_MIN_OOS = 100
 CLAIM_MAX_Q = 0.05
 GRADE_A_MARGIN = 0.02
+GRADE_C_MIN_OOS = 30
 
 
 @dataclass(frozen=True, slots=True)
@@ -308,28 +309,56 @@ def _event_stats(action: Action, horizon: int, scope: str, split: str, sample: _
     )
 
 
-def judge(in_sample: EventStats, out_of_sample: EventStats) -> Claim:
-    """Claim rule (n OOS >= 100, BH q <= 0.05, costs counted, better than baseline IS and OOS), grade."""
+def claim_rule(
+    *,
+    n_oos: int,
+    q_oos: float,
+    edge_is: float | None,
+    edge_oos: float | None,
+    mean_oos: float | None,
+    wilson_lo_oos: float | None,
+    baseline_hit_oos: float | None,
+) -> Claim:
+    """Claim rule and evidence grade from the in-sample and out-of-sample results of one test.
+
+    Passes with n OOS >= 100, BH q OOS <= 0.05 and a hit rate above the baseline both in-sample and
+    out-of-sample (``edge_*``); costs are counted because every outcome is net of them. Grade A: passes, mean
+    net OOS > 0 and the Wilson lower bound OOS above the baseline hit rate + 2 points; B: passes and mean net
+    OOS > 0; C: n OOS >= 30; D: otherwise.
+    """
     reasons: list[str] = []
-    n = out_of_sample.events.n
-    if n < CLAIM_MIN_OOS:
-        reasons.append(f"n OOS {n} < {CLAIM_MIN_OOS}")
-    if out_of_sample.q_value > CLAIM_MAX_Q:
-        reasons.append(f"q OOS {out_of_sample.q_value:.3g} > {CLAIM_MAX_Q}")
-    is_edge, oos_edge = in_sample.edge, out_of_sample.edge
-    if is_edge is None or oos_edge is None or is_edge <= 0 or oos_edge <= 0:
+    if n_oos < CLAIM_MIN_OOS:
+        reasons.append(f"n OOS {n_oos} < {CLAIM_MIN_OOS}")
+    if q_oos > CLAIM_MAX_Q:
+        reasons.append(f"q OOS {q_oos:.3g} > {CLAIM_MAX_Q}")
+    if edge_is is None or edge_oos is None or edge_is <= 0 or edge_oos <= 0:
         reasons.append("not better than the baseline both in-sample and out-of-sample")
     passes = not reasons
-    mean = out_of_sample.events.mean
-    lower = out_of_sample.events.wilson_lo
-    base = out_of_sample.baseline.hit_rate
-    if passes and mean is not None and mean > 0:
-        grade = "A" if lower is not None and base is not None and lower > base + GRADE_A_MARGIN else "B"
-    elif n >= 30:
+    if passes and mean_oos is not None and mean_oos > 0:
+        strong = (
+            wilson_lo_oos is not None
+            and baseline_hit_oos is not None
+            and wilson_lo_oos > baseline_hit_oos + GRADE_A_MARGIN
+        )
+        grade = "A" if strong else "B"
+    elif n_oos >= GRADE_C_MIN_OOS:
         grade = "C"
     else:
         grade = "D"
     return Claim(passes=passes, grade=grade, reasons=tuple(reasons))
+
+
+def judge(in_sample: EventStats, out_of_sample: EventStats) -> Claim:
+    """``claim_rule`` for one (action, horizon, scope) test of the rule backtest."""
+    return claim_rule(
+        n_oos=out_of_sample.events.n,
+        q_oos=out_of_sample.q_value,
+        edge_is=in_sample.edge,
+        edge_oos=out_of_sample.edge,
+        mean_oos=out_of_sample.events.mean,
+        wilson_lo_oos=out_of_sample.events.wilson_lo,
+        baseline_hit_oos=out_of_sample.baseline.hit_rate,
+    )
 
 
 # --------------------------------------------------------------------------- run

@@ -6,6 +6,8 @@ Loops (each watched by the watchdog):
 - ``candle_writer``: writes queued candles in batches, publishes ``md.kline.closed`` after each commit,
   and refreshes the data source heartbeat ``src:binance.ws`` when 1m candles arrive.
 - ``candle_sync``: backfill on start, gap repair after every (re)connect and every ``sync_interval_s``.
+  Candles it fills in that closed less than ``repaired_event_max_age_s`` ago are published on
+  ``md.kline.closed`` with ``repaired: true`` (R14), so a candle that closed during a reconnect is analysed.
 - ``book_stream``: partial order book WebSocket reader (top 20 levels, once per second); keeps only the
   newest book per symbol in memory.
 - ``book_sampler``: every ``book_sample_interval_s`` stores the fresh books (spread, top-20 notional) and
@@ -33,6 +35,8 @@ from __future__ import annotations
 import asyncio
 import contextlib
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 import httpx
@@ -43,6 +47,7 @@ from app.connectors.binance.stream import BOOK_DEPTH_LEVELS, BookStream, KlineSt
 from app.connectors.coingecko.rest import CoinGeckoClient
 from app.connectors.indodax.rest import INDODAX_TIMEFRAMES, IndodaxRestClient
 from app.connectors.okx.rest import OkxRestClient
+from app.core.config import UniverseSettings
 from app.core.events import EventEnvelope, EventTypes, Streams
 from app.core.lifecycle import Service
 from app.core.resilience.backoff import RetryExhaustedError, TransientError
@@ -58,10 +63,11 @@ from app.core.resilience.rate_limiter import (
     TokenBucket,
     TokenBucketConfig,
 )
+from app.core.timefmt import WIB
 from app.market.books import DEPTH_LIMITS, LatestBooks, next_depth_limit
 from app.market.orderbook import BookValidationError, book_metrics
 from app.market.price_checker import PriceChecker
-from app.market.sync import CandleSync
+from app.market.sync import CandleSync, StoredHook
 from app.market.timeframes import ALL_TIMEFRAMES, Timeframe
 from app.notifier.health import SOURCE_HEARTBEAT_PREFIX
 from app.repositories.market import (
@@ -73,6 +79,10 @@ from app.repositories.market import (
     insert_book_snapshots,
     upsert_candles,
 )
+from app.repositories.universe import latest_snapshot_date, watchlist_version
+from app.schemas.watchlist import load_watchlist
+from app.universe.filters import load_rules
+from app.universe.runner import UniverseDiscovery
 
 if TYPE_CHECKING:
     from app.core.config import IngestorSettings
@@ -109,13 +119,31 @@ _SYNC_LOOP_SILENCE_S = 600.0
 # A depth round waits on the shared REST weight bucket (up to 120 s per request).
 _DEPTH_LOOP_SILENCE_S = 900.0
 _KLINE_EVENTS_MAXLEN = 200_000
+WATCHLIST_LOOP = "watchlist_reload"
+DISCOVERY_LOOP = "universe_discovery"
+
+
+class WatchlistChangedError(Exception):
+    """The watched markets changed (``watchlist_version``); the market loops restart."""
+
+    def __init__(self, version: str) -> None:
+        super().__init__(f"watchlist version changed to {version[:12]}")
+        self.version = version
+
+
+@dataclass(frozen=True, slots=True)
+class _Markets:
+    binance: list[MarketRef]
+    indodax: list[MarketRef]
+    gecko_ids: dict[str, str]
 
 
 class IngestorService(Service):
     name = "ingestor"
 
-    def __init__(self, settings: IngestorSettings) -> None:
+    def __init__(self, settings: IngestorSettings, universe: UniverseSettings | None = None) -> None:
         self._settings = settings
+        self._universe = universe if universe is not None else UniverseSettings()
         self._queue: asyncio.Queue[Candle] = asyncio.Queue(maxsize=settings.live_queue_size)
         self._resync = asyncio.Event()
         self._dropped = 0
@@ -129,8 +157,11 @@ class IngestorService(Service):
             markets = await active_markets(session, EXCHANGE)
             idr_markets = await active_markets(session, IDR_EXCHANGE)
             gecko_ids = await coingecko_ids(session)
+            # M8: only with UNIVERSE_ENABLED=true is the watchlist polled (and the market loops restarted).
+            version = await watchlist_version(session) if self._universe.enabled else None
         if not markets:
             log.error("no active binance markets in the watchlist; run the migrate job to seed it")
+        # Shared with the writer and the book sampler; a reload updates it in place.
         by_symbol = {m.exchange_symbol: m for m in markets}
 
         async with httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=10.0)) as http:
@@ -154,45 +185,199 @@ class IngestorService(Service):
                     on_transition=lambda name, state: self._circuit_event(ctx, name, state),
                 ),
             )
-            sync = CandleSync(rest=rest, sessions=ctx.session_factory, clock=ctx.clock)
+            sync = CandleSync(
+                rest=rest,
+                sessions=ctx.session_factory,
+                clock=ctx.clock,
+                on_stored=self._repaired_event_hook(ctx),
+            )
             self._books = LatestBooks(ctx.clock, max_age_s=self._settings.book_max_age_s)
-            symbols = [m.exchange_symbol for m in markets]
+            loaded = _Markets(markets, idr_markets, gecko_ids)
             async with asyncio.TaskGroup() as group:
-                group.create_task(self._sync_loop(ctx, sync, markets))
                 group.create_task(self._writer_loop(ctx, by_symbol))
                 if self._settings.fx_enabled:
                     group.create_task(self._fx_loop(ctx, rest))
                 else:
                     log.info("USDT/IDR candles are off (INGEST_FX_ENABLED=false)")
-                if markets:
-                    group.create_task(self._stream_loop(ctx, symbols))
-                    group.create_task(self._book_stream_loop(ctx, symbols, self._books))
-                    group.create_task(self._book_sample_loop(ctx, by_symbol, self._books))
-                    group.create_task(self._depth_loop(ctx, rest, markets))
-                    checker = PriceChecker(
-                        sessions=ctx.session_factory,
-                        redis=ctx.redis,
-                        clock=ctx.clock,
-                        okx=self._okx(ctx, http),
-                        coingecko=self._coingecko(ctx, http),
-                        markets=markets,
-                        books=self._books,
-                        coingecko_ids=gecko_ids,
-                        beat=lambda: ctx.watchdog.beat(PRICE_CHECK_LOOP),
+                if version is None:
+                    self._start_market_loops(ctx, group, http, rest, sync, loaded, by_symbol)
+                else:
+                    group.create_task(
+                        self._reload_supervisor(ctx, http, rest, sync, loaded, by_symbol, version)
                     )
-                    group.create_task(self._price_check_loop(ctx, checker))
-                if idr_markets:
-                    indodax = self._indodax(ctx, http)
-                    for loop, timeframes in IDR_LOOPS:
-                        group.create_task(
-                            self._idr_loop(
-                                ctx,
-                                CandleSync(rest=indodax, sessions=ctx.session_factory, clock=ctx.clock),
-                                idr_markets,
-                                timeframes=timeframes,
-                                loop=loop,
-                            )
-                        )
+                    group.create_task(self._discovery_loop(ctx, rest))
+
+    def _start_market_loops(
+        self,
+        ctx: ServiceContext,
+        group: asyncio.TaskGroup,
+        http: httpx.AsyncClient,
+        rest: BinanceRestClient,
+        sync: CandleSync,
+        loaded: _Markets,
+        by_symbol: dict[str, MarketRef],
+    ) -> None:
+        """The loops that depend on the watched markets: candle sync, streams, books, price checks, IDR."""
+        markets, idr_markets = loaded.binance, loaded.indodax
+        books = self._books if self._books is not None else LatestBooks(ctx.clock)
+        symbols = [m.exchange_symbol for m in markets]
+        group.create_task(self._sync_loop(ctx, sync, markets))
+        if markets:
+            group.create_task(self._stream_loop(ctx, symbols))
+            group.create_task(self._book_stream_loop(ctx, symbols, books))
+            group.create_task(self._book_sample_loop(ctx, by_symbol, books))
+            group.create_task(self._depth_loop(ctx, rest, markets))
+            checker = PriceChecker(
+                sessions=ctx.session_factory,
+                redis=ctx.redis,
+                clock=ctx.clock,
+                okx=self._okx(ctx, http),
+                coingecko=self._coingecko(ctx, http),
+                markets=markets,
+                books=books,
+                coingecko_ids=loaded.gecko_ids,
+                beat=lambda: ctx.watchdog.beat(PRICE_CHECK_LOOP),
+            )
+            group.create_task(self._price_check_loop(ctx, checker))
+        if idr_markets:
+            indodax = self._indodax(ctx, http)
+            for loop, timeframes in IDR_LOOPS:
+                group.create_task(
+                    self._idr_loop(
+                        ctx,
+                        CandleSync(rest=indodax, sessions=ctx.session_factory, clock=ctx.clock),
+                        idr_markets,
+                        timeframes=timeframes,
+                        loop=loop,
+                    )
+                )
+
+    # --- M8: watchlist reload and daily discovery (only with UNIVERSE_ENABLED=true) ----------------------
+
+    async def _reload_supervisor(
+        self,
+        ctx: ServiceContext,
+        http: httpx.AsyncClient,
+        rest: BinanceRestClient,
+        sync: CandleSync,
+        loaded: _Markets,
+        by_symbol: dict[str, MarketRef],
+        version: str,
+    ) -> None:
+        """Runs the market loops; when ``watchlist_version`` changes they are stopped and started again with
+        the new markets (the writer and the USDT/IDR loop keep running). An unchanged version restarts
+        nothing."""
+        while not ctx.stopping.is_set():
+            try:
+                async with asyncio.TaskGroup() as group:
+                    self._start_market_loops(ctx, group, http, rest, sync, loaded, by_symbol)
+                    group.create_task(self._watch_watchlist(ctx, version))
+            except* WatchlistChangedError as changed:
+                first = changed.exceptions[0]
+                version = first.version if isinstance(first, WatchlistChangedError) else version
+            else:
+                return
+            loaded, version = await self._reload_markets(ctx, version)
+            by_symbol.clear()
+            by_symbol.update({m.exchange_symbol: m for m in loaded.binance})
+            # The new series start with a backfill and gap repair.
+            self._resync.set()
+            log.info(
+                "watchlist changed; market loops restarted",
+                binance=[m.exchange_symbol for m in loaded.binance],
+                indodax=[m.exchange_symbol for m in loaded.indodax],
+            )
+
+    async def _reload_markets(self, ctx: ServiceContext, version: str) -> tuple[_Markets, str]:
+        """The markets and their version, read together; retried while the database fails."""
+        delay = 1.0
+        while True:
+            try:
+                async with ctx.session_factory() as session:
+                    loaded = _Markets(
+                        await active_markets(session, EXCHANGE),
+                        await active_markets(session, IDR_EXCHANGE),
+                        await coingecko_ids(session),
+                    )
+                    return loaded, await watchlist_version(session)
+            except Exception as exc:
+                log.warning("watchlist reload failed; retrying", error=f"{type(exc).__name__}: {exc}")
+                await _wait_any(ctx.stopping, timeout=delay)
+                delay = min(delay * 2, 30.0)
+                if ctx.stopping.is_set():
+                    return _Markets([], [], {}), version
+
+    async def _discovery_missed(self, ctx: ServiceContext) -> bool:
+        """Today's discovery time (WIB) has passed and there is no snapshot of today yet."""
+        local = ctx.clock.now().astimezone(WIB)
+        hour, minute = (int(part) for part in self._universe.discovery_time_wib.split(":"))
+        if (local.hour, local.minute) < (hour, minute):
+            return False
+        try:
+            async with ctx.session_factory() as session:
+                newest = await latest_snapshot_date(session)
+        except Exception as exc:
+            log.warning("universe snapshot date unknown", error=f"{type(exc).__name__}: {exc}")
+            return False
+        return newest is None or newest < local.date()
+
+    async def _watch_watchlist(self, ctx: ServiceContext, version: str) -> None:
+        """Polls ``watchlist_version`` every ``UNIVERSE_RELOAD_INTERVAL_S``; raises WatchlistChangedError."""
+        loop = WATCHLIST_LOOP
+        interval = self._universe.reload_interval_s
+        ctx.watchdog.register(loop, max(ctx.settings.runtime.watchdog_max_silence_s, interval * 3))
+        try:
+            while not ctx.stopping.is_set():
+                ctx.watchdog.beat(loop)
+                await _wait_any(ctx.stopping, timeout=interval)
+                if ctx.stopping.is_set():
+                    return
+                try:
+                    async with ctx.session_factory() as session:
+                        current = await watchlist_version(session)
+                except Exception as exc:
+                    log.warning("watchlist version check failed", error=f"{type(exc).__name__}: {exc}")
+                    continue
+                if current != version:
+                    raise WatchlistChangedError(current)
+        finally:
+            ctx.watchdog.unregister(loop)
+
+    async def _discovery_loop(self, ctx: ServiceContext, rest: BinanceRestClient) -> None:
+        """Daily universe discovery at ``UNIVERSE_DISCOVERY_TIME_WIB`` (snapshot + watchlist plan)."""
+        loop = DISCOVERY_LOOP
+        try:
+            rules = load_rules(self._universe.file, self._universe)
+            seed = frozenset(a.symbol for a in load_watchlist(ctx.settings.runtime.watchlist_file).assets)
+        except Exception as exc:
+            log.error("universe discovery off: rules or watchlist file unusable", error=str(exc))
+            return
+        discovery = UniverseDiscovery(ctx.session_factory, ctx.clock, rest, rules, seed=seed)
+        ctx.watchdog.register(loop, _SYNC_LOOP_SILENCE_S)
+        try:
+            # A start after today's discovery time without today's snapshot runs it at once.
+            due = await self._discovery_missed(ctx)
+            while not ctx.stopping.is_set():
+                wait = 0.0 if due else _until_wib(ctx.clock.now(), self._universe.discovery_time_wib)
+                due = False
+                deadline = ctx.clock.monotonic() + wait
+                while not ctx.stopping.is_set() and ctx.clock.monotonic() < deadline:
+                    ctx.watchdog.beat(loop)
+                    await _wait_any(ctx.stopping, timeout=min(30.0, deadline - ctx.clock.monotonic()))
+                if ctx.stopping.is_set():
+                    return
+                ctx.watchdog.beat(loop)
+                try:
+                    candidates = await discovery.run_once(apply=True)
+                    log.info("universe discovery finished", evaluated=len(candidates))
+                except Exception as exc:
+                    log.warning(
+                        "universe discovery failed; next run tomorrow", error=f"{type(exc).__name__}: {exc}"
+                    )
+                # Never run twice in the same minute.
+                await _wait_any(ctx.stopping, timeout=61.0)
+        finally:
+            ctx.watchdog.unregister(loop)
 
     def _breaker(self, ctx: ServiceContext, name: str) -> CircuitBreaker:
         return CircuitBreaker(
@@ -548,6 +733,41 @@ class IngestorService(Service):
 
     # --- backfill and gap repair -----------------------------------------------------------------------
 
+    def _repaired_event_hook(self, ctx: ServiceContext) -> StoredHook | None:
+        """R14: ``md.kline.closed`` events, marked ``repaired: true``, for Binance candles the gap repair
+        filled in that closed less than ``repaired_event_max_age_s`` ago. Only the stream used to publish, so
+        a candle closing during a reconnect was stored a few seconds later but never analysed. The analysis
+        keeps its own stale rule; handling a candle twice is harmless (its handlers are idempotent)."""
+        if not self._settings.repaired_events:
+            return None
+        max_age_ms = self._settings.repaired_event_max_age_s * 1000
+
+        async def publish(market: MarketRef, timeframe: Timeframe, filled: list[Candle]) -> None:
+            now_ms = ctx.clock.time() * 1000
+            for candle in filled:
+                if now_ms - (candle.open_time + timeframe.duration_ms) > max_age_ms:
+                    continue
+                await ctx.publisher.publish(
+                    Streams.MD_KLINE_CLOSED,
+                    EventEnvelope.create(
+                        type=EventTypes.KLINE_CLOSED,
+                        producer=ctx.service_name,
+                        clock=ctx.clock,
+                        payload={
+                            "market_id": market.market_id,
+                            "symbol": market.exchange_symbol,
+                            "timeframe": timeframe.value,
+                            "open_time": candle.open_time,
+                            "close": candle.close,
+                            "volume": candle.volume,
+                            "repaired": True,
+                        },
+                    ),
+                    maxlen=_KLINE_EVENTS_MAXLEN,
+                )
+
+        return publish
+
     async def _sync_loop(self, ctx: ServiceContext, sync: CandleSync, markets: list[MarketRef]) -> None:
         loop = "candle_sync"
         ctx.watchdog.register(loop, _SYNC_LOOP_SILENCE_S)
@@ -729,6 +949,16 @@ def _retry_after_s(exc: BaseException) -> float | None:
         if isinstance(error, TransientError) and error.retry_after_s is not None:
             return error.retry_after_s
     return None
+
+
+def _until_wib(now: datetime, hh_mm: str) -> float:
+    """Seconds from ``now`` until the next ``hh_mm`` (WIB)."""
+    hour, minute = (int(part) for part in hh_mm.split(":"))
+    local = now.astimezone(WIB)
+    target = local.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    if target <= local:
+        target += timedelta(days=1)
+    return (target - local).total_seconds()
 
 
 def _until_next_tick(now_s: float, interval_s: float) -> float:

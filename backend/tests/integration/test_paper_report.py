@@ -13,19 +13,22 @@ import math
 import uuid
 from collections import Counter
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
 
 import pytest
 from redis.asyncio import Redis
-from sqlalchemy import func, select, text
+from sqlalchemy import func, insert, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.clock import FakeClock
+from app.intel import queries
 from app.market.candles import Candle
 from app.market.timeframes import Timeframe, close_time_for, floor_open_time
 from app.models import PaperEvent, PaperRun
+from app.models.intel import FearGreedDaily, NewsItem, NewsSource, community_metrics
+from app.models.observations import PaperObservation
 from app.notifier.messages import NotificationCategory, NotificationKind, NotificationRequest
 from app.notifier.paper_templates import SIMULATION_LABEL, money
 from app.notifier.telegram import MAX_MESSAGE_LENGTH
@@ -69,6 +72,8 @@ ACCOUNT_ORDER = ["utama", "bh_ew5", "bh_btc", "bh_eth", "bh_sol", "bh_bnb", "bh_
 SECOND = timedelta(seconds=1)
 MINUTE = timedelta(minutes=1)
 HOUR = timedelta(hours=1)
+DAY = timedelta(days=1)
+REPORT_NOW = T0 + 9 * HOUR + 5 * MINUTE  # the short run's daily report: 19 Des 16:05 WIB
 
 
 @pytest.fixture
@@ -186,6 +191,306 @@ def check_json(data: dict[str, Any]) -> None:
     assert json.loads(json.dumps(data)) == data
 
 
+# --- S6/S7 observation rows (SPEC §B.1, §B.2; CONTRACTS-S6S7) ---------------------------------------------
+
+
+def news_item(source: NewsSource, key: str, title: str, seen: datetime, **fields: Any) -> NewsItem:
+    url = f"https://{source.code}.example/{key}"
+    values: dict[str, Any] = {
+        "source_id": source.id,
+        "url": url,
+        "url_canonical": url,
+        "title": title,
+        "first_seen_at": seen,
+        "lang": "en",
+        "sentiment": "neutral",
+        "impact": "NEUTRAL",
+        "assessed_by": "rules",
+        "relevant": True,
+        "confidence": "medium",
+        "verification": "unverified",
+        "title_key": key,
+        "official": source.tier == "official",
+        "rules_version": 1,
+        **fields,
+    }
+    return NewsItem(**values)
+
+
+async def seed_intel(sessions: async_sessionmaker[AsyncSession], now: datetime) -> None:
+    """News around ``now`` (the 24 hours before it, plus one item older and one later), Fear & Greed days
+    and 15-minute Bluesky buckets."""
+    async with sessions() as session, session.begin():
+        sources = {
+            code: NewsSource(
+                code=code,
+                name=name,
+                url=f"https://{code}.example/feed",
+                kind="rss",
+                tier=tier,
+                owner_group=code,
+                lang="en",
+                poll_interval_s=300,
+                enabled=True,
+                last_fetch_at=now - 10 * MINUTE,
+            )
+            for code, name, tier in (
+                ("coindesk", "CoinDesk", "crypto_media"),
+                ("decrypt", "Decrypt", "crypto_media"),
+                ("sec", "SEC", "official"),
+            )
+        }
+        session.add_all(sources.values())
+        await session.flush()
+        confirmed = {"verification": "confirmed", "confidence": "high"}
+        coindesk, decrypt, sec = sources["coindesk"], sources["decrypt"], sources["sec"]
+        suit_a = news_item(
+            coindesk, "suit-a", "SEC sues exchange over XRP sales", now - 3 * HOUR,
+            impact="NEGATIVE", assets=["XRP"], confirmed_at=now - 2 * HOUR, **confirmed,
+        )  # fmt: skip
+        suit_b = news_item(
+            decrypt, "suit-b", "SEC charges exchange over XRP token sales", now - 2 * HOUR,
+            impact="NEGATIVE", assets=["XRP"], confirmed_at=now - 2 * HOUR, **confirmed,
+        )  # fmt: skip
+        session.add_all(
+            [
+                news_item(
+                    coindesk, "exploit", "Indodax halts withdrawals after exploit", now - 23 * HOUR,
+                    impact="VERY_NEGATIVE", exchanges=["indodax"], confirmed_at=now - 22 * HOUR, **confirmed,
+                ),
+                news_item(
+                    sec, "etf", "SEC approves spot Ether ETF options", now - 5 * HOUR,
+                    impact="VERY_POSITIVE", assets=["ETH"], verification="official", confidence="high",
+                ),
+                suit_a,
+                suit_b,
+                news_item(
+                    decrypt, "inflows", "Bitcoin ETF inflows top $1 billion", now - HOUR,
+                    impact="POSITIVE", assets=["BTC"], confirmed_at=now - HOUR, **confirmed,
+                ),
+                news_item(
+                    coindesk, "rumour", "Exchange reportedly freezes BTC withdrawals", now - HOUR,
+                    impact="NEGATIVE", assets=["BTC"],
+                ),
+                news_item(
+                    decrypt, "late", "SOL validators halt the network", now - 4 * HOUR,
+                    impact="NEGATIVE", assets=["SOL"], confirmed_at=now + HOUR, **confirmed,
+                ),
+                news_item(coindesk, "opinion", "Five charts for the week", now - 30 * MINUTE, relevant=False),
+                news_item(
+                    coindesk, "old", "Old exploit", now - 25 * HOUR, impact="VERY_NEGATIVE", assets=["XRP"],
+                    confirmed_at=now - 25 * HOUR, **confirmed,
+                ),
+                news_item(
+                    decrypt, "later", "Later exploit", now + HOUR, impact="VERY_NEGATIVE", assets=["XRP"],
+                    confirmed_at=now + HOUR, **confirmed,
+                ),
+            ]
+        )  # fmt: skip
+        await session.flush()
+        suit_b.cluster_id = suit_a.id  # the head keeps cluster_id NULL: its own id is the cluster
+        today = now.date()
+        for days, value, label, fetched in (
+            (-7, 31, "Fear", timedelta(minutes=10)),
+            (-1, 40, "Fear", timedelta(minutes=10)),
+            (0, 25, "Extreme Fear", 2 * HOUR),  # fetched late, at 02:00 UTC
+            (1, 60, "Greed", timedelta(minutes=10)),
+        ):
+            day = today + timedelta(days=days)
+            start = datetime.combine(day, time(0), tzinfo=UTC)
+            session.add(
+                FearGreedDaily(
+                    day=day, value=value, classification=label, source_ts=start, fetched_at=start + fetched
+                )
+            )
+        base = now.replace(minute=now.minute - now.minute % 15, second=0, microsecond=0)
+        rows = [
+            ("BTC", base - 15 * MINUTE, 5, -0.4),
+            ("BTC", base - 30 * MINUTE, 12, 1.2),
+            ("BTC", base - 23 * HOUR - 45 * MINUTE, 10, 0.5),
+            ("BTC", base, 100, 3.0),  # still open at ``now``: stored later
+            ("BTC", base - DAY, 1000, 9.0),  # starts before now - 24 h
+            ("ETH", base - 15 * MINUTE, 6, None),
+            ("ETH", base - 30 * MINUTE, 4, 0.3),
+            ("DOGE", base - 15 * MINUTE, 50, 2.0),  # not a run asset
+        ]
+        await session.execute(
+            insert(community_metrics),
+            [
+                {
+                    "bucket": bucket,
+                    "asset_symbol": asset,
+                    "source": "bluesky",
+                    "mentions": mentions,
+                    "unique_authors": mentions,
+                    "z": z,
+                    "observed_at": bucket + 15 * MINUTE + 30 * SECOND,
+                }
+                for asset, bucket, mentions, z in rows
+            ],
+        )
+
+
+def risk_data(as_of: datetime, level: str) -> dict[str, Any]:
+    """A ``risk`` observation as RUN-OBS-RISK stores it (CONTRACTS-S6S7 §1)."""
+    return {
+        "version": 1,
+        "as_of": as_of.isoformat(),
+        "report": {
+            "items": [
+                {
+                    "code": "concentration",
+                    "level": level,
+                    "value": 41.2,
+                    "unit": "pct",
+                    "asset": "BTC",
+                    "detail": {},
+                },
+                {
+                    "code": "news_negative",
+                    "level": "medium",
+                    "value": 1,
+                    "unit": "count",
+                    "asset": "XRP",
+                    "detail": {},
+                },
+            ],
+            "scenario": {
+                "shock_pct": -20.0,
+                "value_exit_idr": "401234.56",
+                "value_hold_idr": "405000.00",
+                "liquidation_now_idr": "498765.43",
+                "assumption": False,
+            },
+            "cost_model": "ajaib_assumed_v1",
+        },
+        "metrics": {},
+        "scenarios": [],
+        "candidates": [],
+    }
+
+
+async def seed_risks(sessions: async_sessionmaker[AsyncSession], run_id: uuid.UUID, now: datetime) -> None:
+    """Risk reports of yesterday and today (06:45 WIB = 23:45 UTC the day before); today's was stored only
+    10 minutes before ``now``."""
+    today = datetime.combine(now.date(), time(0), tzinfo=UTC) - 15 * MINUTE
+    async with sessions() as session, session.begin():
+        for as_of, created, level in (
+            (today - DAY, today - DAY + MINUTE, "low"),
+            (today, now - 10 * MINUTE, "high"),
+        ):
+            session.add(
+                PaperObservation(
+                    run_id=run_id,
+                    kind="risk",
+                    as_of=as_of,
+                    data=risk_data(as_of, level),
+                    code_version="test",
+                    created_at=created,
+                )
+            )
+
+
+async def test_intel_queries_read_the_tables_as_at_now(sessions: async_sessionmaker[AsyncSession]) -> None:
+    now = REPORT_NOW
+    async with sessions() as session:
+        assert await queries.intel_alive(session, now=now) is False
+        assert await queries.bad_news_24h(session, asset="XRP", exchanges=[], now=now) is None
+        assert await queries.news_counts(session, since=now - DAY, until=now) == queries.NewsCounts(0, 0, 0)
+        assert await queries.fear_greed_latest(session, now=now) is None
+        assert await queries.community_24h(session, assets=ASSETS, now=now) is None
+    await seed_intel(sessions, now)
+
+    async with sessions() as session:
+        counts = await queries.news_counts(session, since=now - DAY, until=now)
+        top = await queries.verified_news(session, since=now - DAY, until=now)
+        every = await queries.verified_news(session, since=now - DAY, until=now, limit=10)
+        xrp = await queries.verified_news(session, since=now - DAY, until=now, assets=["xrp"])
+        nothing = await queries.verified_news(session, since=now - DAY, until=now, assets=[])
+        later = await queries.verified_news(session, since=now - DAY, until=now + 2 * HOUR, limit=10)
+        bad = {
+            (asset, tuple(exchanges)): await queries.bad_news_24h(
+                session, asset=asset, exchanges=exchanges, now=now
+            )
+            for asset, exchanges in (("XRP", []), ("BTC", []), ("BTC", ["Indodax"]), ("SOL", []), ("ETH", []))
+        }
+        sol_later = await queries.bad_news_24h(session, asset="SOL", exchanges=[], now=now + 2 * HOUR)
+        quiet = await queries.bad_news_24h(session, asset="XRP", exchanges=[], now=now + 3 * DAY)
+        alive = [
+            await queries.intel_alive(session, now=moment) for moment in (now, now - HOUR, now + 2 * DAY)
+        ]
+        fng = {
+            hour: await queries.fear_greed_latest(session, now=datetime.combine(now.date(), hour, tzinfo=UTC))
+            for hour in (time(0, 30), time(1, 30), time(2, 0))
+        }
+        latest = await queries.fear_greed_latest(session, now=now)
+        community = await queries.community_24h(session, assets=["sol", "BTC", "ETH", "BTC"], now=now)
+
+    # Clusters: the two XRP suits are one story; "opinion" is irrelevant; "late" is confirmed after now.
+    assert counts == queries.NewsCounts(items=7, relevant=6, verified=4)
+    assert [item.title for item in top] == [
+        "Indodax halts withdrawals after exploit",
+        "SEC approves spot Ether ETF options",
+        "SEC charges exchange over XRP token sales",  # the newer item of its cluster
+    ]
+    assert [item.sources for item in top] == [("CoinDesk",), ("SEC",), ("CoinDesk", "Decrypt")]
+    assert top[2].cluster_id != top[2].id
+    assert (top[1].verification, top[1].assets, top[1].first_seen_at) == (
+        "official",
+        ("ETH",),
+        now - 5 * HOUR,
+    )
+    assert [item.impact for item in every] == ["VERY_NEGATIVE", "VERY_POSITIVE", "NEGATIVE", "POSITIVE"]
+    assert [item.title for item in xrp] == ["SEC charges exchange over XRP token sales"]
+    assert nothing == []
+    # Up to two hours later: "later" is seen and "late" is confirmed; newest first within a class.
+    assert [(item.impact, item.title) for item in later] == [
+        ("VERY_NEGATIVE", "Later exploit"),
+        ("VERY_NEGATIVE", "Indodax halts withdrawals after exploit"),
+        ("VERY_POSITIVE", "SEC approves spot Ether ETF options"),
+        ("NEGATIVE", "SEC charges exchange over XRP token sales"),
+        ("NEGATIVE", "SOL validators halt the network"),
+        ("POSITIVE", "Bitcoin ETF inflows top $1 billion"),
+    ]
+
+    assert bad == {
+        ("XRP", ()): True,
+        ("BTC", ()): False,  # the rumour is unverified, the inflows positive
+        ("BTC", ("Indodax",)): True,  # the exploit names the exchange
+        ("SOL", ()): False,  # confirmed only after now
+        ("ETH", ()): False,
+    }
+    assert sol_later is True
+    assert quiet is None  # no item in the window and no fetch: the runner is not running
+    assert alive == [True, False, False]
+
+    today = now.date()
+    assert {hour: view.day if view else None for hour, view in fng.items()} == {
+        time(0, 30): today - DAY,  # today's value counts from 01:00 UTC
+        time(1, 30): today - DAY,  # ... and was fetched at 02:00 UTC
+        time(2, 0): today,
+    }
+    early = fng[time(0, 30)]
+    assert early is not None
+    assert early.value_7d is None  # no value 7 days before yesterday
+    assert latest == queries.FearGreedView(
+        day=today,
+        value=25,
+        classification="Extreme Fear",
+        source="alternative.me",
+        source_ts=datetime.combine(today, time(0), tzinfo=UTC),
+        fetched_at=datetime.combine(today, time(2), tzinfo=UTC),
+        value_7d=31,
+    )
+
+    assert community is not None
+    assert community.since == now - DAY
+    assert [(row.asset, row.mentions, row.z) for row in community.assets] == [
+        ("BTC", 27, -0.4),
+        ("ETH", 10, None),
+    ]
+
+
 async def test_reports_of_a_short_run(
     sessions: async_sessionmaker[AsyncSession], markets: list[MarketRef], paper_tables: None
 ) -> None:
@@ -274,10 +579,89 @@ async def test_reports_of_a_short_run(
         assert row["missing"] == []
         assert all(p["passed"] >= 3 and p["timeframe"] in ("1h", "4h", "1d") for p in row["patterns"])
     assert (briefing["SOL"]["trends"]["1d"], briefing["BTC"]["trends"]["1d"]) == ("down", "up")
-    assert daily["market"]["fear_greed"]["available"] is False
+    market = daily["market"]
+    assert market["fear_greed"] == {"available": False}
+    assert (market["news"], market["community"], market["risks"]) == (None, None, None)
     out = message(NotificationKind.PAPER_DAILY, daily, now)
     assert "Hari 1/1" in out
-    assert "Fear &amp; Greed: belum tersedia" in out
+    assert (
+        "Fear &amp; Greed: belum tersedia\n"
+        "Percakapan Bluesky 24 jam: belum tersedia\n"
+        "Berita terverifikasi 24 jam: belum tersedia (modul berita belum berjalan).\n"
+        "Risiko utama: belum tersedia (belum ada laporan risiko hari ini).\n\n"
+        "<b>Nilai akun</b>"
+    ) in out
+
+    # The S6/S7 observations: news, Fear & Greed, Bluesky buckets and the day's risk report.
+    assert now == REPORT_NOW
+    await seed_intel(sessions, now)
+    await seed_risks(sessions, run_id, now)
+    async with sessions() as session:
+        observed = await report.daily_report(session, run_id, now=now)
+        earlier = await report.daily_report(session, run_id, now=now - 15 * MINUTE)
+    check_json(observed)
+    market = observed["market"]
+    assert market["fear_greed"] == {
+        "available": True,
+        "value": 25,
+        "classification": "Extreme Fear",
+        "day": now.date().isoformat(),
+        "value_7d": 31,
+        "source": "alternative.me",
+    }
+    assert (market["news"]["verified_24h"], market["news"]["relevant_24h"]) == (4, 6)
+    assert market["news"]["items"] == [
+        {
+            "title": "Indodax halts withdrawals after exploit",
+            "impact": "VERY_NEGATIVE",
+            "sources": ["CoinDesk"],
+            "first_seen_at": (now - 23 * HOUR).isoformat(),
+            "assets": [],
+            "verification": "confirmed",
+        },
+        {
+            "title": "SEC approves spot Ether ETF options",
+            "impact": "VERY_POSITIVE",
+            "sources": ["SEC"],
+            "first_seen_at": (now - 5 * HOUR).isoformat(),
+            "assets": ["ETH"],
+            "verification": "official",
+        },
+        {
+            "title": "SEC charges exchange over XRP token sales",
+            "impact": "NEGATIVE",
+            "sources": ["CoinDesk", "Decrypt"],
+            "first_seen_at": (now - 2 * HOUR).isoformat(),
+            "assets": ["XRP"],
+            "verification": "confirmed",
+        },
+    ]
+    assert market["community"] == {
+        "assets": [
+            {"asset": "BTC", "mentions_24h": 27, "z": -0.4},
+            {"asset": "ETH", "mentions_24h": 10, "z": None},
+        ],
+        "since": (now - DAY).isoformat(),
+    }
+    today_as_of = datetime(2026, 12, 18, 23, 45, tzinfo=UTC)  # 19 Des 06:45 WIB
+    assert market["risks"] == {**risk_data(today_as_of, "high")["report"], "as_of": today_as_of.isoformat()}
+    assert earlier["market"]["risks"] is None  # today's report was stored at now - 10 min; yesterday's is old
+    assert earlier["market"]["fear_greed"]["value"] == 25
+    out = message(NotificationKind.PAPER_DAILY, observed, now)
+    assert (
+        "Fear &amp; Greed: 25/100 (Extreme Fear) · 7 hari lalu 31 · sumber Alternative.me\n"
+        "Percakapan Bluesky 24 jam: BTC 27 (z −0,4) · ETH 10 (z -) · data tipis, bukan sinyal\n\n"  # noqa: RUF001
+        "<b>Berita terverifikasi 24 jam</b> (maks. 3 · 4 terverifikasi dari 6 relevan)\n"
+        "• [sangat negatif] Indodax halts withdrawals after exploit · CoinDesk · 17:05 WIB\n"
+        "• [sangat positif] SEC approves spot Ether ETF options · SEC · 11:05 WIB · ETH\n"
+        "• [negatif] SEC charges exchange over XRP token sales · CoinDesk + Decrypt · 14:05 WIB · XRP\n\n"
+        "<b>Risiko utama</b> (akun simulasi utama · 06:45 WIB)\n"
+        "1. Konsentrasi BTC: 41,2% (tinggi)\n"
+        "2. Berita negatif XRP: 1 (sedang)\n"
+        "Skenario −20% (beta ke BTC): jika keluar Rp401.235 · jika tahan Rp405.000 · "  # noqa: RUF001
+        "biaya asumsi ajaib_assumed_v1\n\n"
+        "<b>Nilai akun</b>"
+    ) in out
 
     # Weekly report.
     trips = weekly["round_trips"]

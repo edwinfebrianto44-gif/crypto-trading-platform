@@ -30,6 +30,7 @@ from app.models import (
 )
 from app.notifier.messages import NotificationKind, NotificationRequest
 from app.portfolio.bot import PortfolioCommands
+from app.portfolio.parser import Trade
 from app.portfolio.prices import Rate, RateSource
 from app.telegram.poller import UpdatePoller
 from app.telegram.router import CommandRateLimiter, reply_event_id
@@ -70,12 +71,14 @@ class Bot:
         redis: Redis,
         clock: FakeClock,
         rates: RateSource | None = None,
+        **commands: Any,
     ) -> None:
         self.redis = redis
         self.source = FakeTelegram([])
         self.buttons = FakeButtons()
         self.next_id = 100
         self.rates = rates
+        self.commands = commands  # extra PortfolioCommands arguments (watchlist, nl_parse)
         self.poller = self.make_poller(sessions, clock)
 
     def make_poller(self, sessions: async_sessionmaker[AsyncSession], clock: FakeClock) -> UpdatePoller:
@@ -96,7 +99,7 @@ class Bot:
             poll_timeout_s=1,
             max_text_chars=1000,
             reply_ttl_s=900,
-            portfolio=PortfolioCommands(sessions=sessions, clock=clock, rates=self.rates),
+            portfolio=PortfolioCommands(sessions=sessions, clock=clock, rates=self.rates, **self.commands),
             buttons=self.buttons,
         )
 
@@ -237,6 +240,37 @@ async def test_sentences_need_confirmation(
     assert tx.idempotency_key.startswith("pa:")
     assert (await bot.tap(confirm)).data["action"] == "stale"
     assert len(await transactions(sessions)) == 1
+
+
+async def test_a_sentence_read_by_the_llm_fallback_is_confirmed_and_marked_llm(
+    sessions: async_sessionmaker[AsyncSession], redis_client: Redis, clock: FakeClock, markets: Any
+) -> None:
+    read: list[str] = []
+
+    async def nl_parse(text: str, known_assets: frozenset[str]) -> Trade:
+        read.append(text)
+        return Trade(side="buy", asset="ETH", cash_idr=D("25000"), price_idr=D("52000000"))
+
+    bot = Bot(sessions, redis_client, clock, nl_parse=nl_parse)
+    asked = await bot.send("tolong ingat yang tadi pagi ya")
+    assert read == ["tolong ingat yang tadi pagi ya"]
+    assert asked.kind is NotificationKind.REPLY_PORTFOLIO_CONFIRM
+    assert await transactions(sessions) == []
+    recorded = await bot.tap(buttons(asked)["✅ Konfirmasi"])
+    assert recorded.kind is NotificationKind.REPLY_PORTFOLIO_RECORDED
+    (tx,) = await transactions(sessions)
+    assert (tx.asset_symbol, tx.cash_idr, tx.parse_method) == ("ETH", D("25000.00"), "llm")
+
+
+async def test_watchlist_command_is_answered_when_the_handler_is_given(
+    sessions: async_sessionmaker[AsyncSession], redis_client: Redis, clock: FakeClock, markets: Any
+) -> None:
+    from app.universe.commands import WatchlistCommands
+
+    bot = Bot(sessions, redis_client, clock, watchlist=WatchlistCommands(seed=frozenset({"BTC", "ETH"})))
+    reply = await bot.send("/watchlist")
+    assert reply.kind is NotificationKind.REPLY_WATCHLIST
+    assert reply.data["action"] == "list"
 
 
 async def test_void_command_lengkapi_note_history_and_capital(

@@ -13,6 +13,7 @@ from decimal import ROUND_HALF_EVEN, Decimal
 from typing import Any
 
 from app.core.timefmt import format_duration, format_wib
+from app.notifier.contracts import DetailContext
 from app.notifier.messages import NotificationKind
 
 MINUS = "−"  # noqa: RUF001 - typographic minus on purpose
@@ -576,8 +577,10 @@ def _render_detail(data: Mapping[str, Any], positions: list[Any], produced_at: d
         if valuation and valuation.get("idx_vs_busd_pct") is not None:
             lines.append(f"Selisih IDX vs BUSD: {pct(valuation['idx_vs_busd_pct'], decimals=2)}")
         if valuation and valuation.get("exit_pnl_idr") is not None:
+            # No "jual sekarang" in risk texts (SPEC §B.6, NO PANIC SELL).
             lines.append(
-                f"Jika dijual sekarang (asumsi biaya Ajaib): {idr(valuation['exit_pnl_idr'], signed=True)} · "
+                "P/L setelah biaya keluar (perkiraan, asumsi biaya Ajaib): "
+                f"{idr(valuation['exit_pnl_idr'], signed=True)} · "
                 f"titik impas {price(valuation['break_even_idr'])}"
             )
     recent = data.get("recent") or []
@@ -586,8 +589,11 @@ def _render_detail(data: Mapping[str, Any], positions: list[Any], produced_at: d
     note = data.get("note")
     if note:
         lines += ["", f"Catatan terakhir ({_when(note['created_at'])}): {esc(note['text'])}"]
-    lines.append("Risiko dan konteks teknikal: belum tersedia (M7). Informasi, bukan saran.")
-    return lines
+    # Imported here: analysis_templates imports this module at module level.
+    from app.notifier.analysis_templates import detail_sections
+
+    context: DetailContext = data.get("context") or DetailContext(risk=None, technical=None, news=[])
+    return [*lines, "", *detail_sections(context)]
 
 
 PORTFOLIO_RENDERERS: dict[NotificationKind, Callable[[Mapping[str, Any], datetime], list[str]]] = {

@@ -4,6 +4,10 @@ Loop ``update_poller``: poller lock → getMe and the command menu once → long
 store the offset. HTTP 409 (another poller or a webhook on this token) pauses polling with one alert, and
 one recovery message once polling has stayed up. Replies go through ``alerts.outbox``; the notifier sends
 them.
+
+Opt-in parts (off: the bot answers as before): /watchlist with UNIVERSE_ENABLED (M8), and the Gemini
+reading of free text with BOT_NL_LLM_FALLBACK and a GEMINI_API_KEY (M11; calls budgeted and recorded in
+``llm_calls``; a trade read that way still needs the user's confirmation).
 """
 
 from __future__ import annotations
@@ -21,6 +25,10 @@ import httpx
 import structlog
 
 from app.core.lifecycle import Service
+from app.core.resilience.rate_limiter import RedisBucketStore
+from app.llm.budget import budget_from_settings
+from app.llm.gemini import client_from_settings
+from app.llm.nl_parse import fallback_enabled, parse_sentence
 from app.notifier.messages import (
     NotificationCategory,
     NotificationKind,
@@ -32,6 +40,7 @@ from app.notifier.telegram import BotInfo, TelegramClient, TelegramConflictError
 from app.portfolio.bot import PortfolioCommands
 from app.portfolio.prices import BinanceUsdtIdr
 from app.portfolio.store import expire_pending
+from app.repositories import llm as llm_repo
 from app.repositories.telegram import delete_updates_before
 from app.telegram.guard import ConflictState, PollerLock
 from app.telegram.poller import INFRASTRUCTURE_ERRORS, UpdatePoller, UpdateRetryError
@@ -39,8 +48,12 @@ from app.telegram.router import BOT_COMMANDS, CommandRateLimiter
 from app.telegram.status import status_snapshot
 
 if TYPE_CHECKING:
-    from app.core.config import BotSettings, NotifierSettings, TelegramSettings
+    from app.core.config import BotSettings, LlmSettings, NotifierSettings, TelegramSettings, UniverseSettings
     from app.core.lifecycle import ServiceContext
+    from app.llm.nl_parse import ParseResult
+    from app.llm.schemas import LlmCallRecord
+    from app.portfolio.bot import NlParse
+    from app.universe.commands import WatchlistCommands
 
 log = structlog.get_logger(__name__)
 
@@ -57,11 +70,25 @@ CONFLICT_SETTLE_RETRIES = 3
 class BotService(Service):
     name = "bot"
 
-    def __init__(self, telegram: TelegramSettings, settings: BotSettings, notifier: NotifierSettings) -> None:
+    def __init__(
+        self,
+        telegram: TelegramSettings,
+        settings: BotSettings,
+        notifier: NotifierSettings,
+        *,
+        llm: LlmSettings | None = None,
+        universe: UniverseSettings | None = None,
+    ) -> None:
+        """``llm`` (Gemini) is used only with BOT_NL_LLM_FALLBACK and a key; ``universe``: /watchlist is
+        answered only when UNIVERSE_ENABLED. None: both off."""
         self._telegram = telegram
         self._settings = settings
         self._notifier = notifier
+        self._llm = llm
+        self._universe = universe
         self._rates: BinanceUsdtIdr | None = None
+        self._nl_parse: NlParse | None = None
+        self._watchlist: WatchlistCommands | None = None
 
     async def run(self, ctx: ServiceContext) -> None:
         runtime = ctx.settings.runtime
@@ -80,6 +107,8 @@ class BotService(Service):
                     http, self._telegram.bot_token.get_secret_value(), api_base=self._telegram.api_base
                 )
                 self._rates = BinanceUsdtIdr(http, self._settings.price_rest_base, clock=ctx.clock)
+                self._nl_parse = self._nl_fallback(ctx, http)
+                self._watchlist = self._watchlist_commands()
                 await self._poll_forever(ctx, client, chat_id)
         finally:
             ctx.watchdog.unregister(_LOOP)
@@ -161,9 +190,52 @@ class BotService(Service):
             reply_ttl_s=settings.reply_ttl_s,
             producer=ctx.service_name,
             beat=lambda: ctx.watchdog.beat(_LOOP),
-            portfolio=PortfolioCommands(sessions=ctx.session_factory, clock=ctx.clock, rates=self._rates),
+            portfolio=PortfolioCommands(
+                sessions=ctx.session_factory,
+                clock=ctx.clock,
+                rates=self._rates,
+                samples_days=self._notifier.samples_days,
+                watchlist=self._watchlist,
+                nl_parse=self._nl_parse,
+            ),
             buttons=client,
         )
+
+    def _watchlist_commands(self) -> WatchlistCommands | None:
+        if self._universe is None or not self._universe.enabled:
+            return None
+        from app.universe.commands import WatchlistCommands
+
+        log.info("/watchlist active (UNIVERSE_ENABLED)")
+        return WatchlistCommands()  # seed read from RUNTIME_WATCHLIST_FILE on first use
+
+    def _nl_fallback(self, ctx: ServiceContext, http: httpx.AsyncClient) -> NlParse | None:
+        """The Gemini reading of free text (M11), or None unless BOT_NL_LLM_FALLBACK and a key are set."""
+        llm = self._llm
+        if llm is None or not fallback_enabled(self._settings, llm):
+            return None
+        client = client_from_settings(http, llm, clock=ctx.clock)
+        if client is None:
+            return None
+
+        async def count_today() -> int:
+            async with ctx.session_factory() as session:
+                return await llm_repo.count_today(session, now=ctx.clock.now())
+
+        async def record(row: LlmCallRecord) -> None:
+            async with ctx.session_factory() as session, session.begin():
+                await llm_repo.insert_call(session, row)
+
+        # One budget per process; every process shares the Redis minute bucket and the daily count.
+        budget = budget_from_settings(
+            llm, store=RedisBucketStore(ctx.redis), count_today=count_today, clock=ctx.clock
+        )
+
+        async def parse(text: str, known_assets: frozenset[str]) -> ParseResult:
+            return await parse_sentence(client, budget, text, known_assets=known_assets, record=record)
+
+        log.info("free-text llm fallback active (results still need confirmation)", model=llm.model)
+        return parse
 
     async def _poll(
         self, ctx: ServiceContext, client: TelegramClient, poller: UpdatePoller, conflicts: ConflictState

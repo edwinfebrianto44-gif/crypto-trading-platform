@@ -13,13 +13,20 @@ from app.core.config import (
     ConfigError,
     DatabaseSettings,
     IngestorSettings,
+    IntelSettings,
+    LlmSettings,
     NewsSettings,
     NotifierSettings,
+    OpportunitySettings,
     PaperSettings,
     RedisSettings,
+    ResearchSettings,
+    RiskSettings,
     RuntimeSettings,
     SignalSettings,
+    TaSettings,
     TelegramSettings,
+    UniverseSettings,
     ensure_strong_secrets,
     load_settings,
 )
@@ -38,18 +45,41 @@ def _notifier() -> Service:
 
 
 def _ingestor() -> Service:
-    return IngestorService(load_settings(IngestorSettings))
+    return IngestorService(load_settings(IngestorSettings), load_settings(UniverseSettings))
+
+
+def _analysis() -> Service:
+    # Every settings class is loaded here, so a configuration error stops the start (exit code 78).
+    return AnalysisService(
+        load_settings(AnalysisSettings),
+        load_settings(SignalSettings),
+        load_settings(TaSettings),
+        research=load_settings(ResearchSettings),
+        risk=load_settings(RiskSettings),
+        opportunity=load_settings(OpportunitySettings),
+        universe=load_settings(UniverseSettings),
+    )
+
+
+def _bot() -> Service:
+    return BotService(
+        load_settings(TelegramSettings),
+        load_settings(BotSettings),
+        load_settings(NotifierSettings),
+        llm=load_settings(LlmSettings),
+        universe=load_settings(UniverseSettings),
+    )
 
 
 SERVICES: dict[str, Callable[[], Service]] = {
     "ingestor": _ingestor,
-    "analysis": lambda: AnalysisService(load_settings(AnalysisSettings), load_settings(SignalSettings)),
+    "analysis": _analysis,
     "notifier": _notifier,
-    "news": lambda: NewsService(load_settings(NewsSettings)),
-    "paper": lambda: PaperService(load_settings(PaperSettings)),
-    "bot": lambda: BotService(
-        load_settings(TelegramSettings), load_settings(BotSettings), load_settings(NotifierSettings)
+    "news": lambda: NewsService(
+        load_settings(NewsSettings), load_settings(IntelSettings), load_settings(LlmSettings)
     ),
+    "paper": lambda: PaperService(load_settings(PaperSettings)),
+    "bot": _bot,
 }
 
 

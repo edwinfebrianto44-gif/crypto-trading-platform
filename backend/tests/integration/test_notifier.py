@@ -1,8 +1,12 @@
-"""Outbox delivery and daily report queries against the real database (Telegram is faked)."""
+"""Outbox delivery and daily report queries against the real database (Telegram is faked).
+
+The delivery tests run three times: without orchestrator configuration, with the kill switch
+(``NOTIFY_ORCHESTRATOR_ENABLED=false``) and with the orchestrator on. Pre-M4 kinds behave identically."""
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, time, timedelta
+from types import MappingProxyType
 
 import pytest
 from redis.asyncio import Redis
@@ -16,14 +20,33 @@ from app.core.resilience.backoff import BackoffPolicy, RetryExhaustedError, Tran
 from app.core.resilience.rate_limiter import InMemoryBucketStore, TokenBucket, TokenBucketConfig
 from app.models import Notification
 from app.notifier.delivery import OutboxDelivery
-from app.notifier.messages import NotificationKind, NotificationRequest
+from app.notifier.messages import NotificationKind, NotificationRequest, Priority
 from app.notifier.reports import DAILY_REPORT_JOB, collect_health_snapshot, report_already_sent
 from app.notifier.telegram import TelegramPermanentError
+from app.orchestrator.state import OrchestratorConfig
 from app.repositories.system import finish_job_run, start_job_run
 
 pytestmark = pytest.mark.integration
 
 CHAT_ID = 8123456789
+
+
+@pytest.fixture(params=["legacy", "kill_switch", "orchestrator"])
+def orchestrator(request: pytest.FixtureRequest) -> OrchestratorConfig | None:
+    if request.param == "legacy":
+        return None
+    return OrchestratorConfig(
+        quiet=(time(23, 0), time(6, 0)),
+        p1_max_per_hour=6,
+        p2_max_per_hour=4,
+        push_kinds=frozenset(),
+        settle=timedelta(seconds=15),
+        correlation=MappingProxyType(
+            {Priority.P1: timedelta(seconds=300), Priority.P2: timedelta(seconds=3600)}
+        ),
+        volume_to_digest=False,
+        enabled=request.param == "orchestrator",
+    )
 
 
 class FakeSender:
@@ -80,10 +103,13 @@ async def notification_rows(engine: AsyncEngine) -> list[tuple[str, int, int | N
 
 
 async def test_delivers_once_even_when_redelivered(
-    engine: AsyncEngine, sessions: async_sessionmaker[AsyncSession], clock: FakeClock
+    engine: AsyncEngine,
+    sessions: async_sessionmaker[AsyncSession],
+    clock: FakeClock,
+    orchestrator: OrchestratorConfig | None,
 ) -> None:
     sender = FakeSender([555])
-    delivery = make_delivery(sessions, sender, clock)
+    delivery = make_delivery(sessions, sender, clock, config=orchestrator)
     message = envelope(clock)
     await delivery(message)
     await delivery(message)
@@ -95,29 +121,38 @@ async def test_delivers_once_even_when_redelivered(
 
 
 async def test_expired_message_is_not_sent(
-    engine: AsyncEngine, sessions: async_sessionmaker[AsyncSession], clock: FakeClock
+    engine: AsyncEngine,
+    sessions: async_sessionmaker[AsyncSession],
+    clock: FakeClock,
+    orchestrator: OrchestratorConfig | None,
 ) -> None:
     sender = FakeSender()
     message = envelope(clock)
     clock.advance(7200)
-    await make_delivery(sessions, sender, clock)(message)
+    await make_delivery(sessions, sender, clock, config=orchestrator)(message)
     assert sender.calls == []
     assert await notification_rows(engine) == [("expired", 0, None)]
 
 
 async def test_permanent_rejection_is_recorded_and_acknowledged(
-    engine: AsyncEngine, sessions: async_sessionmaker[AsyncSession], clock: FakeClock
+    engine: AsyncEngine,
+    sessions: async_sessionmaker[AsyncSession],
+    clock: FakeClock,
+    orchestrator: OrchestratorConfig | None,
 ) -> None:
     sender = FakeSender([TelegramPermanentError("sendMessage", 403, "bot was blocked by the user")])
-    await make_delivery(sessions, sender, clock)(envelope(clock))
+    await make_delivery(sessions, sender, clock, config=orchestrator)(envelope(clock))
     assert await notification_rows(engine) == [("failed", 1, None)]
 
 
 async def test_transient_failures_retry_then_give_up(
-    engine: AsyncEngine, sessions: async_sessionmaker[AsyncSession], clock: FakeClock
+    engine: AsyncEngine,
+    sessions: async_sessionmaker[AsyncSession],
+    clock: FakeClock,
+    orchestrator: OrchestratorConfig | None,
 ) -> None:
     sender = FakeSender([TransientError("503")] * 10)
-    delivery = make_delivery(sessions, sender, clock, max_delivery_cycles=2)
+    delivery = make_delivery(sessions, sender, clock, max_delivery_cycles=2, config=orchestrator)
     message = envelope(clock)
     with pytest.raises(RetryExhaustedError):
         await delivery(message)  # cycle 1: left pending for redelivery
@@ -128,13 +163,13 @@ async def test_transient_failures_retry_then_give_up(
 
 
 async def test_invalid_request_is_a_permanent_message_error(
-    sessions: async_sessionmaker[AsyncSession], clock: FakeClock
+    sessions: async_sessionmaker[AsyncSession], clock: FakeClock, orchestrator: OrchestratorConfig | None
 ) -> None:
     bad = EventEnvelope.create(
         type=EventTypes.NOTIFICATION_REQUESTED, producer="tests", clock=clock, payload={"kind": "unknown"}
     )
     with pytest.raises(PermanentMessageError):
-        await make_delivery(sessions, FakeSender(), clock)(bad)
+        await make_delivery(sessions, FakeSender(), clock, config=orchestrator)(bad)
 
 
 async def test_daily_report_dedupe_and_snapshot(

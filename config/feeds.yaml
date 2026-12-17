@@ -1,0 +1,422 @@
+# News sources (S6, app/schemas/feeds.py, SPEC §B.1 and §B.8). Upserted into news_sources at start.
+# owner_group: the publisher; two items confirm each other only when their owner groups differ.
+# categories: the source's fixed topic, when it has one (empty for general sources).
+# Polling: official and crypto media 180-300 s with ETag, HTML lists 900 s, macro and general news 600 s.
+# Not used: Reddit (RSS ended 13 Nov 2026), CryptoPanic and CoinMarketCap (rejected), Google News RSS
+# (robots.txt disallows), Treasury OFAC RSS (newest item about 3.7 years old).
+sources:
+  # --- S6, official ---
+  - code: fed_press_all
+    name: Federal Reserve press releases
+    url: https://www.federalreserve.gov/feeds/press_all.xml
+    kind: rss
+    tier: official
+    owner_group: us_fed
+    lang: en
+    categories: [rates_central_banks]
+    poll_interval_s: 300
+    enabled: true
+  - code: fed_monetary
+    name: Federal Reserve monetary policy
+    url: https://www.federalreserve.gov/feeds/press_monetary.xml
+    kind: rss
+    tier: official
+    owner_group: us_fed
+    lang: en
+    categories: [rates_central_banks]
+    poll_interval_s: 300
+    enabled: true
+  - code: sec_press
+    name: SEC press releases
+    # Needs a descriptive User-Agent (INTEL_USER_AGENT).
+    url: https://www.sec.gov/news/pressreleases.rss
+    kind: rss
+    tier: official
+    owner_group: us_sec
+    lang: en
+    categories: [regulation_enforcement]
+    poll_interval_s: 300
+    enabled: true
+  - code: bi_press
+    name: Bank Indonesia siaran pers
+    # HTML list of about 683 KB, parsed by app/intel/bi_html.py.
+    url: https://www.bi.go.id/id/publikasi/ruang-media/news-release/default.aspx
+    kind: html
+    tier: official
+    owner_group: id_bi
+    lang: id
+    categories: [rates_central_banks]
+    poll_interval_s: 900
+    enabled: true
+    parser: bi_html
+  # --- S6, crypto media ---
+  - code: coindesk
+    name: CoinDesk
+    # Blocked on the dev PC, expected to work on the production laptop (verify there before day 7).
+    url: https://www.coindesk.com/arc/outboundfeeds/rss/
+    kind: rss
+    tier: crypto_media
+    owner_group: coindesk
+    lang: en
+    categories: []
+    poll_interval_s: 180
+    enabled: true
+  - code: coindesk_fb
+    name: CoinDesk (FeedBurner)
+    # Same publisher as coindesk: never a second confirmation.
+    url: https://feeds.feedburner.com/CoinDesk
+    kind: rss
+    tier: crypto_media
+    owner_group: coindesk
+    lang: en
+    categories: []
+    poll_interval_s: 300
+    enabled: true
+  - code: cointelegraph
+    name: Cointelegraph
+    # Blocked on the dev PC, expected to work on the production laptop (verify there before day 7).
+    url: https://cointelegraph.com/rss
+    kind: rss
+    tier: crypto_media
+    owner_group: cointelegraph
+    lang: en
+    categories: []
+    poll_interval_s: 180
+    enabled: true
+  - code: decrypt
+    name: Decrypt
+    # Blocked on the dev PC, expected to work on the production laptop (verify there before day 7).
+    url: https://decrypt.co/feed
+    kind: rss
+    tier: crypto_media
+    owner_group: decrypt
+    lang: en
+    categories: []
+    poll_interval_s: 180
+    enabled: true
+  - code: dlnews
+    name: DL News
+    url: https://www.dlnews.com/arc/outboundfeeds/rss/
+    kind: rss
+    tier: crypto_media
+    owner_group: dlnews
+    lang: en
+    categories: []
+    poll_interval_s: 300
+    enabled: true
+  - code: protos
+    name: Protos
+    url: https://protos.com/feed/
+    kind: rss
+    tier: crypto_media
+    owner_group: protos
+    lang: en
+    categories: []
+    poll_interval_s: 300
+    enabled: true
+  - code: cryptobriefing
+    name: Crypto Briefing
+    url: https://cryptobriefing.com/feed/
+    kind: rss
+    tier: crypto_media
+    owner_group: cryptobriefing
+    lang: en
+    categories: []
+    poll_interval_s: 300
+    enabled: true
+  - code: rekt
+    name: rekt news
+    url: https://rekt.news/rss/feed.xml
+    kind: rss
+    tier: crypto_media
+    owner_group: rekt
+    lang: en
+    categories: [security_exploits]
+    poll_interval_s: 600
+    enabled: true
+
+  # --- M9, official (SPEC §B.8; enabled by the lead in M9) ---
+  - code: sec_litigation  # M9
+    name: SEC litigation releases
+    url: https://www.sec.gov/enforcement-litigation/litigation-releases/rss
+    kind: rss
+    tier: official
+    owner_group: us_sec
+    lang: en
+    categories: [regulation_enforcement]
+    poll_interval_s: 300
+    enabled: false
+  - code: cftc_general  # M9
+    name: CFTC general press releases
+    url: https://www.cftc.gov/RSS/RSSGP/rssgp.xml
+    kind: rss
+    tier: official
+    owner_group: us_cftc
+    lang: en
+    categories: [regulation_enforcement]
+    poll_interval_s: 300
+    enabled: false
+  - code: cftc_enforcement  # M9
+    name: CFTC enforcement press releases
+    url: https://www.cftc.gov/RSS/RSSENF/rssenf.xml
+    kind: rss
+    tier: official
+    owner_group: us_cftc
+    lang: en
+    categories: [regulation_enforcement]
+    poll_interval_s: 300
+    enabled: false
+  - code: bls_cpi  # M9
+    name: BLS consumer price index
+    url: https://www.bls.gov/feed/cpi.rss
+    kind: rss
+    tier: official
+    owner_group: us_bls
+    lang: en
+    categories: [inflation_macro_data]
+    poll_interval_s: 600
+    enabled: false
+  - code: bls_latest  # M9
+    name: BLS latest numbers
+    url: https://www.bls.gov/feed/bls_latest.rss
+    kind: rss
+    tier: official
+    owner_group: us_bls
+    lang: en
+    categories: [inflation_macro_data]
+    poll_interval_s: 600
+    enabled: false
+  - code: ecb_press  # M9
+    name: ECB press releases
+    url: https://www.ecb.europa.eu/rss/press.html
+    kind: rss
+    tier: official
+    owner_group: eu_ecb
+    lang: en
+    categories: [rates_central_banks]
+    poll_interval_s: 300
+    enabled: false
+  - code: bis_press  # M9
+    name: BIS press releases
+    url: https://www.bis.org/doclist/all_pressrels.rss
+    kind: rss
+    tier: official
+    owner_group: bis
+    lang: en
+    categories: [rates_central_banks]
+    poll_interval_s: 600
+    enabled: false
+  - code: ojk_press  # M9
+    name: OJK siaran pers
+    # HTML list, parsed by app/intel/ojk_html.py.
+    url: https://www.ojk.go.id/id/berita-dan-kegiatan/siaran-pers/Default.aspx
+    kind: html
+    tier: official
+    owner_group: id_ojk
+    lang: id
+    categories: [regulation_enforcement]
+    poll_interval_s: 900
+    enabled: false
+    parser: ojk_html
+  # --- M9, major media ---
+  - code: cnbc_top  # M9
+    name: CNBC top news
+    url: https://www.cnbc.com/id/100003114/device/rss/rss.html
+    kind: rss
+    tier: major
+    owner_group: cnbc
+    lang: en
+    categories: []
+    poll_interval_s: 600
+    enabled: false
+  - code: cnbc_economy  # M9
+    name: CNBC economy
+    url: https://www.cnbc.com/id/20910258/device/rss/rss.html
+    kind: rss
+    tier: major
+    owner_group: cnbc
+    lang: en
+    categories: [inflation_macro_data]
+    poll_interval_s: 600
+    enabled: false
+  - code: bbc_business  # M9
+    name: BBC News business
+    url: https://feeds.bbci.co.uk/news/business/rss.xml
+    kind: rss
+    tier: major
+    owner_group: bbc
+    lang: en
+    categories: []
+    poll_interval_s: 600
+    enabled: false
+  - code: aljazeera  # M9
+    name: Al Jazeera
+    url: https://www.aljazeera.com/xml/rss/all.xml
+    kind: rss
+    tier: major
+    owner_group: aljazeera
+    lang: en
+    categories: []
+    poll_interval_s: 600
+    enabled: false
+  - code: bloomberg_markets  # M9
+    name: Bloomberg markets
+    url: https://feeds.bloomberg.com/markets/news.rss
+    kind: rss
+    tier: major
+    owner_group: bloomberg
+    lang: en
+    categories: []
+    poll_interval_s: 600
+    enabled: false
+  - code: wsj_markets  # M9
+    name: WSJ markets
+    url: https://feeds.content.dowjones.io/public/rss/RSSMarketsMain
+    kind: rss
+    tier: major
+    owner_group: dowjones
+    lang: en
+    categories: []
+    poll_interval_s: 600
+    enabled: false
+  - code: marketwatch  # M9
+    name: MarketWatch top stories
+    url: https://feeds.content.dowjones.io/public/rss/mw_topstories
+    kind: rss
+    tier: major
+    owner_group: dowjones
+    lang: en
+    categories: []
+    poll_interval_s: 600
+    enabled: false
+  - code: ft_home  # M9
+    name: Financial Times
+    url: https://www.ft.com/rss/home
+    kind: rss
+    tier: major
+    owner_group: ft
+    lang: en
+    categories: []
+    poll_interval_s: 600
+    enabled: false
+  - code: cnbcindonesia_market  # M9
+    name: CNBC Indonesia market
+    url: https://www.cnbcindonesia.com/market/rss
+    kind: rss
+    tier: major
+    owner_group: cnbcindonesia
+    lang: id
+    categories: []
+    poll_interval_s: 600
+    enabled: false
+  - code: antara_finansial  # M9
+    name: Antara ekonomi finansial
+    url: https://www.antaranews.com/rss/ekonomi-finansial.xml
+    kind: rss
+    tier: major
+    owner_group: antara
+    lang: id
+    categories: []
+    poll_interval_s: 600
+    enabled: false
+  - code: newsbtc  # M9
+    name: NewsBTC
+    url: https://www.newsbtc.com/feed/
+    kind: rss
+    tier: crypto_media
+    owner_group: newsbtc
+    lang: en
+    categories: []
+    poll_interval_s: 300
+    enabled: false
+  # --- M9, laptop-only crypto media: blocked on the dev PC; SPEC gives no URLs, these are the publishers'
+  # usual feed paths and must be checked on the laptop before enabling. ---
+  - code: theblock  # M9
+    name: The Block
+    url: https://www.theblock.co/rss.xml
+    kind: rss
+    tier: crypto_media
+    owner_group: theblock
+    lang: en
+    categories: []
+    poll_interval_s: 300
+    enabled: false
+  - code: bitcoinmagazine  # M9
+    name: Bitcoin Magazine
+    url: https://bitcoinmagazine.com/feed
+    kind: rss
+    tier: crypto_media
+    owner_group: bitcoinmagazine
+    lang: en
+    categories: []
+    poll_interval_s: 300
+    enabled: false
+  - code: cryptoslate  # M9
+    name: CryptoSlate
+    url: https://cryptoslate.com/feed/
+    kind: rss
+    tier: crypto_media
+    owner_group: cryptoslate
+    lang: en
+    categories: []
+    poll_interval_s: 300
+    enabled: false
+  - code: blockworks  # M9
+    name: Blockworks
+    url: https://blockworks.co/feed
+    kind: rss
+    tier: crypto_media
+    owner_group: blockworks
+    lang: en
+    categories: []
+    poll_interval_s: 300
+    enabled: false
+  - code: beincrypto_id  # M9
+    name: BeInCrypto Indonesia
+    url: https://id.beincrypto.com/feed/
+    kind: rss
+    tier: crypto_media
+    owner_group: beincrypto
+    lang: id
+    categories: []
+    poll_interval_s: 300
+    enabled: false
+  - code: cointelegraph_id  # M9
+    name: Cointelegraph Indonesia
+    # Same publisher as cointelegraph: never a second confirmation.
+    url: https://id.cointelegraph.com/rss
+    kind: rss
+    tier: crypto_media
+    owner_group: cointelegraph
+    lang: id
+    categories: []
+    poll_interval_s: 300
+    enabled: false
+  - code: blockchainmedia_id  # M9
+    name: Blockchainmedia.id
+    url: https://blockchainmedia.id/feed/
+    kind: rss
+    tier: crypto_media
+    owner_group: blockchainmedia
+    lang: id
+    categories: []
+    poll_interval_s: 300
+    enabled: false
+
+# GDELT DOC 2.0 article lists (app/intel/gdelt.py), at least INTEL_GDELT_MIN_GAP_S apart.
+gdelt_queries:
+  - code: gdelt_crypto
+    query: (bitcoin OR ethereum OR crypto OR cryptocurrency OR stablecoin OR tether)
+    timespan: 20min
+    max_records: 75
+    enabled: true
+  - code: gdelt_geopolitics  # M9
+    query: (sanctions OR tariff OR war OR ceasefire) sourcelang:english
+    timespan: 20min
+    max_records: 75
+    enabled: false
+  - code: gdelt_indonesia  # M9
+    query: (kripto OR "aset kripto" OR OJK OR "Bank Indonesia") sourcelang:indonesian
+    timespan: 20min
+    max_records: 75
+    enabled: false

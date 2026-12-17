@@ -26,6 +26,9 @@ class EventTypes:
     SERVICE_STARTED: Final = "system.service_started"
     SERVICE_STOPPED: Final = "system.service_stopped"
     NOTIFICATION_REQUESTED: Final = "notify.requested"
+    # On stream md.kline.closed. Payload: market_id, symbol, timeframe, open_time (ms), close, volume, and the
+    # optional ``repaired`` (bool): true when the REST gap repair stored the candle instead of the live stream
+    # (R14). A missing key means false; stream events carry none.
     KLINE_CLOSED: Final = "md.kline_closed"
 
 

@@ -8,6 +8,8 @@ Every ``interval_s`` it calls the engine (start at T0, decisions, fills, hourly 
 - the daily check at 06:30 WIB (an incident when it fails), the daily report at 07:05 WIB and the weekly
   report on Sunday 19:00 WIB.
 
+At 06:45 WIB it also stores the S7 shadow observations (risk snapshot; alert quality on run days 8-14).
+
 Message IDs are derived from what they describe, so a repeat after a restart is delivered once.
 """
 
@@ -135,6 +137,7 @@ class PaperService(Service):
         if run.status != "running":
             return
         await self._daily_check(ctx, run, now, local)
+        await self._observe(ctx, run, local)
         await self._report(ctx, run, now, local, weekly=False)
         if local.weekday() == self._settings.weekly_report_weekday:
             await self._report(ctx, run, now, local, weekly=True)
@@ -207,6 +210,46 @@ class PaperService(Service):
                 data,
                 severity=Severity.WARNING,
             )
+
+    async def _observe(self, ctx: ServiceContext, run: PaperRun, local: datetime) -> None:
+        """S7 shadow observations at ``observe_time`` (06:45 WIB), with inputs closed by then: the risk
+        snapshot every day, the market-alert quality on run days 8-14.
+
+        A failure never stops the run or the daily report: a database, Redis or OS error is retried on the
+        next step; any other error is logged and recorded in the day's state, so it is not repeated.
+        """
+        at = clock_time(self._settings.observe_time)
+        if local.time() < at:
+            return
+        day = local.date()
+        key = f"paper:observe:{run.id}:{day.isoformat()}"
+        async with ctx.session_factory() as session:
+            if await _state(session, key) is not None:
+                return
+        from app.paper import observations
+
+        as_of = observations.as_of_for(day, at)
+        if as_of < run.t0:
+            return
+        kinds = [observations.RISK]
+        if observations.run_day(run.t0, as_of) in observations.ALERT_QUALITY_DAYS:
+            kinds.append(observations.ALERT_QUALITY)
+        result: dict[str, Any] = {"at": ctx.clock.now().isoformat(), "as_of": as_of.isoformat()}
+        for kind in kinds:
+            try:
+                result[kind] = await observations.observe(ctx.session_factory, run, kind, as_of=as_of)
+            except RETRYABLE as exc:
+                log.warning(
+                    "paper observation failed; retrying",
+                    kind=kind,
+                    error=f"{type(exc).__name__}: {exc}"[:300],
+                )
+                return
+            except Exception as exc:
+                log.exception("paper observation error", kind=kind)
+                result[kind] = f"error: {type(exc).__name__}"
+        async with ctx.session_factory() as session, session.begin():
+            await _set_state(session, key, result)
 
     async def _report(
         self, ctx: ServiceContext, run: PaperRun, now: datetime, local: datetime, *, weekly: bool

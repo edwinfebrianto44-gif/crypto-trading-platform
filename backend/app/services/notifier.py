@@ -7,6 +7,14 @@ Concurrent loops, each watched by the watchdog:
   recover; watch the backups; send the encrypted weekly backup copy; send the "system online" notice
   shortly after start.
 - ``daily_report``: send the System Health Report once per WIB day after the configured hour.
+- ``notify_release`` (orchestrator enabled, M4): release held notifications every
+  ``NOTIFY_RELEASE_INTERVAL_S`` (group messages after the settle time, P1 catch-up when the budget frees,
+  the digest at its ticks and after quiet hours).
+- ``portfolio_report`` (orchestrator enabled, M4): request report C (``report_portfolio_daily``) once per WIB
+  day from ``NOTIFY_PORTFOLIO_REPORT_TIME_WIB``; shadow unless ``NOTIFY_PUSH_KINDS`` lists it.
+
+With the orchestrator enabled the source monitor also records finished outages (Redis, 7 days) for the
+availability lines of the health report.
 """
 
 from __future__ import annotations
@@ -26,6 +34,7 @@ from app.core.bus import ConsumerConfig, StreamConsumer
 from app.core.events import Streams
 from app.core.lifecycle import Service
 from app.core.resilience.rate_limiter import RedisBucketStore, TokenBucket, TokenBucketConfig
+from app.notifier import report_c
 from app.notifier.backup import BackupMonitor, RedisBackupStateStore, session_loader
 from app.notifier.delivery import OutboxDelivery
 from app.notifier.health import (
@@ -36,6 +45,7 @@ from app.notifier.health import (
     RedisHealthStateStore,
     database_spec,
     redis_heartbeat_reader,
+    redis_outage_recorder,
     redis_pause_recorder,
     redis_source_details,
     redis_source_reader,
@@ -52,6 +62,10 @@ from app.notifier.reports import (
 )
 from app.notifier.telegram import TelegramClient
 from app.notifier.templates import render
+from app.orchestrator.holdings import HoldingsCache
+from app.orchestrator.release import Releaser
+from app.orchestrator.state import OrchestratorConfig
+from app.portfolio.candle_rate import CandleUsdtIdr
 from app.repositories.system import finish_job_run, insert_system_event, start_job_run
 
 if TYPE_CHECKING:
@@ -174,6 +188,7 @@ class NotifierService(Service):
                 f"telegram:chat:{chat_id}", RedisBucketStore(ctx.redis), CHAT_RATE_LIMIT, clock=ctx.clock
             )
             monitors = self._build_monitors(ctx, client, limiter, chat_id)
+            config = OrchestratorConfig.from_settings(self._settings)
             delivery = OutboxDelivery(
                 sessions=ctx.session_factory,
                 sender=client,
@@ -181,6 +196,8 @@ class NotifierService(Service):
                 limiter=limiter,
                 clock=ctx.clock,
                 max_message_age_s=self._settings.max_message_age_s,
+                config=config,
+                holdings=HoldingsCache(ctx.session_factory, ctx.clock, ttl_s=self._settings.holdings_cache_s),
             )
             async with asyncio.TaskGroup() as group:
                 group.create_task(
@@ -191,6 +208,10 @@ class NotifierService(Service):
                 group.create_task(self._consume(ctx, "outbox_consumer", Streams.ALERTS_OUTBOX, delivery))
                 group.create_task(self._health_loop(ctx, monitors))
                 group.create_task(self._report_loop(ctx, monitors))
+                if config.enabled:
+                    releaser = Releaser(transport=delivery.transport, config=config)
+                    group.create_task(self._release_loop(ctx, releaser))
+                    group.create_task(self._portfolio_report_loop(ctx))
 
     def _build_monitors(
         self, ctx: ServiceContext, client: TelegramClient, limiter: TokenBucket, chat_id: int
@@ -231,6 +252,8 @@ class NotifierService(Service):
                 notify=lambda request: self._notify(ctx, request),
                 clock=ctx.clock,
                 details=redis_source_details(ctx.redis),
+                # Report E v2 availability (M4); off with the orchestrator, as before.
+                outages=redis_outage_recorder(ctx.redis) if settings.orchestrator_enabled else None,
             ),
             database=HealthMonitor(
                 subjects=[DATABASE_SUBJECT],
@@ -342,6 +365,52 @@ class NotifierService(Service):
         finally:
             ctx.watchdog.unregister(loop)
 
+    async def _release_loop(self, ctx: ServiceContext, releaser: Releaser) -> None:
+        loop = "notify_release"
+        ctx.watchdog.register(loop, ctx.settings.runtime.watchdog_max_silence_s)
+        try:
+            while not ctx.stopping.is_set():
+                ctx.watchdog.beat(loop)
+                await self._run_guarded(loop, self._release(releaser))
+                await _sleep_or_stop(ctx.stopping, self._settings.release_interval_s)
+        finally:
+            ctx.watchdog.unregister(loop)
+
+    @staticmethod
+    async def _release(releaser: Releaser) -> None:
+        await releaser.run_once()
+
+    async def _portfolio_report_loop(self, ctx: ServiceContext) -> None:
+        loop = "portfolio_report"
+        ctx.watchdog.register(loop, ctx.settings.runtime.watchdog_max_silence_s)
+        try:
+            await _sleep_or_stop(ctx.stopping, STARTUP_NOTICE_DELAY_S * 2)
+            while not ctx.stopping.is_set():
+                ctx.watchdog.beat(loop)
+                await self._run_guarded(loop, self._maybe_send_portfolio_report(ctx))
+                await _sleep_or_stop(ctx.stopping, REPORT_CHECK_INTERVAL_S)
+        finally:
+            ctx.watchdog.unregister(loop)
+
+    async def _maybe_send_portfolio_report(self, ctx: ServiceContext) -> None:
+        """Report C once per WIB day; a report missed at the configured time is sent later the same day."""
+        now = ctx.clock.now()
+        async with ctx.session_factory() as session:
+            if not report_c.report_c_due(now, await report_c.last_sent_date(session), self._settings):
+                return
+        details = {"report_date": report_c.report_date(now).isoformat()}
+        async with ctx.session_factory() as session, session.begin():
+            data = await report_c.collect_portfolio_report(
+                session, now=now, rate_source=CandleUsdtIdr(ctx.session_factory, ctx.clock), snapshot=True
+            )
+            job_id = await start_job_run(
+                session, service=ctx.service_name, job=report_c.REPORT_C_JOB, details=details
+            )
+        await self._notify(ctx, report_c.report_c_request(data, now=now))
+        async with ctx.session_factory() as session, session.begin():
+            await finish_job_run(session, job_id, succeeded=True, details=details)
+        log.info("portfolio report queued", report_date=details["report_date"])
+
     async def _maybe_send_report(self, ctx: ServiceContext, monitors: Monitors) -> None:
         now = ctx.clock.now()
         report_date = due_report_date(now, self._settings.daily_report_hour_wib)
@@ -353,7 +422,12 @@ class NotifierService(Service):
         services, sources = await monitors.status()
         async with ctx.session_factory() as session:
             snapshot = await collect_health_snapshot(
-                session, ctx.redis, services=services, sources=sources, now=now
+                session,
+                ctx.redis,
+                services=services,
+                sources=sources,
+                now=now,
+                extended=self._settings.orchestrator_enabled,
             )
         details = {"report_date": report_date.isoformat()}
         async with ctx.session_factory() as session, session.begin():

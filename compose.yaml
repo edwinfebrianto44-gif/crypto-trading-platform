@@ -184,6 +184,9 @@ services:
       # Market-data-only Binance endpoints (api.binance.com is blocked on some networks).
       INGEST_BINANCE_REST_BASE: ${INGEST_BINANCE_REST_BASE:-https://data-api.binance.vision}
       INGEST_BINANCE_WS_BASE: ${INGEST_BINANCE_WS_BASE:-wss://data-stream.binance.vision}
+      # Dynamic watchlist (M8, the same .env value reaches analysis and bot): false during the 30-day paper
+      # run; true only after the run has ended.
+      UNIVERSE_ENABLED: ${UNIVERSE_ENABLED:-false}
     mem_limit: 384m
 
   analysis:
@@ -198,6 +201,21 @@ services:
       # Market alerts #2 and #3. Shadow mode stores every alert but pushes only HIGH and EXTREME.
       ALERT_SHADOW_MODE: ${ALERT_SHADOW_MODE:-true}
       ALERT_MAX_PUSH_PER_HOUR: ${ALERT_MAX_PUSH_PER_HOUR:-6}
+      # Market alerts through the orchestrator (M4b). off during the paper run (legacy path only); shadow
+      # after it; on only after notify-replay and a /contoh review.
+      ALERT_ORCHESTRATOR_MODE: ${ALERT_ORCHESTRATOR_MODE:-off}
+      # The M5-M8 agents below stay off during the 30-day paper run; switch them on after it has ended.
+      # TA engine (M5): writes shadow rows to ta_signals, sends nothing. Opportunities and outcomes need it.
+      TA_ENABLED: ${TA_ENABLED:-false}
+      # Live outcomes of the TA rows (M6, signal_outcomes): true together with or after TA_ENABLED.
+      RESEARCH_OUTCOMES_ENABLED: ${RESEARCH_OUTCOMES_ENABLED:-false}
+      # Risk agent for the real portfolio (M7): stores alerts, which push only when NOTIFY_PUSH_KINDS
+      # lists their kind.
+      RISK_ENABLED: ${RISK_ENABLED:-false}
+      # Opportunity scanner (M8, reads the TA rows): true together with or after TA_ENABLED.
+      OPPORTUNITY_ENABLED: ${OPPORTUNITY_ENABLED:-false}
+      # Dynamic watchlist (M8, same .env value as the ingestor and bot): true only after the paper run.
+      UNIVERSE_ENABLED: ${UNIVERSE_ENABLED:-false}
     mem_limit: 768m
 
   # Sends every message. With `bot`, the only services that receive the Telegram bot token.
@@ -217,6 +235,12 @@ services:
       # A development PC behind a filtering network can watch fewer sources (see .env.example).
       NOTIFY_MONITORED_SOURCES: ${NOTIFY_MONITORED_SOURCES:-binance.ws,binance.book,binance.fx,indodax.rest,okx.rest,coingecko}
       NOTIFY_BACKUP_OFFSITE_DIR: /backups-offsite
+      # Notification orchestrator (M4). false during the 30-day paper run: existing messages keep their
+      # delivery path and new kinds are only stored. Set true after the run has ended.
+      NOTIFY_ORCHESTRATOR_ENABLED: ${NOTIFY_ORCHESTRATOR_ENABLED:-false}
+      # New kinds allowed to push, comma-separated (e.g. risk_level_changed). Empty: every new kind is stored
+      # as shadow for /contoh. Add a kind only after you have reviewed its /contoh samples.
+      NOTIFY_PUSH_KINDS: ${NOTIFY_PUSH_KINDS:-}
     volumes:
       - ./config:/app/config:ro
       # Encrypted weekly backup copies written by the backup service; the notifier sends them to Telegram.
@@ -239,6 +263,14 @@ services:
       BOT_ALLOWED_USER_IDS: ${BOT_ALLOWED_USER_IDS:-}
       # /status judges services and data sources like the notifier does.
       NOTIFY_MONITORED_SOURCES: ${NOTIFY_MONITORED_SOURCES:-binance.ws,binance.book,binance.fx,indodax.rest,okx.rest,coingecko}
+      # Same value as the notifier: /status shows the report E v2 lines only with the orchestrator on.
+      NOTIFY_ORCHESTRATOR_ENABLED: ${NOTIFY_ORCHESTRATOR_ENABLED:-false}
+      # Gemini reads messages the command parser cannot (M11; you still confirm the result). false during the
+      # paper run; turning it on also needs GEMINI_API_KEY in this service's environment.
+      BOT_NL_LLM_FALLBACK: ${BOT_NL_LLM_FALLBACK:-false}
+      # /watchlist edits the dynamic watchlist (M8, the same .env value reaches the ingestor and analysis):
+      # false during the 30-day paper run; while false, /watchlist only answers that it is not active.
+      UNIVERSE_ENABLED: ${UNIVERSE_ENABLED:-false}
     mem_limit: 192m
 
   news:
@@ -252,10 +284,20 @@ services:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
       # Off during paper trading: news goes into the daily report (docs/paper-trading/BLUEPRINT.md §11).
       NEWS_DIGEST_ENABLED: ${NEWS_DIGEST_ENABLED:-false}
-      # Optional: without a key the digest lists headlines without a Gemini summary.
+      # Optional, may stay empty: without a key the digest lists headlines without a Gemini summary and the
+      # news classification (INTEL_LLM_ENABLED) uses the rules only.
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       NEWS_GEMINI_MODEL: ${NEWS_GEMINI_MODEL:-gemini-2.5-flash}
       NEWS_POLL_INTERVAL_S: ${NEWS_POLL_INTERVAL_S:-900}
+      # News intel (S6, M9): stores news items, Fear & Greed and price reactions; its news_critical and
+      # news_important messages stay shadow unless NOTIFY_PUSH_KINDS lists them. It reads
+      # /app/config/feeds.yaml and asset_aliases.yaml (./config, mounted read-only for every backend service).
+      # Stays true during the paper run (the paper daily report uses it).
+      INTEL_ENABLED: ${INTEL_ENABLED:-true}
+      # Bluesky mention counts: off until the Jetstream bandwidth has been measured on the production line.
+      INTEL_JETSTREAM_ENABLED: ${INTEL_JETSTREAM_ENABLED:-false}
+      # Gemini news classification (M9): off until the budget and privacy tests pass and the key is rotated.
+      INTEL_LLM_ENABLED: ${INTEL_LLM_ENABLED:-false}
     mem_limit: 256m
 
   # 30-day paper trading validation with virtual money (docs/paper-trading). No exchange keys.

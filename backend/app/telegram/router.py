@@ -30,6 +30,8 @@ BOT_COMMANDS: tuple[tuple[str, str], ...] = (
     ("hapus_transaksi", "Void transaksi: /hapus_transaksi 12"),
     ("catat", "Simpan catatan: /catat BTC tetap hold"),
     ("paper", "Paper trading: nilai simulasi dan benchmark"),
+    ("contoh", "Contoh pesan baru yang belum dikirim: /contoh risiko"),
+    ("watchlist", "Aset yang dipantau: /watchlist tambah SOL"),
     ("status", "Kesehatan sistem: service, sumber data, backup"),
     ("help", "Bantuan dan daftar perintah"),
 )
@@ -47,6 +49,8 @@ PORTFOLIO_COMMANDS = frozenset(
         "lengkapi",
         "catat",
         "paper",
+        "contoh",
+        "watchlist",
     }
 )
 BUTTON_CHOICES = ("ok", "no")

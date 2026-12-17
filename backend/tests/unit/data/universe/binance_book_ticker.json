@@ -1,0 +1,499 @@
+[
+ {
+  "symbol": "ETHBTC",
+  "bidPrice": "0.03046000",
+  "bidQty": "38.60300000",
+  "askPrice": "0.03047000",
+  "askQty": "54.67600000"
+ },
+ {
+  "symbol": "BTCUSDT",
+  "bidPrice": "45607.59000000",
+  "bidQty": "4.71746000",
+  "askPrice": "45607.60000000",
+  "askQty": "1.05786000"
+ },
+ {
+  "symbol": "ETHUSDT",
+  "bidPrice": "1389.55000000",
+  "bidQty": "30.70630000",
+  "askPrice": "1389.56000000",
+  "askQty": "8.08220000"
+ },
+ {
+  "symbol": "BNBUSDT",
+  "bidPrice": "435.51000000",
+  "bidQty": "4.06400000",
+  "askPrice": "435.52000000",
+  "askQty": "11.02200000"
+ },
+ {
+  "symbol": "LTCUSDT",
+  "bidPrice": "39.90000000",
+  "bidQty": "0.26400000",
+  "askPrice": "39.91000000",
+  "askQty": "15.18600000"
+ },
+ {
+  "symbol": "ADAUSDT",
+  "bidPrice": "0.11790000",
+  "bidQty": "132815.50000000",
+  "askPrice": "0.11800000",
+  "askQty": "147839.10000000"
+ },
+ {
+  "symbol": "XRPUSDT",
+  "bidPrice": "0.74870000",
+  "bidQty": "31725.00000000",
+  "askPrice": "0.74880000",
+  "askQty": "23867.20000000"
+ },
+ {
+  "symbol": "TUSDUSDT",
+  "bidPrice": "0.99930000",
+  "bidQty": "100.00000000",
+  "askPrice": "0.99950000",
+  "askQty": "576.00000000"
+ },
+ {
+  "symbol": "TRXUSDT",
+  "bidPrice": "0.27810000",
+  "bidQty": "137524.30000000",
+  "askPrice": "0.27820000",
+  "askQty": "152739.90000000"
+ },
+ {
+  "symbol": "BTCUSDC",
+  "bidPrice": "45576.00000000",
+  "bidQty": "0.05699000",
+  "askPrice": "45576.01000000",
+  "askQty": "0.13271000"
+ },
+ {
+  "symbol": "USDCUSDT",
+  "bidPrice": "1.00070000",
+  "bidQty": "1229217.00000000",
+  "askPrice": "1.00071000",
+  "askQty": "390219.00000000"
+ },
+ {
+  "symbol": "LINKUSDT",
+  "bidPrice": "6.86600000",
+  "bidQty": "80.01000000",
+  "askPrice": "6.86700000",
+  "askQty": "197.69000000"
+ },
+ {
+  "symbol": "ZECUSDT",
+  "bidPrice": "630.54000000",
+  "bidQty": "0.00900000",
+  "askPrice": "630.55000000",
+  "askQty": "1.88100000"
+ },
+ {
+  "symbol": "ALGOUSDT",
+  "bidPrice": "0.09150000",
+  "bidQty": "169806.00000000",
+  "askPrice": "0.09170000",
+  "askQty": "79415.00000000"
+ },
+ {
+  "symbol": "DOGEUSDT",
+  "bidPrice": "0.04573000",
+  "bidQty": "56310.00000000",
+  "askPrice": "0.04574000",
+  "askQty": "117980.00000000"
+ },
+ {
+  "symbol": "BUSDUSDT",
+  "bidPrice": "0.00000000",
+  "bidQty": "0.00000000",
+  "askPrice": "0.00000000",
+  "askQty": "0.00000000"
+ },
+ {
+  "symbol": "EURUSDT",
+  "bidPrice": "1.07430000",
+  "bidQty": "60066.80000000",
+  "askPrice": "1.07440000",
+  "askQty": "52479.30000000"
+ },
+ {
+  "symbol": "BULLUSDT",
+  "bidPrice": "0.00000000",
+  "bidQty": "0.00000000",
+  "askPrice": "0.00000000",
+  "askQty": "0.00000000"
+ },
+ {
+  "symbol": "XRPBEARUSDT",
+  "bidPrice": "0.00000000",
+  "bidQty": "0.00000000",
+  "askPrice": "0.00000000",
+  "askQty": "0.00000000"
+ },
+ {
+  "symbol": "BNBBULLUSDT",
+  "bidPrice": "0.00000000",
+  "bidQty": "0.00000000",
+  "askPrice": "0.00000000",
+  "askQty": "0.00000000"
+ },
+ {
+  "symbol": "SOLUSDT",
+  "bidPrice": "55.72000000",
+  "bidQty": "424.53200000",
+  "askPrice": "55.73000000",
+  "askQty": "192.70300000"
+ },
+ {
+  "symbol": "BTCUPUSDT",
+  "bidPrice": "0.00000000",
+  "bidQty": "0.00000000",
+  "askPrice": "0.00000000",
+  "askQty": "0.00000000"
+ },
+ {
+  "symbol": "BTCDOWNUSDT",
+  "bidPrice": "0.00000000",
+  "bidQty": "0.00000000",
+  "askPrice": "0.00000000",
+  "askQty": "0.00000000"
+ },
+ {
+  "symbol": "ETHUPUSDT",
+  "bidPrice": "0.00000000",
+  "bidQty": "0.00000000",
+  "askPrice": "0.00000000",
+  "askQty": "0.00000000"
+ },
+ {
+  "symbol": "PAXGUSDT",
+  "bidPrice": "3655.55000000",
+  "bidQty": "0.33800000",
+  "askPrice": "3655.56000000",
+  "askQty": "0.02460000"
+ },
+ {
+  "symbol": "UNIUSDT",
+  "bidPrice": "3.77800000",
+  "bidQty": "1243.18000000",
+  "askPrice": "3.77900000",
+  "askQty": "20.00000000"
+ },
+ {
+  "symbol": "AVAXUSDT",
+  "bidPrice": "5.54700000",
+  "bidQty": "606.26000000",
+  "askPrice": "5.54800000",
+  "askQty": "95.96000000"
+ },
+ {
+  "symbol": "NEARUSDT",
+  "bidPrice": "2.25300000",
+  "bidQty": "3143.50000000",
+  "askPrice": "2.25400000",
+  "askQty": "5701.40000000"
+ },
+ {
+  "symbol": "USDPUSDT",
+  "bidPrice": "0.00000000",
+  "bidQty": "0.00000000",
+  "askPrice": "0.00000000",
+  "askQty": "0.00000000"
+ },
+ {
+  "symbol": "BTTCUSDT",
+  "bidPrice": "0.00000037",
+  "bidQty": "1716454210858.0",
+  "askPrice": "0.00000038",
+  "askQty": "1287913160023.0"
+ },
+ {
+  "symbol": "NBTUSDT",
+  "bidPrice": "0.00000000",
+  "bidQty": "0.00000000",
+  "askPrice": "0.00000000",
+  "askQty": "0.00000000"
+ },
+ {
+  "symbol": "WBTCUSDT",
+  "bidPrice": "45603.50000000",
+  "bidQty": "0.06974000",
+  "askPrice": "45621.87000000",
+  "askQty": "0.05207000"
+ },
+ {
+  "symbol": "SUIUSDT",
+  "bidPrice": "0.54900000",
+  "bidQty": "423.30000000",
+  "askPrice": "0.54910000",
+  "askQty": "3285.10000000"
+ },
+ {
+  "symbol": "PEPEUSDT",
+  "bidPrice": "0.00000349",
+  "bidQty": "32051256062.00",
+  "askPrice": "0.00000350",
+  "askQty": "42402596324.00"
+ },
+ {
+  "symbol": "WBETHUSDT",
+  "bidPrice": "1544.25000000",
+  "bidQty": "0.60380000",
+  "askPrice": "1544.28000000",
+  "askQty": "0.05610000"
+ },
+ {
+  "symbol": "WLDUSDT",
+  "bidPrice": "0.19340000",
+  "bidQty": "64156.80000000",
+  "askPrice": "0.19350000",
+  "askQty": "23463.40000000"
+ },
+ {
+  "symbol": "FDUSDUSDT",
+  "bidPrice": "0.99650000",
+  "bidQty": "14295.00000000",
+  "askPrice": "0.99660000",
+  "askQty": "40300.00000000"
+ },
+ {
+  "symbol": "BTCFDUSD",
+  "bidPrice": "45774.14000000",
+  "bidQty": "0.01548000",
+  "askPrice": "45774.15000000",
+  "askQty": "0.00110000"
+ },
+ {
+  "symbol": "JUPUSDT",
+  "bidPrice": "0.18200000",
+  "bidQty": "4706.70000000",
+  "askPrice": "0.18210000",
+  "askQty": "3185.20000000"
+ },
+ {
+  "symbol": "STRKUSDT",
+  "bidPrice": "0.04182000",
+  "bidQty": "729.64000000",
+  "askPrice": "0.04184000",
+  "askQty": "20502.88000000"
+ },
+ {
+  "symbol": "ENAUSDT",
+  "bidPrice": "0.09880000",
+  "bidQty": "203592.26000000",
+  "askPrice": "0.09890000",
+  "askQty": "209202.94000000"
+ },
+ {
+  "symbol": "TAOUSDT",
+  "bidPrice": "143.10000000",
+  "bidQty": "45.12280000",
+  "askPrice": "143.20000000",
+  "askQty": "44.78550000"
+ },
+ {
+  "symbol": "EURIUSDT",
+  "bidPrice": "1.07380000",
+  "bidQty": "672.50000000",
+  "askPrice": "1.07400000",
+  "askQty": "7.70000000"
+ },
+ {
+  "symbol": "BNSOLUSDT",
+  "bidPrice": "63.60000000",
+  "bidQty": "86.48600000",
+  "askPrice": "63.80000000",
+  "askQty": "52.45700000"
+ },
+ {
+  "symbol": "SUSDT",
+  "bidPrice": "0.02322000",
+  "bidQty": "4177.40000000",
+  "askPrice": "0.02324000",
+  "askQty": "21194.80000000"
+ },
+ {
+  "symbol": "TRUMPUSDT",
+  "bidPrice": "0.72900000",
+  "bidQty": "3621.21000000",
+  "askPrice": "0.73000000",
+  "askQty": "21452.93100000"
+ },
+ {
+  "symbol": "1000CHEEMSUSDT",
+  "bidPrice": "0.00026600",
+  "bidQty": "2559948.00",
+  "askPrice": "0.00026700",
+  "askQty": "14213519.00"
+ },
+ {
+  "symbol": "XUSDUSDT",
+  "bidPrice": "1.00070000",
+  "bidQty": "249817.00000000",
+  "askPrice": "1.00080000",
+  "askQty": "260164.00000000"
+ },
+ {
+  "symbol": "INITUSDT",
+  "bidPrice": "0.16111000",
+  "bidQty": "266.40000000",
+  "askPrice": "0.16120000",
+  "askQty": "228.70000000"
+ },
+ {
+  "symbol": "SYRUPUSDT",
+  "bidPrice": "0.06370000",
+  "bidQty": "31466.70000000",
+  "askPrice": "0.06380000",
+  "askQty": "80.20000000"
+ },
+ {
+  "symbol": "USD1USDT",
+  "bidPrice": "0.99967000",
+  "bidQty": "550.00000000",
+  "askPrice": "0.99968000",
+  "askQty": "29659.00000000"
+ },
+ {
+  "symbol": "USDEUSDT",
+  "bidPrice": "1.00050000",
+  "bidQty": "151429.00000000",
+  "askPrice": "1.00060000",
+  "askQty": "500.00000000"
+ },
+ {
+  "symbol": "MIRAUSDT",
+  "bidPrice": "0.03117000",
+  "bidQty": "5687.80000000",
+  "askPrice": "0.03119000",
+  "askQty": "444.10000000"
+ },
+ {
+  "symbol": "EDENUSDT",
+  "bidPrice": "0.14305000",
+  "bidQty": "1460.80000000",
+  "askPrice": "0.14318000",
+  "askQty": "2552.90000000"
+ },
+ {
+  "symbol": "SAPIENUSDT",
+  "bidPrice": "0.03832000",
+  "bidQty": "4876.40000000",
+  "askPrice": "0.03835000",
+  "askQty": "17500.00000000"
+ },
+ {
+  "symbol": "\u5e01\u5b89\u4eba\u751fUSDT",
+  "bidPrice": "0.48660000",
+  "bidQty": "92.30000000",
+  "askPrice": "0.48690000",
+  "askQty": "46.70000000"
+ },
+ {
+  "symbol": "UUSDT",
+  "bidPrice": "1.00060000",
+  "bidQty": "80984.00000000",
+  "askPrice": "1.00070000",
+  "askQty": "599068.00000000"
+ },
+ {
+  "symbol": "RLUSDUSDT",
+  "bidPrice": "1.00070000",
+  "bidQty": "4544992.00000000",
+  "askPrice": "1.00080000",
+  "askQty": "2624674.00000000"
+ },
+ {
+  "symbol": "XAUTUSDT",
+  "bidPrice": "3662.16000000",
+  "bidQty": "1.44800000",
+  "askPrice": "3662.17000000",
+  "askQty": "0.81360000"
+ },
+ {
+  "symbol": "NVDABUSDT",
+  "bidPrice": "124.05000000",
+  "bidQty": "0.10000000",
+  "askPrice": "124.06000000",
+  "askQty": "49.68300000"
+ },
+ {
+  "symbol": "SPCXBUSDT",
+  "bidPrice": "145.81000000",
+  "bidQty": "0.16000000",
+  "askPrice": "145.82000000",
+  "askQty": "9.69300000"
+ },
+ {
+  "symbol": "EWYBUSDT",
+  "bidPrice": "127.17000000",
+  "bidQty": "0.47200000",
+  "askPrice": "127.31000000",
+  "askQty": "1.36100000"
+ },
+ {
+  "symbol": "MSTRBUSDT",
+  "bidPrice": "57.99000000",
+  "bidQty": "92.51300000",
+  "askPrice": "58.00000000",
+  "askQty": "1515.70300000"
+ },
+ {
+  "symbol": "GOOGLBUSDT",
+  "bidPrice": "267.71000000",
+  "bidQty": "0.05000000",
+  "askPrice": "267.73000000",
+  "askQty": "9.94200000"
+ },
+ {
+  "symbol": "SOXLBUSDT",
+  "bidPrice": "31.27000000",
+  "bidQty": "2720.24100000",
+  "askPrice": "31.28000000",
+  "askQty": "0.23600000"
+ },
+ {
+  "symbol": "HYPEUSDT",
+  "bidPrice": "60.26000000",
+  "bidQty": "23.46300000",
+  "askPrice": "60.27000000",
+  "askQty": "87.09600000"
+ },
+ {
+  "symbol": "USDEBUSDT",
+  "bidPrice": "4.36000000",
+  "bidQty": "1.62000000",
+  "askPrice": "4.37000000",
+  "askQty": "1.97000000"
+ },
+ {
+  "symbol": "ANTBUSDT",
+  "bidPrice": "124.28000000",
+  "bidQty": "0.14800000",
+  "askPrice": "124.29000000",
+  "askQty": "1.13600000"
+ },
+ {
+  "symbol": "MONUSDT",
+  "bidPrice": "0.00740800",
+  "bidQty": "2767.00",
+  "askPrice": "0.00741400",
+  "askQty": "45708.00"
+ },
+ {
+  "symbol": "XIAOMIBUSDT",
+  "bidPrice": "3.18000000",
+  "bidQty": "196.60000000",
+  "askPrice": "3.20000000",
+  "askQty": "154.50000000"
+ },
+ {
+  "symbol": "PREDICTUSDT",
+  "bidPrice": "0.72840000",
+  "bidQty": "87.70000000",
+  "askPrice": "0.72910000",
+  "askQty": "78.70000000"
+ }
+]

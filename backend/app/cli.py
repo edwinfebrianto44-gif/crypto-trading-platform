@@ -9,25 +9,44 @@ backup-status      newest run of every backup job (exit 1 when a job failed or n
 send-backup-copy   send the newest encrypted backup copy to the private chat now
 signals-backtest   test the BELI/JUAL signal rule on 12 months of stored 4h candles (docs/SIGNALS.md)
 signals-report     the signal rule's paper trading: latest decisions, signal starts, paper trades
+research           M6 validation: backfill, event-study, walk-forward, report, repro-phase2, outcomes, weekly
 paper-create       create a 30-day paper trading run with virtual money (docs/paper-trading)
 paper-select       choose the 5 assets from market data at T0 and keep every raw response
 paper-freeze       freeze configuration and code (hashes); the paper service starts it at T0
 paper-status       state of the latest run, its accounts and decisions
 paper-check        replay checks: accounting, decisions, look-ahead, data, coverage
-paper-report       PAPER_TRADING_30_DAY_FINAL_REPORT.md from the database
+paper-observe      S7 risk snapshot or alert quality of one WIB day (06:45 WIB), stored once
+paper-report       PAPER_TRADING_30_DAY_FINAL_REPORT.md from the database (--labels CSV measures gate Q4)
 paper-backtest     the frozen strategy on stored candles (labelled BACKTEST)
 paper-accept-code  documented change of the frozen code (reason and approver)
 paper-abort        stop a run; its records are kept
+news-label-export  sample of stored news titles to label for Q4 (CSV to stdout or --out, rule labels hidden)
+news-label-score   rule impact accuracy against the labels (- reads stdin; Q4: at least 70 %; --compare-llm)
+fng-backfill       store the Fear & Greed history since 2018-02-01 (alternative.me)
+news-poll-once     poll the news sources now and store new items (--source CODE for one)
+llm-usage          Gemini calls per UTC day, purpose and status, and today's budget (llm_calls)
+notify-replay      replay stored alerts and notifications through the orchestrator (per WIB day)
+notify-samples     newest stored shadow texts of one notification kind (--kind)
+ta-scan            TA engine rows of the stored candles of the last days (--store to insert)
+ta-bench           time one 4h-boundary TA pass (target under 5 s)
+risk-evaluate      evaluate the open positions now (stores and sends nothing)
+risk-replay        hourly risk evaluations over stored candles: alerts per day and samples
+risk-precision     share of HIGH/CRITICAL alerts that fell another ATR within 4 h
+universe-discover  one discovery run (--apply: store the snapshot, update the watchlist)
+opportunity-replay TA rows of the last days through the opportunity scanner (--store to record)
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import math
 import os
 import sys
 import time
+import uuid
 from pathlib import Path
+from typing import Any
 
 import httpx
 import structlog
@@ -47,17 +66,35 @@ from app.core.db import create_engine, create_session_factory
 from app.core.heartbeat import heartbeat_is_fresh
 from app.core.logging import configure_logging
 from app.core.redis import create_redis
-from app.core.timefmt import format_wib
+from app.core.timefmt import WIB, format_wib
+from app.intel import commands as intel
 from app.notifier.backup import WATCHED_JOBS, load_backup_runs
 from app.notifier.messages import NotificationKind, NotificationRequest, request_notification
 from app.notifier.offsite import DatabaseJobRecorder, OffsiteSender
 from app.notifier.telegram import TelegramClient
+from app.orchestrator import commands as orchestrator
 from app.paper import commands as paper
 from app.paper.runs import RunError
 from app.repositories.reference import seed_watchlist
 from app.repositories.system import finish_job_run, start_job_run
-from app.research.commands import parse_day, signals_backtest, signals_report
+from app.research.commands import (
+    parse_day,
+    parse_symbols,
+    parse_timeframes,
+    research_backfill,
+    research_event_study,
+    research_outcomes,
+    research_report,
+    research_repro_phase2,
+    research_walk_forward,
+    research_weekly,
+    signals_backtest,
+    signals_report,
+)
+from app.risk import commands as risk
 from app.schemas.watchlist import load_watchlist
+from app.ta import commands as ta
+from app.universe import commands as universe
 
 log = structlog.get_logger("app.cli")
 
@@ -220,8 +257,10 @@ async def _paper(args: argparse.Namespace) -> int:
             return await paper.paper_status(code=code)
         case "paper-check":
             return await paper.paper_check(code=code)
+        case "paper-observe":
+            return await paper.paper_observe(code=code, kind=args.kind, date=args.date)
         case "paper-report":
-            return await paper.paper_report(code=code, out=args.out)
+            return await paper.paper_report(code=code, out=args.out, labels=args.labels)
         case "paper-backtest":
             return await paper.paper_backtest(
                 start=args.start, end=args.end, currency=args.currency, out=args.out
@@ -231,6 +270,42 @@ async def _paper(args: argparse.Namespace) -> int:
         case "paper-abort":
             return await paper.paper_abort(code=code, reason=args.reason)
     raise RunError(f"unknown command {args.command}")
+
+
+async def _research(args: argparse.Namespace) -> int:
+    command = args.research_command
+    if command in ("backfill", "event-study", "walk-forward"):
+        scope: dict[str, Any] = {"start": args.start, "end": args.end}
+        if args.symbols:
+            scope["symbols"] = args.symbols
+        if args.timeframes:
+            scope["timeframes"] = args.timeframes
+        if command == "backfill":
+            return await research_backfill(store=args.store, **scope)
+        if command == "event-study":
+            return await research_event_study(split=args.split, overlap=args.overlap, **scope)
+        return await research_walk_forward(overlap=args.overlap, **scope)
+    if command == "report":
+        return await research_report(run_id=args.run_id)
+    if command == "repro-phase2":
+        return await research_repro_phase2()
+    if command == "outcomes":
+        return await research_outcomes()
+    return await research_weekly()
+
+
+def _positive_int(value: str) -> int:
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError(f"must be at least 1: {value}")
+    return number
+
+
+def _positive_float(value: str) -> float:
+    number = float(value)
+    if not (math.isfinite(number) and number > 0):
+        raise argparse.ArgumentTypeError(f"must be a number above 0: {value}")
+    return number
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -266,6 +341,39 @@ def main(argv: list[str] | None = None) -> int:
     backtest.add_argument("--allow-gaps", action="store_true", help="run even when candles are missing")
     report = sub.add_parser("signals-report", help="paper trading of the signal rule")
     report.add_argument("--days", type=int, default=14)
+    research_parser = sub.add_parser(
+        "research", help="M6 validation: history, event study, walk-forward, outcomes"
+    )
+    research_sub = research_parser.add_subparsers(dest="research_command", required=True)
+    for name, text in (
+        ("backfill", "download and verify the monthly data.binance.vision files into the cache"),
+        ("event-study", "in-sample and out-of-sample event study, stored in signal_stats"),
+        ("walk-forward", "rolling walk-forward folds, stored in signal_stats"),
+    ):
+        step = research_sub.add_parser(name, help=text)
+        step.add_argument("--symbols", type=parse_symbols, default=None, help="e.g. BTCUSDT,ETHUSDT")
+        step.add_argument("--timeframes", type=parse_timeframes, default=None, help="e.g. 15m,1h,4h")
+        step.add_argument("--start", type=parse_day, default=None, help="first day, YYYY-MM-DD (UTC)")
+        step.add_argument("--end", type=parse_day, default=None, help="day after the last day")
+        if name == "backfill":
+            step.add_argument(
+                "--store", action="store_true", help="also store bulk candles (refused during a paper run)"
+            )
+        else:
+            step.add_argument(
+                "--overlap", action="store_true", help="count every signal (default: non-overlapping)"
+            )
+        if name == "event-study":
+            step.add_argument("--split", type=parse_day, default=None, help="first out-of-sample day")
+    research_sub.add_parser("report", help="report of one stored run").add_argument(
+        "--run-id", type=uuid.UUID, required=True
+    )
+    for name, text in (
+        ("repro-phase2", "reproduce the phase 2 harness numbers (exit 0: exact match)"),
+        ("outcomes", "fill the due live outcomes of ta_signals rows now"),
+        ("weekly", "backfill, event study, walk-forward and outcomes (weekly cron)"),
+    ):
+        research_sub.add_parser(name, help=text)
     create = sub.add_parser("paper-create", help="create a 30-day paper trading run (virtual money)")
     create.add_argument("--t0", required=True, help="start, a 4h close in UTC, e.g. 2026-12-19T00:00:00Z")
     create.add_argument("--code", default=None, help="run name (default ptv-YYYYMMDD)")
@@ -277,9 +385,16 @@ def main(argv: list[str] | None = None) -> int:
         ("paper-check", "replay checks"),
     ):
         sub.add_parser(name, help=text).add_argument("--code", default=None)
+    observe = sub.add_parser("paper-observe", help="S7 risk snapshot or alert quality of one WIB day")
+    observe.add_argument("--code", default=None)
+    observe.add_argument("--kind", choices=("risk", "alert_quality"), required=True)
+    observe.add_argument("--date", type=parse_day, default=None, help="WIB date, YYYY-MM-DD (default today)")
     final = sub.add_parser("paper-report", help="final report from the database")
     final.add_argument("--code", default=None)
     final.add_argument("--out", type=Path, default=None)
+    final.add_argument(
+        "--labels", type=Path, default=None, help="filled news-label-export CSV for gate Q4 (-: stdin)"
+    )
     paper_bt = sub.add_parser("paper-backtest", help="the frozen strategy on stored candles (BACKTEST)")
     paper_bt.add_argument("--start", type=parse_day, required=True, help="first day, YYYY-MM-DD (UTC)")
     paper_bt.add_argument("--end", type=parse_day, required=True, help="day after the last day")
@@ -292,8 +407,84 @@ def main(argv: list[str] | None = None) -> int:
     abort = sub.add_parser("paper-abort", help="stop a run; records are kept")
     abort.add_argument("--code", default=None)
     abort.add_argument("--reason", required=True)
+    label_export = sub.add_parser("news-label-export", help="sample of stored news titles to label (Q4)")
+    label_export.add_argument("--since", type=parse_day, required=True, help="first day, YYYY-MM-DD (UTC)")
+    label_export.add_argument("--n", type=int, default=100)
+    label_export.add_argument("--out", type=Path, default=intel.STDIO, help="CSV file (default -: stdout)")
+    label_score = sub.add_parser("news-label-score", help="rule impact accuracy against your labels (Q4)")
+    label_score.add_argument("file", type=Path, help="filled CSV (-: stdin)")
+    label_score.add_argument("--json", type=Path, default=None, dest="json_out")
+    label_score.add_argument(
+        "--compare-llm", action="store_true", dest="compare_llm", help="also score the rules+LLM impacts"
+    )
+    sub.add_parser("fng-backfill", help="store the whole Fear & Greed history (alternative.me)")
+    poll = sub.add_parser("news-poll-once", help="poll the news sources now and store new items")
+    poll.add_argument("--source", default=None, help="only this source code")
+    usage = sub.add_parser("llm-usage", help="Gemini calls per day and today's budget")
+    usage.add_argument("--days", type=_positive_int, default=7, help="UTC days, today included")
+    replay = sub.add_parser(
+        "notify-replay", help="replay stored alerts and notifications through the orchestrator"
+    )
+    replay.add_argument(
+        "--from", dest="start", type=parse_day, default=None, help="first WIB day, YYYY-MM-DD"
+    )
+    replay.add_argument("--to", dest="end", type=parse_day, default=None, help="last WIB day (default today)")
+    replay.add_argument(
+        "--days",
+        type=_positive_int,
+        default=orchestrator.REPLAY_DAYS,
+        help="WIB days up to --to without --from",
+    )
+    replay.add_argument("--holdings", default=None, help="held assets, comma list, e.g. BTC,ETH")
+    replay.add_argument("--json", dest="as_json", action="store_true", help="JSON instead of the table")
+    samples = sub.add_parser("notify-samples", help="stored shadow texts of one notification kind")
+    samples.add_argument("--kind", required=True, help="notification kind, e.g. risk_level_changed")
+    samples.add_argument("--days", type=_positive_int, default=None, help="default NOTIFY_SAMPLES_DAYS")
+    samples.add_argument("--limit", type=_positive_int, default=10)
+    scan = sub.add_parser("ta-scan", help="TA engine rows of the stored candles of the last days (shadow)")
+    scan.add_argument("--days", type=_positive_float, default=1.0)
+    scan.add_argument(
+        "--asset", action="append", default=[], help="repeatable; default: every watched market"
+    )
+    scan.add_argument("--store", action="store_true", help="insert new rows (ON CONFLICT DO NOTHING)")
+    bench = sub.add_parser("ta-bench", help="time one 4h-boundary TA pass over the watched markets")
+    bench.add_argument("--passes", type=_positive_int, default=5)
+    bench.add_argument(
+        "--asset", action="append", default=[], help="repeatable; default: every watched market"
+    )
+    evaluate = sub.add_parser(
+        "risk-evaluate", help="evaluate the open positions now (prints; stores nothing)"
+    )
+    evaluate.add_argument("--portfolio", default="utama")
+    risk_replay = sub.add_parser(
+        "risk-replay", help="replay hourly risk evaluations over stored candles (counts per day)"
+    )
+    risk_replay.add_argument("--days", type=_positive_float, default=30.0)
+    risk_replay.add_argument(
+        "--asset", action="append", default=[], help="repeatable; default: every watched market"
+    )
+    precision = sub.add_parser("risk-precision", help="HIGH/CRITICAL alerts that fell another ATR within 4 h")
+    precision.add_argument("--days", type=_positive_float, default=7.0)
+    discover = sub.add_parser("universe-discover", help="one universe discovery run (dry run unless --apply)")
+    discover.add_argument(
+        "--apply", action="store_true", help="store the snapshot and apply the watchlist plan"
+    )
+    opportunity = sub.add_parser(
+        "opportunity-replay", help="stored TA rows of the last days through the scanner"
+    )
+    opportunity.add_argument("--days", type=_positive_float, default=7.0)
+    opportunity.add_argument(
+        "--asset", action="append", default=[], help="repeatable; default: every watched market"
+    )
+    opportunity.add_argument(
+        "--store", action="store_true", help="record opportunities (current IDR price, no report)"
+    )
 
     args = parser.parse_args(argv)
+    if args.command == "notify-replay" and args.start is not None:
+        last = args.end or SystemClock().now().astimezone(WIB).date()
+        if args.start > last:
+            replay.error("--from is after --to (default --to: today in WIB)")
     try:
         if args.command == "healthcheck":
             return _healthcheck(args.file, args.max_age)
@@ -320,8 +511,50 @@ def main(argv: list[str] | None = None) -> int:
             )
         if args.command == "signals-report":
             return asyncio.run(signals_report(days=args.days))
+        if args.command == "research":
+            return asyncio.run(_research(args))
         if args.command.startswith("paper-"):
             return asyncio.run(_paper(args))
+        if args.command == "news-label-export":
+            return asyncio.run(intel.news_label_export(since=args.since, n=args.n, out=args.out))
+        if args.command == "news-label-score":
+            return asyncio.run(
+                intel.news_label_score(file=args.file, json_out=args.json_out, compare_llm=args.compare_llm)
+            )
+        if args.command == "fng-backfill":
+            return asyncio.run(intel.fng_backfill())
+        if args.command == "news-poll-once":
+            return asyncio.run(intel.news_poll_once(source=args.source))
+        if args.command == "llm-usage":
+            return asyncio.run(intel.llm_usage(days=args.days))
+        if args.command == "notify-replay":
+            return asyncio.run(
+                orchestrator.notify_replay(
+                    days=args.days,
+                    start=args.start,
+                    end=args.end,
+                    holdings=args.holdings,
+                    as_json=args.as_json,
+                )
+            )
+        if args.command == "notify-samples":
+            return asyncio.run(orchestrator.notify_samples(kind=args.kind, n=args.limit, days=args.days))
+        if args.command == "ta-scan":
+            return asyncio.run(ta.ta_scan(days=args.days, assets=args.asset, store=args.store))
+        if args.command == "ta-bench":
+            return asyncio.run(ta.ta_bench(passes=args.passes, assets=args.asset))
+        if args.command == "risk-evaluate":
+            return asyncio.run(risk.risk_evaluate(portfolio=args.portfolio))
+        if args.command == "risk-replay":
+            return asyncio.run(risk.risk_replay(days=args.days, assets=args.asset))
+        if args.command == "risk-precision":
+            return asyncio.run(risk.risk_precision(days=args.days))
+        if args.command == "universe-discover":
+            return asyncio.run(universe.universe_discover(apply=args.apply))
+        if args.command == "opportunity-replay":
+            return asyncio.run(
+                universe.opportunity_replay(days=args.days, assets=args.asset, store_rows=args.store)
+            )
         return _check_config()
     except ConfigError as exc:
         print(f"invalid configuration: {exc}", file=sys.stderr)
