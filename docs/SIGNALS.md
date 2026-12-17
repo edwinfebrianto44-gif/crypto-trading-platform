@@ -5,6 +5,10 @@ ada pesan BELI/JUAL yang dikirim. Uji 12 bulan menunjukkan aturan ini **merugi j
 membeli lalu menahan**, dan tidak satu pun dari 36 uji lolos aturan klaim. Karena itu aturan v1 tidak boleh
 dikirim sebagai saran, apa pun hasil paper trading 14 hari.
 
+**Tambahan (17 Des 2026, PC dev, belum di-commit):** mesin TA M5 (20 pola candlestick dengan 9 cek konteks,
+shadow) dan riset M6 (backfill dengan checksum, event study, walk-forward, outcome live). Reproduksi uji Phase 2
+cocok persis. Lihat [Mesin TA M5](#mesin-ta-m5-shadow) dan [Riset dan validasi](#riset-dan-validasi-m6).
+
 Latar belakang: service berita sebelumnya meminta Gemini memilih BELI/JUAL/HOLD dari instruksi teks. Pada
 10 Des 2026 pengguna memilih memindahkan keputusan itu ke kode dengan batas angka yang jelas. Setiap sinyal
 dicatat per aset, diuji ke data 12 bulan dengan biaya Ajaib, lalu dijalankan sebagai paper trading 14 hari
@@ -181,6 +185,146 @@ Aturan v1 gagal di syarat 1, jadi jalur pengiriman Telegram untuk sinyal belum d
 Aturan baru mendapat versi baru (`detector_version` 2 dan seterusnya) dan diuji ulang dengan cara yang sama.
 Setiap variasi yang dicoba ikut dihitung dalam koreksi uji berganda. Memilih angka terbaik dari banyak
 percobaan tanpa koreksi akan menghasilkan temuan palsu ([riset Phase 2 §5.3](upgrade/GITHUB_RESEARCH_REPORT.md#53-jebakan-dengan-angka)).
+
+## Mesin TA M5 (shadow)
+
+Kode di PC dev, belum di-commit. Mati selama uji paper trading (`TA_ENABLED=false`); rencananya dinyalakan setelah
+hari ke-14 uji (paling cepat 2 Jan 2027). Mesin ini tidak mengirim pesan. Pemakainya: agen risiko (support dan
+resistance), scanner peluang M8, laporan C, dan riset M6. Cara kerja runner:
+[`ARCHITECTURE.md`](ARCHITECTURE.md#mesin-ta-m5-service-analysis).
+
+Setiap candle 5m, 15m, 1h, dan 4h yang tutup dari pasar Binance USDT yang dipantau menghasilkan baris `ta_signals`
+untuk setiap pola yang muncul (`name = pattern.<id>`, detektor `ta20` versi 1, `shadow = true`). Regime dicatat
+per close 1h, 4h, dan 1d (`name = regime.<state>`).
+
+### 20 pola
+
+| Pola | Arah | Jenis | Definisi |
+|---|---|---|---|
+| `doji` | netral | netral | TA-Lib CDLDOJI |
+| `spinning_top` | netral | netral | CDLSPINNINGTOP |
+| `hammer` / `hanging_man` | bullish / bearish | reversal | CDLHAMMER / CDLHANGINGMAN |
+| `inverted_hammer` / `shooting_star` | bullish / bearish | reversal | CDLINVERTEDHAMMER / CDLSHOOTINGSTAR |
+| `bullish_engulfing` / `bearish_engulfing` | bullish / bearish | reversal | CDLENGULFING, nilai ±80 ikut dihitung |
+| `piercing_line` / `dark_cloud_cover` | bullish / bearish | reversal | CDLPIERCING / CDLDARKCLOUDCOVER (penetrasi 0,5) |
+| `morning_star` / `evening_star` | bullish / bearish | reversal | CDLMORNINGSTAR / CDLEVENINGSTAR (penetrasi 0,3) |
+| `three_white_soldiers` / `three_black_crows` | bullish / bearish | reversal | CDL3WHITESOLDIERS / CDL3BLACKCROWS |
+| `rising_three_methods` / `falling_three_methods` | bullish / bearish | continuation | CDLRISEFALL3METHODS |
+| `inside_bar` | netral | netral | sendiri: high < high sebelumnya dan low > low sebelumnya |
+| `outside_bar` | netral | netral | sendiri: high > high sebelumnya dan low < low sebelumnya |
+| `tweezer_bottom` | bullish | reversal | sendiri: candle turun lalu candle naik, selisih low ≤ 0,05 × rata-rata range 5 candle sebelumnya |
+| `tweezer_top` | bearish | reversal | sendiri: candle naik lalu candle turun, selisih high ≤ 0,05 × rata-rata range 5 candle sebelumnya |
+
+16 bentuk dari 14 fungsi TA-Lib sama persis dengan TA-Lib 0.8.4 pada 14.904 candle: 0 beda
+([`VALIDATION_REPORT.md`](upgrade/VALIDATION_REPORT.md#2-tabel-validasi)). Kodenya Python murni, tanpa numpy. Enam
+pola lama di `app/ta/patterns.py` (modul yang dibekukan untuk paper trading) dipanggil apa adanya.
+
+### 9 cek konteks
+
+Contoh untuk pola bullish; untuk pola bearish dicerminkan. ATR = ATR14 timeframe pola. Hasil tiap cek: lolos,
+gagal, atau kosong (tidak berlaku, atau datanya belum ada).
+
+| # | Cek | Lolos bila |
+|---|---|---|
+| 1 | `near_sr` | low berjarak ≤ 0,5 × ATR dari support (bearish: high dari resistance) |
+| 2 | `prior_trend` | tren sebelumnya cocok: reversal bullish butuh tren turun, continuation butuh tren searah. Tren = (EMA20[t−1] − EMA20[t−6]) / ATR14[t−1]: turun bila ≤ −0,5, naik bila ≥ +0,5 |
+| 3 | `volume` | volume ≥ 1,5 × median 20 candle sebelumnya |
+| 4 | `rsi` | RSI14 ≤ 40, atau RSI naik dengan RSI sebelumnya < 35 (bearish: ≥ 60, atau turun dari > 65) |
+| 5 | `macd` | histogram MACD naik |
+| 6 | `ema` | reversal: close ≤ EMA50 + 0,5 × ATR; continuation: EMA20 > EMA50 |
+| 7 | `size` | body ≥ 0,5 × ATR untuk engulfing, piercing, dark cloud, dan star; kosong untuk pola lain |
+| 8 | `mtf` | candle timeframe di atas yang pertama tutup setelah pola (5m → 15m, 15m → 1h, 1h → 4h, 4h → 1d) tidak berlawanan arah. Saat baris ditulis nilainya kosong ("belum close"); pemakai baris menilainya setelah candle itu tutup |
+| 9 | `regime` | persentil ATR% (1h) 90 hari < 95 |
+
+- `checks_passed` = jumlah cek yang lolos, `checks_known` = jumlah cek yang terisi. Pola netral hanya dicatat sebagai
+  konteks.
+- Warm-up: RSI, MACD, ATR, dan ADX dianggap stabil setelah 150 candle, EMA200 setelah 500. Sebelum itu
+  `warmup.stable = false`, dan baris itu tidak boleh memicu apa pun.
+- Baris tidak pernah diubah setelah ditulis.
+
+### Support, resistance, dan regime
+
+- Level berasal dari fractal 5 candle yang sudah terkonfirmasi di 15m, 1h, dan 4h. Titik yang berjarak kurang dari
+  0,25 × ATR14(1h) digabung. Kekuatan level = Σ 0,5^(umur hari / 30), jadi half-life 30 hari. Pivot klasik dari
+  candle harian UTC sebelumnya ikut dihitung (P, R1, S1, R2, S2). Agen risiko hanya memakai level dengan ≥ 2 sentuhan.
+- Regime per close 1h, 4h, dan 1d: ADX14 ≥ 25 dan EMA20 > EMA50 → `trend_up`; ADX ≥ 25 dan EMA20 < EMA50 →
+  `trend_down`; ADX < 20 → `range`; selain itu `transition`. Ditandai `volatile` bila persentil ATR% 90 hari ≥ 90.
+- ADX, +DI, dan −DI sama bit demi bit dengan TA-Lib pada 5 dataset.
+
+### Menjalankan
+
+```bash
+docker compose run --rm --no-deps analysis python -m app.cli ta-scan --days 1      # hanya membaca
+docker compose run --rm --no-deps analysis python -m app.cli ta-bench --passes 5
+```
+
+`ta-scan --store` menyimpan baris baru (`ON CONFLICT DO NOTHING`). `ta-bench` mengukur satu putaran batas 4 jam
+untuk semua market yang dipantau. Di PC dev hasilnya 0,64 detik tanpa cache dan 0,28 detik dengan cache untuk
+5 market × 4 timeframe; targetnya di bawah 5 detik. Laptop belum diukur.
+
+## Riset dan validasi (M6)
+
+Kode di PC dev, belum di-commit. Semua perintah dijalankan dengan
+`docker compose run --rm --no-deps analysis python -m app.cli research …`.
+
+| Perintah | Isi |
+|---|---|
+| `research backfill [--symbols BTCUSDT,ETHUSDT] [--timeframes 15m,1h] [--start] [--end] [--store]` | Mengunduh candle bulanan data.binance.vision ke cache dan memeriksa SHA-256 setiap file dengan `.CHECKSUM`-nya. File yang gagal diperiksa ditolak dan tidak dipakai. `--store` juga menulis candle `bulk` ke `candles`, tetapi ditolak selama run paper trading berstatus `frozen` atau `running` |
+| `research event-study [...] [--split] [--overlap]` | Event study per pola, timeframe, horizon, aset, dan gabungan `ALL`. Hasil ke `signal_stats` dengan `run_id`, lalu laporan dicetak |
+| `research walk-forward [...] [--overlap]` | Train 3 bulan, test 1 bulan, bergulir. Varian dipilih dari data train saja. Hasil berlabel `split = walk_forward` dengan nomor `fold` |
+| `research report --run-id UUID` | Ringkasan markdown satu run. Hit rate dan rata-rata hanya ditulis untuk baris yang lolos aturan klaim, selain itu "belum cukup bukti" |
+| `research repro-phase2` | Mengulang uji Phase 2 (di bawah); keluar 0 bila semua angka sama |
+| `research outcomes` | Satu putaran pengisi `signal_outcomes` |
+| `research weekly` | backfill ke cache, event study, walk-forward, outcomes |
+
+Default: BTC, ETH, SOL, BNB, XRP (USDT); timeframe 15m, 1h, 4h; 12 bulan penuh terakhir, dengan 4 bulan terakhir
+sebagai out-of-sample (`RESEARCH_OOS_MONTHS`).
+
+Metode:
+
+- Sinyal dihitung ulang offline dengan detektor `ta20`, hanya baris yang stabil dan berarah. Varian dengan syarat
+  konteks (misalnya `+ctx>=5`) belum dibuat.
+- Entry di open candle berikutnya, exit di close setelah horizon. Horizon: 5m {6, 12}, 15m {4, 16}, 1h {4, 24},
+  4h {6, 18} candle. Biaya `ajaib_assumed_v1`. Hit = return bersih > 0.
+- Event tidak tumpang tindih secara default; `--overlap` menghitung semua event.
+- Pembanding: semua candle yang memenuhi syarat di split dan cakupan yang sama. Nilai p binomial terhadap hit rate
+  pembanding, lalu Benjamini–Hochberg atas semua uji dalam satu run.
+- Aturan klaim sama dengan di atas. Grade: A (lolos, rata-rata bersih > 0, batas bawah Wilson > pembanding + 2 pp),
+  B (lolos, rata-rata bersih > 0), C (n out-of-sample ≥ 30), D (selain itu). Di scanner M8, A atau B turun menjadi C
+  bila outcome live merugi (rata-rata bersih < 0 dengan n ≥ 100).
+- Dataset dan versi kode yang sama menghasilkan baris `signal_stats` yang identik (diuji). `dataset_hash` adalah
+  SHA-256 dari daftar file dan checksum-nya, ditambah versi kode.
+
+Outcome live (loop `signal_outcomes` di `analysis`, `RESEARCH_OUTCOMES_ENABLED`, tiap 300 detik, mati selama uji
+paper trading): untuk baris `ta20` yang stabil dan berarah dari 30 hari terakhir, setelah horizonnya lewat, hasilnya
+dihitung dari candle tersimpan dan ditulis sekali ke `signal_outcomes`.
+
+Jadwal mingguan: `bash infrastructure/scripts/schedule-research.sh` memasang cron Minggu 02:00 WIB yang menjalankan
+`research-weekly.sh` (`research weekly` dengan prioritas CPU terendah). Belum dipasang; butuh izin pengguna.
+`--dry-run` mencetak baris cron tanpa mengubah apa pun.
+
+### Reproduksi uji Phase 2
+
+`research repro-phase2` mengulang harness `es_validation` Phase 2 dengan kode produksi: BTCUSDT 15m, Des 2025 –
+Nov 2026 (35.040 candle, tanpa celah), engulfing versi harness (bukan versi TA-Lib) dengan RSI14 < 35, entry di open
+candle berikutnya, exit di close 4 candle kemudian, fee 0,10% dan slippage 0,05% per sisi tanpa pajak, event boleh
+tumpang tindih. Biaya ini lebih rendah dari asumsi Ajaib.
+
+Dijalankan 17 Des 2026 di PC dev dari 12 file cache yang checksum-nya cocok. Hasilnya **sama persis** dengan Phase 2:
+
+| Split | n | Hit | Hit rate | Wilson 95% | Rata-rata bersih |
+|---|---:|---:|---:|---|---:|
+| Semua (12 bulan) | 126 | 24 | 19,05% | 13,1–26,8% | −0,337% |
+| In-sample (sinyal sebelum 1 Agu 2026) | 87 | 15 | 17,24% | 10,7–26,5% | −0,379% |
+| Out-of-sample | 39 | 9 | 23,08% | 12,6–38,3% | −0,242% |
+| Pembanding (setiap candle setelah warm-up) | 34.836 | 5.698 | 16,36% | 16,0–16,7% | −0,304% |
+
+- Sinyal per bulan sama dengan Phase 2 (6, 13, 13, 13, 7, 13, 11, 11, 7, 9, 11, 12). Median bersih dan profit factor
+  juga sama (−0,311% dan 0,134).
+- `dataset_hash` `8ec5d38f0a64e882fabb4f8763f85d2a0c91a976254b22082802be3ab466fcc5`.
+- Unit test mengulang hal yang sama tanpa jaringan pada file November 2026 yang direkam (11 sinyal, 4 hit).
+- Kriteria M6 "hasil sama dengan harness `es_validation` (n = 126, hit rate 19,0%)" terpenuhi. Pola ini tetap rugi
+  setelah biaya dan tidak lolos aturan klaim (n out-of-sample 39).
 
 ## Pesan berita setelah perubahan ini
 

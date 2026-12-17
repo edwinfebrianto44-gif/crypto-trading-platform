@@ -2,7 +2,9 @@
 
 Rencana: [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md). M0 di-commit dan di-push pada 9 Des 2026
 atas izin pengguna ("lakukan commit push"). M1 di-commit dan di-push pada 10 Des 2026 atas izin pengguna
-("commit push dulu"). M2 dan M3 di-commit dan di-push pada 14 Des 2026 ("commit push").
+("commit push dulu"). M2 dan M3 di-commit dan di-push pada 10 Des 2026 ("commit push"). Paper trading di-commit dan
+di-push pada 14 Des 2026. M4–M11 dan tahap S6/S7 (14–17 Des 2026) belum di-commit
+([catatan](#m4m11-dan-tahap-s6s7-1417-des-2026-pc-dev)).
 
 Uji paper trading 30 hari (permintaan 14 Des 2026) dicatat di folder sendiri:
 [`paper-trading/IMPLEMENTATION_PLAN.md`](../paper-trading/IMPLEMENTATION_PLAN.md#status) dan
@@ -341,3 +343,137 @@ Keputusan lain ada di [`PORTFOLIO.md`](../PORTFOLIO.md#selisih-dengan-rancangan)
   jadi sebelum transaksi pertama. Bila deploy dilakukan dengan cara lain, jalankan
   `bash infrastructure/scripts/backup-now.sh full` sebelum transaksi pertama.
 - E2E dengan bot dev sungguhan dan deploy ke laptop, sama seperti M1.
+
+## M4–M11 dan tahap S6/S7 (14–17 Des 2026, PC dev)
+
+Permintaan pengguna 14 Des 2026, setelah paper trading di-push: "lanjutkan M5-M11 sampai selesai semua". Pada
+17 Des: "lanjutkan proses yang sempat terhenti kemarin". M4 ikut karena pesan M5, M7, M8, dan M9 bergantung padanya,
+dan S6/S7 ikut karena keduanya tahap observasi uji paper trading. Pekerjaan dibagi ke paket paralel dengan file
+masing-masing; file bersama (settings, pesan, template, model, migrasi, CLI, wiring service) dipegang satu
+koordinator. Putaran pertama (14–15 Des) terhenti karena batas waktu; putaran kedua (17 Des) meninjau dan
+melengkapinya. Enam celah integrasi yang ditemukan sesudahnya diperbaiki pada hari yang sama
+([di bawah](#perbaikan-integrasi-17-des-2026)). Tidak ada commit atau push.
+
+Aturan selama pekerjaan:
+
+- 11 modul beku paper trading tidak diubah; `tests/unit/test_frozen_code_guard.py` mengunci hash kode
+  `d5fac447…3834`. Modul yang di-import modul beku hanya boleh ditambah.
+- Jenis pesan baru mulai dalam shadow. Hanya sumber gratis. Tanpa dependency runtime baru.
+- Semua bagian baru punya saklar di `.env`, dan selama uji paper trading hanya S6 dan S7 yang aktif
+  ([`HANDOFF.md` §6.1](../HANDOFF.md#61-saklar-selama-uji-dan-jadwal-menyalakan)).
+
+### Isi
+
+| Item | Perubahan | File utama |
+|---|---|---|
+| Wave 0 | Settings baru (`IntelSettings`, `LlmSettings`, `TaSettings`, `ResearchSettings`, `RiskSettings`, `UniverseSettings`, `OpportunitySettings`) dan tambahan di settings lama; 13 `NotificationKind` baru, `Priority`, field orchestrator di `NotificationRequest`; kontrak data pesan; penjaga hash kode beku | `app/core/config.py`, `app/notifier/messages.py`, `app/notifier/contracts.py`, `tests/unit/test_frozen_code_guard.py` |
+| Migrasi `0013`–`0019` | Berita, komunitas, Fear & Greed, observasi paper; kolom orchestrator di `notifications`; `signal_outcomes`; kolom riset; `portfolio_alerts`; `opportunities`, `universe_snapshots`, kolom watchlist; `llm_calls` ([`DATABASE.md`](../DATABASE.md)) | `alembic/versions/`, `app/models/` |
+| S6 | 11 feed RSS, siaran pers BI, GDELT; normalisasi, dedupe, cluster; aturan v1; konfirmasi; reaksi harga; Fear & Greed; Bluesky; baris laporan harian; label Q4; feed Reddit lama dihapus dari digest | `app/intel/`, `config/feeds.yaml`, `config/asset_aliases.yaml`, `app/services/news.py`, `app/paper/report.py`, `app/notifier/paper_templates.py` |
+| S7 | Metrik dan skenario risiko, 3 risiko utama, kualitas alert hari 8–14, langkah 06:45 WIB, bagian laporan akhir, `paper-observe` | `app/risk/metrics.py`, `app/risk/stress.py`, `app/paper/observations.py`, `app/services/paper.py` |
+| M4 | Orchestrator, jalur pengiriman dan rilis, template baru (A–D, digest, ringkasan P1, `/contoh`, `/watchlist`), laporan C, laporan E v2 (data dan dua baris baru), `notify-replay`, `notify-samples` | `app/orchestrator/`, `app/notifier/{delivery,analysis_templates,report_c,report_e}.py`, `app/services/notifier.py` |
+| Perbaikan alert | R1, R2, R3, R4, R7, R8, R11, R14; M4b (`ALERT_ORCHESTRATOR_MODE`) | `app/analysis/`, `app/market/sync.py`, `app/services/ingestor.py`, `app/notifier/templates.py` |
+| M5 | ADX, 20 pola, 9 cek konteks, S/R, regime, MTF, runner, `ta-scan`, `ta-bench` | `app/ta/{frame,indicators_ext,candles20,levels,regime,context,mtf,engine_core,runner}.py` |
+| M6 | Backfill dengan checksum, event study, walk-forward, outcome live, reproduksi Phase 2, `research`, skrip mingguan | `app/research/`, `infrastructure/scripts/research-weekly.sh`, `schedule-research.sh` |
+| M7 | Gerbang data, 10 pertanyaan, level, histeresis, skenario, runner, presisi, `/detail` lengkap | `app/risk/`, `app/notifier/portfolio_templates.py`, `app/portfolio/bot.py` |
+| M8 | Discovery universe, filter, watchlist dinamis dan reload, `/watchlist`, scanner, grade, siklus hidup peluang | `app/universe/`, `app/opportunity/`, `app/services/ingestor.py`, `config/universe.yaml` |
+| M9 | Routing dan publikasi berita, adapter Gemini berbudget, `llm_calls`, `llm-usage` | `app/intel/publish.py`, `app/llm/`, `app/repositories/llm.py` |
+| M10 | Runtime Jetstream, baseline, divergensi, `community_spike` | `app/intel/{jetstream,mentions,baseline,divergence,stream,community}.py` |
+| M11 | Pembacaan kalimat bebas dengan Gemini | `app/llm/nl_parse.py`, `app/services/bot.py` |
+
+### Bukti
+
+| Kriteria | Hasil |
+|---|---|
+| Kode beku tidak berubah | `test_frozen_code_guard.py` (hash `d5fac447…` dan daftar 11 modul) lulus di setiap paket dan pada run lengkap final |
+| 16 bentuk pola = TA-Lib | 0 beda pada 14.904 candle: 6.000 sintetis dengan 41 jebakan nilai sama dan 24 jebakan multiply-add, 7.224 Binance 1h/15m, 1.680 Binance 5m |
+| ADX, +DI, −DI = TA-Lib | sama bit demi bit di 5 dataset |
+| Reproduksi Phase 2 | sama persis: n 126, 24 hit (19,05%); in-sample 87/15; out-of-sample 39/9 ([`SIGNALS.md`](../SIGNALS.md#reproduksi-uji-phase-2)) |
+| Hasil riset bisa diulang | dua run pada file yang sama menghasilkan baris `signal_stats` identik |
+| Skenario risiko | property test 10.000 input: Severe ≤ Bearish ≤ Normal ≤ harga; titik impas sama dengan valuasi |
+| Jenis pesan lama tetap sama | 32 jenis lama: teks dan opsi Telegram sama dengan jalur sebelum M4; test pengiriman dijalankan dalam 3 mode (tanpa orchestrator, kill switch, orchestrator) |
+| Satu gerakan di 3 timeframe = 1 pesan | `decide` murni dan gate R4, juga di test integrasi |
+| Request ganda = 1 pesan | ID event sama atau `dedupe_key` sama: 1 pesan (test integrasi) |
+| P0 saat jam tenang dan anggaran habis | terkirim (test integrasi pukul 02:00 WIB) |
+| Berita belum terverifikasi tidak pernah P0 | 72 kombinasi routing; Gemini tidak bisa membuat VERY_* (5.000 kasus acak) |
+| Komunitas tidak pernah P0/P1 | property test 300 kombinasi |
+| Privasi Gemini | nilai penanda dari catatan portofolio, jumlah, harga, chat ID, dan user ID tidak pernah muncul di URL atau body request |
+| Migrasi | setiap `upgrade` dan `downgrade` `0013`–`0019` diuji pada database berisi, termasuk chunk terkompresi |
+| `ta-bench` | 0,64 s tanpa cache dan 0,28 s dengan cache untuk satu putaran batas 4 jam (target < 5 s) |
+| Lint dan test | Run lengkap final 17 Des, setelah semua paket dan perbaikan integrasi: 3.573 unit lulus dan 18 dilewati (Windows); container (unit dan integrasi) 3.856 lulus, 0 gagal. ruff bersih untuk `app`, `alembic`, dan `tests`; mypy strict bersih (225 file). Angka per paket: [`VALIDATION_REPORT.md` §3](VALIDATION_REPORT.md#3-angka-test-dari-laporan-paket) |
+
+### Temuan, sudah diperbaiki
+
+- Migrasi `0001`–`0013` menyimpan setiap nama CHECK dengan prefix ganda karena konvensi nama metadata. Test lama
+  tidak melihatnya karena hanya mencocokkan sebagian nama. Migrasi `0014` ke atas memakai `op.f()`, dan dua CHECK
+  yang dibuat ulang mendapat nama model.
+- Tanpa default, notifier lama akan menulis baris `notifications` yang ditolak CHECK baru "prioritas NULL hanya untuk
+  balasan". `priority` kini default `P3`; baris balasan menulis NULL secara eksplisit.
+- Artikel GDELT dari coindesk.com dan item CoinDesk lewat FeedBurner terhitung dua pemilik media, jadi cerita satu
+  media menjadi "terkonfirmasi". Sekarang domain GDELT dipetakan ke pemilik sumber yang dikonfigurasi.
+- Daftar siaran pers BI dan OJK memuat rilis sekitar 2 minggu. Pada pengambilan pertama semuanya akan tersimpan
+  sebagai berita resmi baru. Sekarang item yang terbit lebih dari 2 hari sebelum pertama terlihat tidak disimpan.
+- `reply_chart` (belum ada template) akan dikirim dan gagal di renderer. Sekarang jenis tanpa template ditahan lebih
+  dulu (`no_renderer`). `community_spike` bisa terkirim bila produsen memberi P0–P2; sekarang dipaksa P3.
+- P1 yang ditahan anggaran pukul 22:50 akan dilepas pukul 23:00, di dalam jam tenang. Sekarang menunggu sampai
+  06:00, kecuali untuk aset yang dipegang dan pesan sistem.
+- Satu frame Jetstream yang rusak membuat parser gagal, dan cursor yang dilanjutkan akan memutar frame itu terus.
+  Sekarang frame rusak dilewati dan dicatat.
+- Teks "jika dijual sekarang" memuat frasa terlarang "jual sekarang" (NO PANIC SELL). Template risiko dan `/detail`
+  sekarang menulis "setelah biaya keluar".
+- Replay risiko yang memakai evaluasi live akan membaca harga masa depan. `risk-replay` memakai loop offline sendiri
+  di atas candle tersimpan.
+- Invalidasi peluang bisa jatuh di dalam zona pantau bila low pola ada di dalam zona. Sekarang invalidasi juga
+  dibatasi oleh low zona.
+- Test universe tidak menemukan `config/universe.yaml` di container test (36 gagal). Path dicari di repo dan di
+  `/app/config`.
+
+### Perbaikan integrasi (17 Des 2026)
+
+Setelah dokumentasi pertama ditulis, enam celah antar-paket diperbaiki, masing-masing dengan test. Tidak ada modul
+beku yang diubah.
+
+| Celah | Perbaikan | Test |
+|---|---|---|
+| Ringkasan P1 (`p1_catchup`) tidak mendaftar pesan yang ditahan: rencana rilis mengirim data berbentuk digest, sedangkan template membaca kontrak `CatchupData` | Data mengikuti `CatchupData`: paling banyak 10 pesan tertua, jumlah sisanya, dan batas per jam. Pesannya menulis misalnya "12 pesan ditahan karena batas 6/jam", satu baris per pesan, lalu "… dan 2 pesan lain" | `test_orchestrator_digest.py` |
+| `/watchlist` saat `UNIVERSE_ENABLED=false` tidak dijawab: parser perintah portofolio melempar `ValueError`, dan update ditandai `failed` setelah 3 percobaan. Selain itu `compose.yaml` tidak meneruskan `UNIVERSE_ENABLED` ke `bot` | Bot menjawab "Perintah /watchlist belum aktif. Daftar pantauan memakai config/watchlist.yaml." dan tidak mengubah apa pun. `compose.yaml` meneruskan saklar itu ke `bot` | `test_service_wiring.py` |
+| Level risiko per aset di laporan C selalu "risiko belum dinilai" | Level diambil dari baris `portfolio_alerts` terbaru aset itu di portofolio yang dilaporkan, ditulis seperti di template B ("HIGH RISK", "BELUM CUKUP BUKTI"). Tanpa baris itu tetap "risiko belum dinilai" | `test_report_c.py`, `test_analysis_templates.py` |
+| Q4 di laporan akhir selalu "tidak terukur", karena `paper-report` tidak membaca label | `paper-report --labels FILE` (`-` = stdin) menghitung skor set berlabel dengan cara yang sama seperti `news-label-score`, menulisnya di bagian berita, dan memutuskan gate Q4 | `test_cli.py` |
+| Perintah label butuh bind mount dan `--user`, karena container `read_only` | `news-label-export` menulis CSV ke stdout (catatan ke stderr) dan `news-label-score -` membaca stdin ([`OPERATIONS.md` §8](../paper-trading/OPERATIONS.md#8-label-berita-untuk-q4)). Belum dicoba pada stack yang berjalan | `test_cli.py` |
+| Data laporan E v2 terkumpul, tetapi template laporan E tidak menampilkannya | Baris "Jalur notifikasi" dan "Ketersediaan sumber" tampil bila datanya ada; tanpa data, teks laporan sama persis dengan sebelumnya | `test_health_report_v2.py` |
+
+### Keputusan dan selisih dengan rancangan
+
+- M9 dibangun di service `news` yang sudah ada, bukan service `intel` baru.
+- `INTEL_JETSTREAM_ENABLED` default `false`: bandwidth Jetstream diperkirakan 4–5 GB per hari dan belum diukur.
+- Kill switch orchestrator tetap mengirim balasan perintah baru (`/contoh`, `/watchlist`), supaya perintah tidak
+  dibiarkan tanpa jawaban.
+- P0 tidak pernah ditahan, juga tidak untuk menunggu pesan sejenis (settle).
+- P0 berita butuh item yang relevan (tambahan). Tier `community` tidak pernah mengonfirmasi. Item UNCERTAIN karena
+  kata rumor dan karena kandidat VERY_* yang belum terverifikasi sama-sama ke P2.
+- Request berita hanya diterbitkan dalam 2 jam (P2) atau 6 jam (P0) sejak waktu berita, sama dengan masa berlaku
+  orchestrator.
+- Laporan C pukul 07:10 dan hanya berjalan saat orchestrator menyala; laporan harian paper trading 07:05 sudah memuat
+  kondisi pasar selama uji.
+- `/watchlist` hanya bekerja bila `UNIVERSE_ENABLED=true`; selama saklar mati, bot menjawab bahwa perintah itu belum
+  aktif. Menu perintah Telegram tetap mencantumkannya, karena daftar menu tetap.
+- Event study membaca dari cache file yang diperiksa checksum-nya, bukan dari `candles`, supaya tidak perlu `--store`
+  selama uji paper trading.
+- `risk-replay` memakai posisi sintetis per aset (jumlah 1, modal = harga pertama).
+- 9 kategori berita adalah usulan; daftar kategori dari brief tidak ada di repository.
+
+### Belum dikerjakan
+
+- Tidak dibuat: grafik Pillow (butuh dependency baru), Ajaib API publik (HTTP 403 dari jaringan PC dev), Reddit
+  (sumber ditolak), modul kalender makro (belum ada URL, bentuk data, dan pemakainya).
+- M8: paper trade otomatis peluang A/B, cek 8 di scanner, Indodax di discovery, `UNIVERSE_DEPTH_FOR`. M6: varian
+  `+ctx>=N`. M4: test integrasi notifier yang di-restart saat ada baris `queued` (kodenya ada), dan baris pemakaian
+  Gemini di laporan E v2 (datanya belum dikumpulkan).
+- Batas aturan berita v1: negasi tidak dikenali, kutipan antar-media tidak dideteksi, `label_relevant` belum dinilai.
+  Lonjakan komunitas yang harganya tidak pernah diketahui bisa diterbitkan sampai sekitar 4 kali dengan ID event yang
+  sama.
+- Butuh laptop: CoinDesk, Cointelegraph, Decrypt; URL feed M9 yang masih tebakan; bandwidth Jetstream; `ta-bench`
+  dan beban universe 25 market.
+- Butuh Anda: izin commit dan push, konfirmasi isi deploy 23 Des (perbaikan alert pasar dan kode pengiriman M4 ikut
+  ter-deploy), konfirmasi kategori, label Q4, pengukuran bandwidth Jetstream, rotasi key Gemini, jadwal menyalakan
+  saklar, izin cron riset, tinjauan `/contoh` dan replay risiko sebelum push
+  ([`HANDOFF.md` §7.1](../HANDOFF.md#71-keputusan-yang-menunggu-anda)).

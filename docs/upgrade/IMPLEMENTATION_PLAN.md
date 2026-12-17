@@ -45,20 +45,48 @@ M9–M10 bisa dikerjakan paralel dengan M5–M8 karena hanya bergantung pada M4.
 Atas permintaan pengguna (10 Des 2026), sebagian M5–M6 dikerjakan lebih dulu: aturan sinyal BELI/JUAL v1 di
 kode, `ta_signals`, `paper_trades`, `signal_stats`, uji 12 bulan, dan paper trading
 ([`SIGNALS.md`](../SIGNALS.md)). Migrasinya `0008_signals`, jadi nomor migrasi M1 dan seterusnya bergeser
-satu; tabel di atas sudah memakai nomor baru. Yang belum dikerjakan dari M5–M6: 20 pola dengan cek konteks,
-S/R fractal, regime, backfill data.binance.vision, walk-forward, `signal_outcomes`, dan reproduksi
-`es_validation`.
+satu; tabel di atas sudah memakai nomor baru. Sisa M5–M6 (20 pola dengan cek konteks, S/R fractal, regime,
+backfill data.binance.vision, walk-forward, `signal_outcomes`, dan reproduksi `es_validation`) dibangun 14–17 Des
+2026; lihat [status M4–M11](#status-m4m11-per-17-des-2026).
 
-Status per 10 Des 2026 ([`PHASE5_WORKLOG.md`](PHASE5_WORKLOG.md)):
+Status M0–M3 dan paper trading ([`PHASE5_WORKLOG.md`](PHASE5_WORKLOG.md)):
 
 | Milestone | Status |
 |---|---|
-| M0 | Selesai dan di-push; belum di-deploy ke laptop |
-| Sinyal v1 (sebagian M5–M6) | Selesai dan di-push; paper trading mulai setelah deploy ke laptop |
-| M1 | Selesai dan di-push; belum di-deploy ke laptop; E2E dengan bot dev sungguhan belum |
-| M2 | Selesai dan di-push; belum di-deploy ke laptop |
-| M3 | Inti selesai dan di-push (valuasi `IDX`/`BUSD`, `/portfolio`, `/profit`, `/detail` dasar, R5, R6, R10, R12, R13); `BIDR`, Indodax `ticker_all`, JISDOR, dan snapshot terjadwal ditunda; belum di-deploy ke laptop |
-| Uji paper trading 30 hari | Permintaan 14 Des 2026, disetujui dan didahulukan dari M4. Dibangun di PC dev: [`paper-trading/IMPLEMENTATION_PLAN.md`](../paper-trading/IMPLEMENTATION_PLAN.md#status). Migrasi `0012`, lalu `0013` untuk berita dan sentimen dalam mode observasi; nomor M4 dan seterusnya bergeser dua |
+| M0 | Selesai dan di-push (9 Des 2026) |
+| Sinyal v1 (sebagian M5–M6) | Selesai dan di-push (10 Des); paper trading sinyal mulai sejak versi ini berjalan di laptop |
+| M1 | Selesai dan di-push (10 Des); E2E dengan bot dev sungguhan belum |
+| M2 | Selesai dan di-push (10 Des) |
+| M3 | Inti selesai dan di-push (10 Des): valuasi `IDX`/`BUSD`, `/portfolio`, `/profit`, `/detail` dasar, R5, R6, R10, R12, R13. `BIDR`, Indodax `ticker_all`, JISDOR, dan snapshot per jam ditunda |
+| Deploy ke laptop | Deploy terjadwal 12 Des 2026 berhasil menurut pengguna ("selesai"). Commit yang berjalan belum dicatat; yang diharapkan `3ed74c7` (M0–M3) |
+| Uji paper trading 30 hari | Permintaan 14 Des 2026, didahulukan dari M4. Di-commit dan di-push 14 Des (`c737821`, `bf36b92`, `20a0181`); apakah versi ini sudah di-deploy ke laptop belum dikonfirmasi. T0 Sab 19 Des 2026 07:00 WIB: [`paper-trading/IMPLEMENTATION_PLAN.md`](../paper-trading/IMPLEMENTATION_PLAN.md#status) |
+
+Migrasi `0012` dipakai paper trading dan `0013` untuk observasi S6/S7, jadi nomor migrasi M4 dan seterusnya bergeser
+dua. Tabel di atas sudah memakai nomor baru. M9 dibangun di service `news` yang sudah ada, bukan service `intel` baru.
+
+### Status M4–M11 per 17 Des 2026
+
+Semua milestone di bawah dibangun di PC dev pada 14–17 Des 2026 atas permintaan pengguna ("lanjutkan M5-M11 sampai
+selesai semua"; M4, S6, dan S7 ikut karena pesan M5, M7, M8, M9 bergantung pada M4, dan S6/S7 adalah tahap observasi
+uji paper trading). Kode, test, ruff, dan mypy lulus per paket dan pada run lengkap final 17 Des
+([`VALIDATION_REPORT.md` §3](VALIDATION_REPORT.md#3-angka-test-dari-laporan-paket)); **belum di-commit**. Selama uji
+paper trading hanya S6 dan S7 yang aktif. Bukti uji: [`VALIDATION_REPORT.md`](VALIDATION_REPORT.md). Catatan kerja:
+[`PHASE5_WORKLOG.md`](PHASE5_WORKLOG.md#m4m11-dan-tahap-s6s7-1417-des-2026-pc-dev).
+
+| Milestone | Yang dibangun | Saklar selama uji | Belum |
+|---|---|---|---|
+| S6 observasi berita | Sumber S6, dedupe, aturan v1, konfirmasi, reaksi harga, Fear & Greed, baris laporan harian dan laporan akhir, ekspor dan skor label Q4; migrasi `0013` | `INTEL_ENABLED=true`. Deploy target Rab 23 Des 2026 ±13:00 WIB | Label pengguna (Q4); sumber yang diblokir di PC dev baru dicoba dari laptop; 9 kategori masih usulan |
+| S7 observasi risiko | Snapshot risiko 06:45 WIB, skenario Blueprint §8.1, 3 risiko utama, kualitas alert hari 8–14, `paper-observe` | Aktif bersama S6 (tanpa saklar) | Perbandingan dengan kejadian sesudahnya butuh 30 hari; alert produksi hari 8–14 |
+| M4 | Orchestrator P0–P3, dedupe, korelasi, jam tenang, anggaran, digest, rilis; laporan C (dengan level risiko per aset), laporan E v2, `/contoh`, `notify-replay`, `notify-samples`; perbaikan R1, R2, R4, R7, R8, R11; migrasi `0014` | `NOTIFY_ORCHESTRATOR_ENABLED=false`, `ALERT_ORCHESTRATOR_MODE=off`, `NOTIFY_PUSH_KINDS` kosong | Replay 7 hari data produksi; tinjauan `/contoh` ≥ 3 hari; test integrasi notifier yang di-restart saat ada baris `queued`; baris pemakaian Gemini di laporan E v2; E2E dengan bot dev |
+| M5 | ADX, 20 pola (16 bentuk identik TA-Lib), 9 cek konteks, S/R multi-timeframe, regime, MTF, runner dan catch-up, `ta-scan`, `ta-bench`; perbaikan R3, R14; migrasi `0015` | `TA_ENABLED=false` | Waktu hitung di laptop untuk seluruh universe; volume baris produksi |
+| M6 | Backfill data.binance.vision dengan checksum, event study, walk-forward, outcome live, perintah `research`, skrip mingguan; reproduksi Phase 2 sama persis; migrasi `0016` | `RESEARCH_OUTCOMES_ENABLED=false` | Varian `+ctx>=N`; cron mingguan (butuh izin); 3 bulan outcome live; paper trade peluang A/B (bagian M8) |
+| M7 | Gerbang data, 10 pertanyaan, level dan histeresis, skenario cut-loss, template B, pengingat, presisi 4 jam, `/detail` lengkap, `risk-evaluate`, `risk-replay`, `risk-precision`; migrasi `0017` | `RISK_ENABLED=false` | Replay 30 hari produksi dan tinjauan pengguna; posisi nyata; presisi butuh beberapa minggu alert |
+| M8 | Discovery universe Binance, filter, watchlist dinamis, `/watchlist`, reload ≤ 60 detik, scanner, grade A–D, template A, siklus hidup peluang, `universe-discover`, `opportunity-replay`; migrasi `0018` | `UNIVERSE_ENABLED=false`, `OPPORTUNITY_ENABLED=false` | Paper trade A/B; cek 8 di scanner; Indodax di discovery; pembatasan depth (`UNIVERSE_DEPTH_FOR`); beban REST, CPU, RAM 25 market di laptop |
+| M9 | Daftar feed lengkap (sumber M9 masih mati), GDELT, siaran pers BI dan OJK, routing P0/P2/P3, request `news_critical` dan `news_important`, Gemini berbudget, `llm_calls`, template D, `llm-usage`; migrasi `0019` | `INTEL_LLM_ENABLED=false` | Rotasi key Gemini; label pengguna; URL feed khusus laptop; latensi P0 di laptop; modul kalender makro tidak dibuat |
+| M10 | Jetstream (reconnect, cursor, duty cycle), filter spam, baseline z, perubahan Fear & Greed, divergensi, `community_spike` (P3, tidak pernah dikirim), baris laporan C | `INTEL_JETSTREAM_ENABLED=false` | Ukur bandwidth di laptop; 7 hari baseline |
+| M11 | Pembacaan kalimat bebas dengan Gemini (`app/llm/nl_parse.py`) | `BOT_NL_LLM_FALLBACK=false` | Tidak dibuat: grafik Pillow (dependency baru), Ajaib API publik (HTTP 403 dari jaringan ini), Reddit (sumber ditolak) |
+
+Jadwal menyalakan saklar: [`HANDOFF.md` §6](../HANDOFF.md#6-pekerjaan-berikutnya-uji-paper-trading-30-hari-dan-saklar-m4m11).
 
 ## 3. Rincian dan kriteria lulus
 
@@ -208,7 +236,7 @@ Status per 10 Des 2026 ([`PHASE5_WORKLOG.md`](PHASE5_WORKLOG.md)):
 | Jangkauan host | `check-sources.sh` diperluas untuk feed, GDELT, Indodax, JISDOR, Ajaib API dari laptop | daftar final sumber |
 | Backup | restore penuh dari dump mingguan di PC dev | sukses |
 
-Hasilnya ditulis di `docs/upgrade/VALIDATION_REPORT.md`.
+Hasilnya: [`VALIDATION_REPORT.md`](VALIDATION_REPORT.md) (sebagian, per 17 Des 2026).
 
 ## 5. Kesiapan produksi (Phase 7)
 
@@ -255,3 +283,8 @@ lalu smoke test milestone (`/status`, satu transaksi simulasi, laporan E) → pa
 4. Cabut token GitHub lama.
 5. Catat fee dari rincian satu order beli dan satu order jual di Ajaib bila sempat.
 6. Opsional: jalankan dua query di §14 `REPOSITORY_AUDIT.md` di laptop.
+7. Untuk M4–M11 (17 Des 2026): izin commit dan push, konfirmasi isi deploy 23 Des (perbaikan alert pasar dan kode
+   pengiriman M4 ikut ter-deploy), konfirmasi 9 kategori berita, label 50–100 judul berita (Q4), pengukuran bandwidth
+   Jetstream, jadwal menyalakan saklar, dan izin cron riset mingguan. Rinciannya:
+   [`HANDOFF.md` §7.1](../HANDOFF.md#71-keputusan-yang-menunggu-anda); tanggalnya di
+   [§7.2](../HANDOFF.md#72-jadwal).
