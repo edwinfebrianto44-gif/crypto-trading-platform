@@ -1,0 +1,9 @@
+[Unit]
+Description=Virtual Donchian 20/10 account (simulation only)
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Documents/crypto-trading-platform/backend
+ExecStart=%h/Documents/crypto-trading-platform/backend/.venv/bin/python -m app.virtual.donchian tick
+TimeoutStartSec=300
+Nice=5
