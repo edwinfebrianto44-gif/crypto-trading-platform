@@ -1,0 +1,14 @@
+[Unit]
+Description=Virtual active trading account (simulation only)
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=%h/Documents/crypto-trading-platform/backend
+ExecStart=%h/Documents/crypto-trading-platform/backend/.venv/bin/python -m app.virtual.active run
+Restart=always
+RestartSec=30
+MemoryMax=200M
+Nice=5
+
+[Install]
+WantedBy=default.target

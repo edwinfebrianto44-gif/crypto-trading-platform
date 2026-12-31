@@ -1,4 +1,4 @@
-"""Telegram messages of the two Donchian virtual accounts (docs/paper-trading/DONCHIAN.md).
+"""Telegram messages of the virtual accounts 2, 3 and 4 (docs/paper-trading/DONCHIAN.md).
 
 It only reads the account databases, so a Telegram problem never stops trading. Every message starts with the
 number, icon and name of its account; the paper run (account 1) keeps its own messages from the notifier.
@@ -15,6 +15,7 @@ from contextlib import closing
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
+from html import escape
 from pathlib import Path
 
 import httpx
@@ -45,6 +46,12 @@ class Account:
 ACCOUNTS = (
     Account("daily", "📅 <b>AKUN 2 · HARIAN</b>", "keputusan sekali sehari, 07:00 WIB", "donchian.sqlite3"),
     Account("realtime", "⚡ <b>AKUN 3 · REALTIME</b>", "harga dicek tiap menit", "donchian-realtime.sqlite3"),
+    Account(
+        "active",
+        "🤖 <b>AKUN 4 · TRADING AKTIF</b>",
+        "target +5%, stop-loss -3%, paling lama 96 jam",
+        "active.sqlite3",
+    ),
 )
 
 
@@ -88,14 +95,18 @@ def trades(account: Account, db: sqlite3.Connection) -> list[Message]:
     found = []
     paid: dict[str, Decimal] = {}
     rows = db.execute("SELECT asset, fill_ms, side, mid_idr, cash FROM fills ORDER BY fill_ms, rowid")
-    for asset, fill_ms, side, mid, cash_text in rows:
+    notes = {}
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name = 'notes'").fetchone():
+        notes = {(a, ms): escape(n) for a, ms, n in db.execute("SELECT asset, fill_ms, note FROM notes")}
+    for asset, fill_ms, side, mid, cash_text in rows.fetchall():
+        note = notes.get((asset, fill_ms))
         cash = Decimal(cash_text)
         lines = [account.title]
         if side == "buy":
             paid[asset] = cash
             lines += [
                 f"🟢 <b>BELI {asset}</b> {rupiah(cash)}",
-                "Alasan: harga menembus titik tertinggi 20 hari",
+                note or "Alasan: harga menembus titik tertinggi 20 hari",
             ]
         else:
             lines += [f"🔴 <b>JUAL {asset}</b> {rupiah(cash)}"]
@@ -103,7 +114,7 @@ def trades(account: Account, db: sqlite3.Connection) -> list[Message]:
                 result = cash - paid.pop(asset)
                 word = "Untung" if result >= 0 else "Rugi"
                 lines.append(f"{word}: <b>{rupiah(result, sign=True)}</b> (setelah biaya)")
-            lines.append("Alasan: harga turun di bawah titik terendah 10 hari")
+            lines.append(note or "Alasan: harga turun di bawah titik terendah 10 hari")
         lines += [
             f"Harga: {rupiah(Decimal(mid))} · {format_wib(_at(fill_ms), with_utc=False)}",
             _value_line(db)[0],
@@ -136,7 +147,7 @@ def _section(account: Account, db: sqlite3.Connection, now: datetime) -> list[st
 
 
 def summary(databases: Sequence[tuple[Account, sqlite3.Connection]], now: datetime, key: str) -> Message:
-    lines = [f"📊 <b>RINGKASAN AKUN VIRTUAL 2 &amp; 3</b> · {format_date_wib(now)}"]
+    lines = [f"📊 <b>RINGKASAN AKUN VIRTUAL</b> · {format_date_wib(now)}"]
     for account, db in databases:
         lines += ["", *_section(account, db, now)]
     lines += ["", "Akun 1 (uji lama) punya laporan sendiri: <b>LAPORAN HARIAN PAPER TRADING</b>.", LABEL]
@@ -167,7 +178,14 @@ class Notifier:
             if not self._is_sent("started"):
                 # First start: one overview instead of a message for every older trade.
                 overview = summary(databases, now, "started")
-                return [Message((*overview.keys, *(k for m in messages for k in m.keys)), overview.text)]
+                return [
+                    Message(
+                        (*overview.keys, "started:active", *(k for m in messages for k in m.keys)),
+                        overview.text,
+                    )
+                ]
+            if any(a.key == "active" for a, _ in databases) and not self._is_sent("started:active"):
+                messages.append(summary(databases, now, "started:active"))
             local = now.astimezone(WIB)
             if databases and SUMMARY_FROM <= local.time() < SUMMARY_UNTIL:
                 messages.append(summary(databases, now, f"summary:{local.date()}"))

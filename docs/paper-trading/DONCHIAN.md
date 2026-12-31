@@ -46,3 +46,29 @@ Dikirim ke chat yang sama oleh `crypto-virtual-notify.service`, terpisah dari no
 
 Satu pesan per beli atau jual, dan satu ringkasan akun 2 dan 3 tiap hari pukul 07:10 WIB (`📊 RINGKASAN AKUN VIRTUAL`).
 Antara 23:00 dan 06:00 pesan masuk tanpa bunyi.
+
+## Akun 4: trading aktif
+
+Modal virtual Rp500.000 yang sama. Service `crypto-virtual-active.service`; status: `.venv/bin/python -m app.virtual.active status`.
+Pesannya diawali `🤖 AKUN 4 · TRADING AKTIF`.
+
+- **Masuk:** tiap jam, model logistik (14 fitur harga, momentum, volatilitas, volume, dan BTC) menghitung peluang harga
+  naik 5% sebelum turun 3% dalam 96 jam. Beli hanya bila perkiraan hasil setelah biaya positif, baik saat harga naik
+  maupun turun.
+- **Keluar:** target +5%, stop-loss −3%, atau 96 jam. Diperiksa tiap menit. Harga isi bisa lebih buruk dari batas stop.
+- **Risiko per transaksi:** sekitar Rp4.000 dari Rp100.000, termasuk biaya.
+
+Backtest (`infrastructure/research/active_backtest.py`, candle 1 jam, model dilatih ulang tiap kuartal hanya dari
+transaksi yang sudah selesai). Kandidat dipilih dari 2022–2023, lalu diuji pada 2024–2026 dengan biaya Ajaib:
+
+| Kandidat | Uji 2024–2026 | Transaksi | Tanpa biaya |
+|---|---|---|---|
+| **Model probabilitas, EV > 0, target 5% / stop 3% (dipakai)** | −13% | 143 | +10% |
+| Breakout 48 jam + volume, 5% / 3% | −85% | 954 | +2% |
+| Beli saat turun (tren naik), 5% / 3% | −79% | 643 | −26% |
+| Beli saat turun, tanpa filter, 5% / 3% | −96% | 1.279 | −56% |
+| Masuk terus-menerus (kontrol), 5% / 3% | −100% | 4.604 | −55% |
+
+Target 3%/8% juga diuji dan semua kandidat yang bertransaksi rugi. Kemampuan prediksi model lemah (AUC 0,57; 0,50 =
+menebak). Akun ini untuk mengukur, bukan karena terbukti untung; jangan dipakai dengan uang sungguhan.
+Model dilatih sekali pada 31 Des 2026 dan perlu dilatih ulang tiap kuartal (`active_backtest.py CACHE train OUT`).
