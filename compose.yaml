@@ -265,8 +265,8 @@ services:
       NOTIFY_MONITORED_SOURCES: ${NOTIFY_MONITORED_SOURCES:-binance.ws,binance.book,binance.fx,indodax.rest,okx.rest,coingecko}
       # Same value as the notifier: /status shows the report E v2 lines only with the orchestrator on.
       NOTIFY_ORCHESTRATOR_ENABLED: ${NOTIFY_ORCHESTRATOR_ENABLED:-false}
-      # Gemini reads messages the command parser cannot (M11; you still confirm the result). false during the
-      # paper run; turning it on also needs GEMINI_API_KEY in this service's environment.
+      # Gemini reads messages the command parser cannot (M11; you still confirm the result).
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       BOT_NL_LLM_FALLBACK: ${BOT_NL_LLM_FALLBACK:-false}
       # /watchlist edits the dynamic watchlist (M8, the same .env value reaches the ingestor and analysis):
       # false during the 30-day paper run; while false, /watchlist only answers that it is not active.
