@@ -334,8 +334,8 @@ bertombol dikirim langsung, dan dedupe memakai ID event yang sama dengan balasan
 5. **Ukur bandwidth Jetstream** selama 1 jam di jaringan laptop sebelum `INTEL_JETSTREAM_ENABLED=true`. Perkiraannya
    4–5 GB per hari dan belum pernah diukur.
 6. **Rotasi key Gemini** sebelum `INTEL_LLM_ENABLED=true` atau `BOT_NL_LLM_FALLBACK=true`, karena key lama pernah
-   ditempel di chat. Batasi key baru ke Generative Language API. Untuk `BOT_NL_LLM_FALLBACK=true`, `compose.yaml`
-   juga harus meneruskan `GEMINI_API_KEY` ke service `bot`; sekarang key itu hanya diteruskan ke `news`.
+   ditempel di chat. Batasi key baru ke Generative Language API. `compose.yaml` meneruskan `GEMINI_API_KEY` ke
+   service `news` dan `bot` (sejak `315fe65`).
 7. **Jadwal menyalakan saklar M4–M11** (usulan di §6.1): setujui atau ubah.
 
 ### 7.2 Jadwal
