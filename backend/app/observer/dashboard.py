@@ -375,6 +375,12 @@ def render(
     old = (results or {}).get("history", {})
     new = (results or {}).get("live", {})
     past, recent = old.get("impact", {}), new.get("impact", {})
+    december = _models(old.get("models"))
+    if not old.get("models", {}).get("n"):
+        december = (
+            "<p class=soft>Tidak bisa dibandingkan: datanya terlalu pendek untuk memisahkan data latih dan "
+            "data uji. Data ini tetap dipakai untuk melatih model.</p>"
+        )
     computed = f"Dihitung {_when(results['generated_ms'])} WIB." if results else "Belum dihitung."
     cards = "".join(
         f"<div class=card><span class=soft>{n}</span><b>{v}</b><span class=soft>{t}</span></div>"
@@ -400,7 +406,7 @@ Garis yang melewati nol berarti belum terbukti.</p>
 <p class=soft>Inilah pengujian sebenarnya: model hanya belajar dari data sebelum setiap blok. {computed}</p>
 {_models(new.get("models"))}</section>
 <section class=card><h2>Model dengan dan tanpa LLM: data Desember</h2>
-<p class=soft>Eksplorasi saja. Tidak dipakai untuk putusan.</p>{_models(old.get("models"))}</section>
+<p class=soft>Eksplorasi saja. Tidak dipakai untuk putusan.</p>{december}</section>
 <section class=card><h2>Dampak per aset, data Desember</h2>
 {_impact_table(past, "")}{_impact_table(past, "aset:")}</section>
 <section class=card><h2>Dampak per jenis berita, data Desember</h2>{_impact_table(past, "jenis:")}</section>

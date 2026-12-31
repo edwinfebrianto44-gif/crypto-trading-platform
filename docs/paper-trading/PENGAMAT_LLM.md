@@ -127,3 +127,24 @@ server itu sendiri, tidak ke internet.
 - 31 Des 2026, jam pertama: Crypto Briefing menutup umpan RSS-nya (sekarang hanya API dengan kunci), padahal sumber itu
   memberi 64% berita lama. Diganti crypto.news, CryptoPotato, NewsBTC, dan Bitcoin Magazine. CoinDesk dibaca lewat FeedBurner.
   Akibatnya, campuran sumber data baru berbeda dari data lama. Prompt, fitur, dan evaluasi tidak berubah.
+
+## Hasil eksplorasi data Desember (31 Desember 2026)
+
+Tidak meluluskan dan tidak menggagalkan apa pun. Kriteria tidak diubah.
+
+- Dibaca: 1.261 dari 1.305 berita (44 terlalu lama atau tanpa waktu terbit). Relevan: 426 (34%).
+- **Perbandingan model dengan dan tanpa LLM tidak bisa dihitung.** Jam yang jangka 96 jamnya sudah habis hanya 18–27
+  Desember. Setelah data latih dan uji dipisahkan 4 hari, tidak ada blok uji yang memenuhi syarat 48 jam.
+- Data itu cukup untuk melatih model bagi blok baru pertama: 1.070 jam-aset, 391 mencapai target.
+- **Arah harga justru berlawanan dengan bacaan LLM**, setelah arah pasar dikurangkan (interval 95%):
+
+| Jarak | Searah bacaan LLM | Interval | Periode terpisah |
+|---|---|---|---|
+| 1 jam | −0,05% | −0,12% s.d. +0,02% | 14 |
+| 4 jam | −0,26% | −0,47% s.d. −0,05% | 13 |
+| 12 jam | −0,48% | −0,84% s.d. −0,12% | 13 |
+| 24 jam | −0,33% | −0,63% s.d. −0,04% | 7 |
+| 3 hari | −0,53% | −2,20% s.d. +1,13% | 3 |
+
+Ini tidak dijadikan alasan untuk membalik sinyal: hanya dua minggu, satu keadaan pasar, dan banyak perbandingan sekaligus.
+Besarnya pun di bawah biaya 0,8–1,0%. Hasil per aset dan jenis berita ada di dashboard, dengan peringatan yang sama.
