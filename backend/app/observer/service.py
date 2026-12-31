@@ -48,12 +48,16 @@ FEEDS: Final = {
     "sec": ("official", "https://www.sec.gov/news/pressreleases.rss"),
     "ecb": ("official", "https://www.ecb.europa.eu/rss/press.html"),
     "cnbc_economy": ("major", "https://www.cnbc.com/id/20910258/device/rss/rss.html"),
-    "coindesk": ("crypto_media", "https://www.coindesk.com/arc/outboundfeeds/rss/"),
+    # Its own address already limits the main stack (HTTP 429); FeedBurner carries the same stories.
+    "coindesk": ("crypto_media", "https://feeds.feedburner.com/CoinDesk"),
     "cointelegraph": ("crypto_media", "https://cointelegraph.com/rss"),
     "decrypt": ("crypto_media", "https://decrypt.co/feed"),
     "dlnews": ("crypto_media", "https://www.dlnews.com/arc/outboundfeeds/rss/"),
     "protos": ("crypto_media", "https://protos.com/feed/"),
-    "cryptobriefing": ("crypto_media", "https://cryptobriefing.com/feed/"),
+    "cryptonews": ("crypto_media", "https://crypto.news/feed/"),
+    "cryptopotato": ("crypto_media", "https://cryptopotato.com/feed/"),
+    "newsbtc": ("crypto_media", "https://www.newsbtc.com/feed/"),
+    "bitcoinmagazine": ("crypto_media", "https://bitcoinmagazine.com/feed"),
     "theblock": ("crypto_media", "https://www.theblock.co/rss.xml"),
     "rekt": ("crypto_media", "https://rekt.news/rss/feed.xml"),
 }

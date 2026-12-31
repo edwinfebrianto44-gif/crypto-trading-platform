@@ -34,7 +34,7 @@ Koreksi: pernyataan sebelumnya bahwa LLM "hanya 3 kali" mengenali lima aset keli
 
 ## Cara kerja
 
-1. Dua belas umpan resmi, ekonomi, dan kripto dibaca tiap 5 menit. Teks templat dibuang. Berita yang sama dikelompokkan.
+1. Lima belas umpan resmi, ekonomi, dan kripto dibaca tiap 5 menit. Teks templat dibuang. Berita yang sama dikelompokkan.
 2. Gemini `gemini-3.5-flash-lite`, suhu 0, membaca judul dan ringkasan saja. LLM tidak diberi harga, posisi, atau hasil.
    Yang dicatat: relevan atau tidak, jenis peristiwa, kebaruan, arah, kekuatan 0–3, durasi, aset, sumber, waktu terbit, waktu
    terlihat, waktu dibaca, dan alasan singkat.
@@ -121,3 +121,9 @@ Dari `backend/`:
 
 Dashboard, dari PC: `ssh -N -L 8765:127.0.0.1:8765 vps-rumah`, lalu buka `http://localhost:8765`. Halaman hanya terbuka di
 server itu sendiri, tidak ke internet.
+
+## Catatan perubahan pengumpulan
+
+- 31 Des 2026, jam pertama: Crypto Briefing menutup umpan RSS-nya (sekarang hanya API dengan kunci), padahal sumber itu
+  memberi 64% berita lama. Diganti crypto.news, CryptoPotato, NewsBTC, dan Bitcoin Magazine. CoinDesk dibaca lewat FeedBurner.
+  Akibatnya, campuran sumber data baru berbeda dari data lama. Prompt, fitur, dan evaluasi tidak berubah.
