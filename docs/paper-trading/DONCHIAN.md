@@ -23,3 +23,13 @@ terlalu bagus. Ini bukan bukti keuntungan.
 Timer systemd pengguna `crypto-virtual-donchian.timer` menjalankan `tick` tiap jam (aman diulang). Log:
 `journalctl --user -u crypto-virtual-donchian`. Mematikan: `systemctl --user disable --now crypto-virtual-donchian.timer`.
 Data: `~/.local/state/crypto-intel/donchian.sqlite3` (belum masuk backup).
+
+## Akun realtime
+
+Akun ketiga dengan modal, aset, dan batas yang sama, tetapi harga diperiksa tiap menit: beli begitu harga di atas high
+20 hari, jual begitu di bawah low 10 hari. Service `crypto-virtual-realtime.service`; status:
+`.venv/bin/python -m app.virtual.donchian status --realtime`.
+
+Backtest 2024–2026 dengan candle 1 jam: +90% bila terisi tepat di batas, +69% bila 0,3% lebih buruk, +30% bila 1% lebih
+buruk (versi harian +30%). Pada 2025–2026 hasilnya tetap sekitar nol atau rugi. Varian ini diuji setelah hasil periode
+uji terlihat, jadi buktinya lebih lemah daripada pemilihan versi harian.

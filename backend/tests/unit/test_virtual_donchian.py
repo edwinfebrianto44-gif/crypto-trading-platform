@@ -8,7 +8,18 @@ from pathlib import Path
 import pytest
 
 from app.paper.accounts import AJAIB_COSTS, buy_with_cash, sell_all
-from app.virtual.donchian import ASSETS, DAY_MS, MINUTE_MS, Bar, DataError, decide, open_db, status, tick
+from app.virtual.donchian import (
+    ASSETS,
+    DAY_MS,
+    MINUTE_MS,
+    Bar,
+    DataError,
+    Realtime,
+    decide,
+    open_db,
+    status,
+    tick,
+)
 
 DAY0 = 20_000 * DAY_MS
 
@@ -96,3 +107,32 @@ def test_missing_day_changes_nothing(tmp_path: Path) -> None:
     with pytest.raises(DataError, match="not available"):
         world.tick(db)
     assert db.execute("SELECT count(*) FROM decisions").fetchone()[0] == 0
+
+
+def test_realtime_trades_within_the_day_without_waiting_for_the_close(tmp_path: Path) -> None:
+    world, db = World(), open_db(tmp_path / "r.sqlite3")
+    fetched: list[str] = []
+
+    def fetch(symbol: str, interval: str, limit: int) -> list[Bar]:
+        fetched.append(interval)
+        if interval == "1d":
+            return world.fetch(symbol, interval, limit)
+        minute = int(world.now * 1000) // MINUTE_MS * MINUTE_MS
+        price = Decimal(16000 if symbol == "USDTIDR" else world.price)
+        return [Bar(minute - i * MINUTE_MS, price, price, price, price) for i in (1, 0)]
+
+    live = Realtime(db, fetch, now=lambda: world.now, sleep=world.sleep)
+    assert live.step() == []
+    world.now += 60
+    world.price = 102  # above the 20-day high of 101, same day
+    seen = int(world.now * 1000)
+    assert len(live.step()) == len(ASSETS)
+    assert db.execute("SELECT min(fill_ms) FROM fills").fetchone()[0] > seen
+    world.now += 60
+    assert live.step() == []  # already holding
+    world.now += 60
+    world.price = 98  # below the 10-day low of 99, still the same day
+    assert len(live.step()) == len(ASSETS)
+    assert db.execute("SELECT count(*) FROM fills").fetchone()[0] == 2 * len(ASSETS)
+    assert fetched.count("1d") == len(ASSETS)  # the channel is loaded once per day
+    assert "realtime" in status(db, realtime=True)

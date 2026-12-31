@@ -7,6 +7,9 @@ Rule, per asset with its own Rp100,000 sleeve, decided once per closed UTC day (
 - buy with the whole sleeve when the daily close is above the highest high of the 20 days before it;
 - sell everything when the daily close is below the lowest low of the 10 days before it.
 A fill uses the open of the first 1m candle after the decision, with the paper run's cost model.
+
+``--realtime`` is a separate account with the same channels, but it compares every closed 1m candle with them
+instead of waiting for the daily close. ``run`` keeps it going (one check per minute).
 """
 
 from __future__ import annotations
@@ -34,7 +37,8 @@ SLEEVE_IDR = Decimal("100000.00")
 ENTRY_DAYS, EXIT_DAYS = 20, 10
 DAY_MS, MINUTE_MS = 86_400_000, 60_000
 BASE = "https://data-api.binance.vision/api/v3/klines"
-DEFAULT_DB = Path.home() / ".local/state/crypto-intel/donchian.sqlite3"
+STATE_DIR = Path.home() / ".local/state/crypto-intel"
+VALUE_EVERY_MS = 15 * MINUTE_MS
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS sleeves (asset TEXT PRIMARY KEY, cash TEXT NOT NULL, quantity TEXT NOT NULL);
@@ -157,17 +161,7 @@ def tick(
             if inserted.rowcount == 0 or signal.action == "hold":
                 continue
             fill = _fill(db, asset, signal.action, prices[asset])
-            db.execute(
-                "INSERT INTO fills VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    asset,
-                    day,
-                    fill_minute,
-                    fill.side,
-                    *map(str, (fill.quantity, fill.mid_price_idr, fill.gross_idr, fill.fee_idr)),
-                    *map(str, (fill.tax_idr, fill.slippage_idr, fill.cash_idr)),
-                ),
-            )
+            _store_fill(db, asset, day, fill_minute, fill)
             messages.append(f"{fill.side} {asset} Rp{fill.cash_idr:,.0f}")
         total = sum((_liquidation(db, a, prices[a]) for a in ASSETS), Decimal(0))
         db.execute("INSERT OR REPLACE INTO equity VALUES (?, ?)", (fill_minute, str(total)))
@@ -176,6 +170,98 @@ def tick(
         raise
     db.execute("COMMIT")
     return messages
+
+
+class Realtime:
+    """Checks the last closed 1m candle of every asset against the channels of the completed days."""
+
+    def __init__(
+        self,
+        db: sqlite3.Connection,
+        fetch: Fetch,
+        *,
+        now: Callable[[], float] = time.time,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        self._db, self._fetch, self._now, self._sleep = db, fetch, now, sleep
+        self._day = -1
+        self._days: dict[str, list[Bar]] = {}
+        self._valued = 0
+
+    def _minute(self) -> int:
+        return int(self._now() * 1000) // MINUTE_MS * MINUTE_MS
+
+    def _load_days(self, today: int) -> None:
+        if self._day == today:
+            return
+        loaded = {}
+        for asset in ASSETS:
+            days = [b for b in self._fetch(f"{asset}USDT", "1d", ENTRY_DAYS + 3) if b.open_ms < today]
+            if not days or days[-1].open_ms != today - DAY_MS:
+                raise DataError(f"{asset}: the last closed day is not available yet")
+            loaded[asset] = days
+        self._days, self._day = loaded, today
+
+    def step(self) -> list[str]:
+        minute = self._minute()
+        today = minute // DAY_MS * DAY_MS
+        self._load_days(today)
+        signals = {}
+        for asset in ASSETS:
+            closed = [b for b in self._fetch(f"{asset}USDT", "1m", 3) if b.open_ms == minute - MINUTE_MS]
+            if not closed:
+                raise DataError(f"{asset}: the last 1m candle is missing")
+            price = closed[0].close
+            holding = Decimal(_sleeve(self._db, asset)[1]) > 0
+            signals[asset] = decide([*self._days[asset], Bar(today, price, price, price, price)], holding)
+        trades = {a: s for a, s in signals.items() if s.action != "hold"}
+        if not trades and minute - self._valued < VALUE_EVERY_MS:
+            return []
+        if trades:
+            fill_minute = self._minute() + MINUTE_MS  # starts after the decision
+            self._sleep(max(0.0, fill_minute / 1000 - self._now()) + 3)
+        else:
+            fill_minute = self._minute()
+        usdt_idr = _minute_open(self._fetch, "USDTIDR", fill_minute)
+        prices = {a: _minute_open(self._fetch, f"{a}USDT", fill_minute) * usdt_idr for a in ASSETS}
+        messages = []
+        self._db.execute("BEGIN IMMEDIATE")
+        try:
+            for asset, signal in signals.items():
+                # One row per day with the newest price and levels; every trade is in fills.
+                self._db.execute(
+                    "INSERT OR REPLACE INTO decisions VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (asset, today, minute, signal.action, *map(str, _levels(signal))),
+                )
+                if signal.action != "hold":
+                    fill = _fill(self._db, asset, signal.action, prices[asset])
+                    _store_fill(self._db, asset, fill_minute, fill_minute, fill)
+                    messages.append(f"{fill.side} {asset} Rp{fill.cash_idr:,.0f}")
+            total = sum((_liquidation(self._db, a, prices[a]) for a in ASSETS), Decimal(0))
+            self._db.execute("INSERT OR REPLACE INTO equity VALUES (?, ?)", (fill_minute, str(total)))
+        except BaseException:
+            self._db.execute("ROLLBACK")
+            raise
+        self._db.execute("COMMIT")
+        self._valued = minute
+        return messages
+
+    def run(self) -> None:
+        while True:
+            try:
+                for message in self.step():
+                    print(message, flush=True)
+            except (DataError, httpx.HTTPError) as exc:
+                print(f"dilewati, dicoba lagi menit berikutnya: {exc}", file=sys.stderr, flush=True)
+            self._sleep(MINUTE_MS / 1000 - self._now() % 60 + 5)
+
+
+def _store_fill(db: sqlite3.Connection, asset: str, key_ms: int, fill_ms: int, fill: Fill) -> None:
+    amounts = (fill.quantity, fill.mid_price_idr, fill.gross_idr, fill.fee_idr, fill.tax_idr)
+    db.execute(
+        "INSERT INTO fills VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (asset, key_ms, fill_ms, fill.side, *map(str, (*amounts, fill.slippage_idr, fill.cash_idr))),
+    )
 
 
 def _levels(signal: Signal) -> tuple[Decimal, Decimal, Decimal]:
@@ -206,9 +292,10 @@ def _liquidation(db: sqlite3.Connection, asset: str, price: Decimal) -> Decimal:
     return cash + (sell_all(quantity, price, AJAIB_COSTS).cash_idr if quantity else Decimal(0))
 
 
-def status(db: sqlite3.Connection) -> str:
+def status(db: sqlite3.Connection, *, realtime: bool = False) -> str:
     initial = SLEEVE_IDR * len(ASSETS)
-    lines = ["Akun virtual Donchian 20/10 (SIMULASI, bukan uang sungguhan)"]
+    kind = "realtime" if realtime else "harian"
+    lines = [f"Akun virtual Donchian 20/10 {kind} (SIMULASI, bukan uang sungguhan)"]
     latest = db.execute("SELECT ts_ms, liquidation FROM equity ORDER BY ts_ms DESC LIMIT 1").fetchone()
     if latest is None:
         return "\n".join([*lines, "Belum ada data"])
@@ -222,8 +309,10 @@ def status(db: sqlite3.Connection) -> str:
         ).fetchone()
         text = f"{asset}: {'memegang ' + format(quantity, '.8f') if quantity else f'kas Rp{cash:,.0f}'}"
         if row:
-            level = f"jual bila < {row[2]}" if quantity else f"beli bila > {row[1]}"
-            text += f"; close harian {row[0]}, {level} (USDT)"
+            level = f"jual bila < {Decimal(row[2]).normalize():f}"
+            if not quantity:
+                level = f"beli bila > {Decimal(row[1]).normalize():f}"
+            text += f"; harga {Decimal(row[0]).normalize():f}, {level} (USDT)"
         lines.append(text)
     fills = db.execute("SELECT fill_ms, side, asset, cash FROM fills ORDER BY fill_ms DESC LIMIT 10")
     lines += [f"{_wib(ms)} {side} {asset} Rp{Decimal(cash):,.0f}" for ms, side, asset, cash in fills]
@@ -236,15 +325,21 @@ def _wib(ms: int) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.virtual.donchian", description=__doc__)
-    parser.add_argument("command", choices=("tick", "status"))
-    parser.add_argument("--db", type=Path, default=DEFAULT_DB)
+    parser.add_argument("command", choices=("tick", "run", "status"))
+    parser.add_argument("--realtime", action="store_true", help="the realtime account")
+    parser.add_argument("--db", type=Path, default=None)
     args = parser.parse_args(argv)
-    with closing(open_db(args.db)) as db:
+    if args.command != "status" and args.realtime != (args.command == "run"):
+        parser.error("the daily account uses tick, the realtime account uses run --realtime")
+    name = "donchian-realtime.sqlite3" if args.realtime else "donchian.sqlite3"
+    with closing(open_db(args.db or STATE_DIR / name)) as db:
         if args.command == "status":
-            print(status(db))
+            print(status(db, realtime=args.realtime))
             return 0
         try:
             with httpx.Client(timeout=15) as client:
+                if args.realtime:
+                    Realtime(db, binance(client)).run()
                 messages = tick(db, binance(client))
         except (DataError, httpx.HTTPError) as exc:
             print(f"tidak diproses, dicoba lagi pada jadwal berikutnya: {exc}", file=sys.stderr)
