@@ -1,7 +1,7 @@
 [project]
 name = "crypto-intel"
 version = "0.1.0"
-description = "Crypto market intelligence and risk monitoring. Informational only: no trade execution."
+description = "Crypto market intelligence and risk monitoring. Informational; the Indodax order module is off by default."
 requires-python = ">=3.12,<3.13"
 
 [tool.ruff]

@@ -11,7 +11,9 @@ batas keamanan, dan cara sistem tetap jalan saat ada gangguan. Rinciannya ada di
 ## 1. Prinsip
 
 1. **Informasional saja.** Sistem tidak pernah memasang order, tidak menyimpan API key exchange, dan tidak
-   memanggil API trading mana pun. Pengguna bertransaksi manual di Ajaib.
+   memanggil API trading mana pun. Pengguna bertransaksi manual di Ajaib. Pengecualian sejak 31 Des 2026, atas
+   keputusan pengguna: modul order Indodax ([`TRADING.md`](../TRADING.md)), mati secara default dan tidak dipakai
+   service mana pun.
 2. **NO PANIC BUY. NO PANIC SELL. NO BLIND HOLDING.** Setiap peringatan penurunan melewati cek 10
    pertanyaan. Setiap laporan peluang menampilkan invalidasi, biaya, dan kualitas bukti. Posisi yang
    memburuk tidak didiamkan.

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Collection, Mapping
-from datetime import time
+from datetime import UTC, datetime, time
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Literal
@@ -677,6 +677,42 @@ class OpportunitySettings(BaseSettings):
     @property
     def timeframe_list(self) -> tuple[Timeframe, ...]:
         return parse_timeframes(self.timeframes)
+
+
+class TradingSettings(BaseSettings):
+    """Real orders on Indodax (docs/TRADING.md). Off unless TRADING_MODE is set; limits are in IDR."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="TRADING_", case_sensitive=False, extra="ignore", frozen=True, env_ignore_empty=True
+    )
+
+    mode: Literal["off", "dry_run", "live"] = "off"
+    # End of the 30-day paper run ptv-20261214 (gate H7: no order endpoint in use before that).
+    live_not_before: datetime = datetime(2027, 1, 13, 12, 0, tzinfo=UTC)
+    state_dir: Path = Path("/var/lib/crypto-intel/trading")
+    assets: str = "BTC,ETH,BNB,XRP,SOL"
+    max_order_idr: Decimal = Field(default=Decimal(25_000), gt=0)
+    max_exposure_idr: Decimal = Field(default=Decimal(100_000), gt=0)
+    max_daily_loss_idr: Decimal = Field(default=Decimal(10_000), gt=0)
+    max_buys_per_day: int = Field(default=3, ge=1, le=100)
+    max_slippage_pct: Decimal = Field(default=Decimal("0.3"), ge=0, le=5)
+    max_spread_pct: Decimal = Field(default=Decimal("0.5"), gt=0, le=5)
+    max_quote_age_s: float = Field(default=30.0, gt=0, le=300)
+    fill_wait_s: float = Field(default=20.0, gt=0, le=300)
+    poll_s: float = Field(default=2.0, gt=0, le=30)
+    api_key: SecretStr | None = Field(default=None, validation_alias="INDODAX_API_KEY")
+    api_secret: SecretStr | None = Field(default=None, validation_alias="INDODAX_API_SECRET")
+
+    @field_validator("live_not_before")
+    @classmethod
+    def _aware(cls, value: datetime) -> datetime:
+        if value.tzinfo is None:
+            raise ValueError("needs a time zone, for example 2027-01-13T12:00:00Z")
+        return value
+
+    @property
+    def asset_list(self) -> tuple[str, ...]:
+        return tuple(a.strip().upper() for a in self.assets.split(",") if a.strip())
 
 
 def load_settings[S: BaseSettings](settings_cls: type[S], **overrides: Any) -> S:

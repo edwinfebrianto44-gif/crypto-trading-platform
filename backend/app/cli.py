@@ -34,6 +34,11 @@ risk-replay        hourly risk evaluations over stored candles: alerts per day a
 risk-precision     share of HIGH/CRITICAL alerts that fell another ATR within 4 h
 universe-discover  one discovery run (--apply: store the snapshot, update the watchlist)
 opportunity-replay TA rows of the last days through the opportunity scanner (--store to record)
+trade-order        one Indodax order through the limits: simulated unless --live (docs/TRADING.md)
+trade-status       order module: mode, halt, positions and last orders (local, no key needed)
+trade-reconcile    settle or cancel real orders an earlier run left open
+trade-halt         emergency stop: no new orders until trade-resume
+trade-resume       lift the emergency stop
 """
 
 from __future__ import annotations
@@ -45,6 +50,7 @@ import os
 import sys
 import time
 import uuid
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
@@ -94,6 +100,7 @@ from app.research.commands import (
 from app.risk import commands as risk
 from app.schemas.watchlist import load_watchlist
 from app.ta import commands as ta
+from app.trading import commands as trading
 from app.universe import commands as universe
 
 log = structlog.get_logger("app.cli")
@@ -308,6 +315,16 @@ def _positive_float(value: str) -> float:
     return number
 
 
+def _positive_decimal(text: str) -> Decimal:
+    try:
+        value = Decimal(text)
+    except InvalidOperation:
+        raise argparse.ArgumentTypeError("expected a number") from None
+    if not value.is_finite() or value <= 0:
+        raise argparse.ArgumentTypeError("must be a positive number")
+    return value
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -480,7 +497,29 @@ def main(argv: list[str] | None = None) -> int:
         "--store", action="store_true", help="record opportunities (current IDR price, no report)"
     )
 
+    order = sub.add_parser(
+        "trade-order", help="one Indodax order through the limits (simulated unless --live)"
+    )
+    order.add_argument("side", choices=("buy", "sell"))
+    order.add_argument("asset", help="for example BTC")
+    order.add_argument(
+        "--idr", type=_positive_decimal, default=None, help="buy: rupiah to spend, fee included"
+    )
+    order.add_argument(
+        "--quantity", type=_positive_decimal, default=None, help="sell: default the whole position"
+    )
+    order.add_argument("--live", action="store_true", help="REAL money; also needs TRADING_MODE=live")
+    sub.add_parser("trade-status", help="order module: mode, halt, positions, last orders")
+    sub.add_parser("trade-reconcile", help="settle or cancel real orders an earlier run left open")
+    sub.add_parser("trade-halt", help="emergency stop: no new orders")
+    sub.add_parser("trade-resume", help="lift the emergency stop")
+
     args = parser.parse_args(argv)
+    if args.command == "trade-order":
+        if args.side == "buy" and (args.idr is None or args.quantity is not None):
+            order.error("buy needs --idr and takes no --quantity")
+        if args.side == "sell" and args.idr is not None:
+            order.error("sell takes --quantity, not --idr")
     if args.command == "notify-replay" and args.start is not None:
         last = args.end or SystemClock().now().astimezone(WIB).date()
         if args.start > last:
@@ -555,6 +594,18 @@ def main(argv: list[str] | None = None) -> int:
             return asyncio.run(
                 universe.opportunity_replay(days=args.days, assets=args.asset, store_rows=args.store)
             )
+        if args.command == "trade-order":
+            return asyncio.run(
+                trading.trade_order(
+                    side=args.side, asset=args.asset, idr=args.idr, quantity=args.quantity, live=args.live
+                )
+            )
+        if args.command == "trade-status":
+            return asyncio.run(trading.trade_status())
+        if args.command == "trade-reconcile":
+            return asyncio.run(trading.trade_reconcile())
+        if args.command in ("trade-halt", "trade-resume"):
+            return asyncio.run(trading.trade_halt(resume=args.command == "trade-resume"))
         return _check_config()
     except ConfigError as exc:
         print(f"invalid configuration: {exc}", file=sys.stderr)
