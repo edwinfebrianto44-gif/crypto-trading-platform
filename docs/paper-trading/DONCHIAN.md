@@ -33,3 +33,16 @@ Akun ketiga dengan modal, aset, dan batas yang sama, tetapi harga diperiksa tiap
 Backtest 2024–2026 dengan candle 1 jam: +90% bila terisi tepat di batas, +69% bila 0,3% lebih buruk, +30% bila 1% lebih
 buruk (versi harian +30%). Pada 2025–2026 hasilnya tetap sekitar nol atau rugi. Varian ini diuji setelah hasil periode
 uji terlihat, jadi buktinya lebih lemah daripada pemilihan versi harian.
+
+## Pesan Telegram
+
+Dikirim ke chat yang sama oleh `crypto-virtual-notify.service`, terpisah dari notifier stack:
+
+| Akun | Ciri pesan |
+|---|---|
+| 1 · uji lama | Judul `PAPER TRADING` atau `akun utama`, seperti sebelumnya |
+| 2 · harian | Diawali `📅 AKUN 2 · HARIAN` |
+| 3 · realtime | Diawali `⚡ AKUN 3 · REALTIME` |
+
+Satu pesan per beli atau jual, dan satu ringkasan akun 2 dan 3 tiap hari pukul 07:10 WIB (`📊 RINGKASAN AKUN VIRTUAL`).
+Antara 23:00 dan 06:00 pesan masuk tanpa bunyi.

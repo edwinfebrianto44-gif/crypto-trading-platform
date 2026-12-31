@@ -1,0 +1,14 @@
+[Unit]
+Description=Telegram messages of the virtual Donchian accounts
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=%h/Documents/crypto-trading-platform/backend
+ExecStart=%h/Documents/crypto-trading-platform/backend/.venv/bin/python -m app.virtual.notify
+Restart=always
+RestartSec=60
+MemoryMax=200M
+Nice=5
+
+[Install]
+WantedBy=default.target
