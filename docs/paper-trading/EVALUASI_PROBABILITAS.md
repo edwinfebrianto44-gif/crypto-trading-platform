@@ -82,8 +82,9 @@ periode itu dikurangkan. Interval 95% dari bootstrap harian (13 hari).
 | 24 jam | +0,34% (−0,10% s.d. +0,96%) | +0,35% (−0,02% s.d. +0,88%) |
 
 Belum ada bukti bahwa label itu berguna untuk masuk pasar, dan nilai 24 jam pun di bawah biaya 0,8–1,0%. Dua minggu terlalu
-singkat untuk menyimpulkan bahwa label itu tidak berguna. LLM hampir tidak pernah mengaitkan berita dengan lima aset kita
-(3 kali), sehingga uji per aset belum bisa dilakukan.
+singkat untuk menyimpulkan bahwa label itu tidak berguna. Koreksi: versi pertama dokumen ini menulis bahwa LLM hanya
+3 kali mengenali lima aset. Itu keliru, karena `llm_assets` hanya berisi tambahan di luar kamus. Pengujian lanjutannya:
+[PENGAMAT_LLM.md](PENGAMAT_LLM.md).
 
 Pengujian LLM pada berita lama tidak dipakai sebagai bukti: model mungkin sudah tahu kejadian sesudahnya dari data latihnya.
 

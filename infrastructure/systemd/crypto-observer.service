@@ -1,0 +1,17 @@
+[Unit]
+Description=LLM news observer (reads and records only, never trades)
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=%h/Documents/crypto-trading-platform/backend
+ExecStart=%h/Documents/crypto-trading-platform/backend/.venv/bin/python -m app.observer.service run
+Restart=always
+RestartSec=60
+MemoryMax=500M
+CPUQuota=60%
+Nice=10
+# The exchange key and the account databases do not exist for this service.
+InaccessiblePaths=-%h/.config/crypto-intel -%h/.local/state/crypto-intel
+
+[Install]
+WantedBy=default.target
