@@ -11,6 +11,7 @@ import json
 import re
 import sys
 import time
+import urllib.parse
 import urllib.request
 
 import numpy as np
@@ -42,21 +43,21 @@ COSTS["stress"] = COSTS["utama"] - 0.003
 
 
 def get(path):
-    for k in range(6):
+    for k in range(12):
         try:
             with urllib.request.urlopen(API + path, timeout=25) as r:
                 return json.load(r)
         except Exception:
-            if k == 5:
+            if k == 11:
                 raise
-            time.sleep(2 + 4 * k)
+            time.sleep(2 + 4 * k)  # also outlives a short network outage
 
 
 def klines(symbol, interval, step, start, end):
     rows = []
     while start < end:
         page = get(
-            f"klines?symbol={symbol}&interval={interval}&startTime={start}&endTime={end - 1}&limit=1000"
+            f"klines?symbol={urllib.parse.quote(symbol)}&interval={interval}&startTime={start}&endTime={end - 1}&limit=1000"
         )
         rows += [[float(x) for x in (*b[:6], b[7])] for b in page]
         if len(page) < 1000:
@@ -70,8 +71,16 @@ def daily():
     names = sorted(
         {n for n in names if n not in MAJORS | NOT_COINS and (n in KEEP_ANYWAY or not LEVERAGED.match(n))}
     )
-    with cf.ThreadPoolExecutor(4) as ex:
-        data = list(ex.map(lambda n: klines(n + "USDT", "1d", DAY, ms(FIRST), ms(END)), names))
+    (C / "alt-day").mkdir(exist_ok=True)
+
+    def one(name):
+        out = C / "alt-day" / f"{name}.npy"
+        if not out.exists():
+            np.save(out, klines(name + "USDT", "1d", DAY, ms(FIRST), ms(END)))
+        return np.load(out)
+
+    with cf.ThreadPoolExecutor(2) as ex:
+        data = list(ex.map(one, names))
     np.savez(C / "alt-daily.npz", **{n: x for n, x in zip(names, data, strict=True) if len(x)})
     print("koin", sum(len(x) > 0 for x in data), flush=True)
 
@@ -116,7 +125,7 @@ def hourly():
             x = klines(name + "USDT", "1h", HR, a - 100 * DAY, min(b + 40 * DAY, ms(END)))
             np.save(out, x)
 
-    with cf.ThreadPoolExecutor(4) as ex:
+    with cf.ThreadPoolExecutor(2) as ex:
         list(ex.map(one, wanted.items()))
     print("koin per jam", len(wanted), flush=True)
 
