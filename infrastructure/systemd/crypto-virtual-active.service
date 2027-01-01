@@ -4,7 +4,7 @@ StartLimitIntervalSec=0
 
 [Service]
 WorkingDirectory=%h/Documents/crypto-trading-platform/backend
-ExecStart=%h/Documents/crypto-trading-platform/backend/.venv/bin/python -m app.virtual.active run
+ExecStart=%h/Documents/crypto-trading-platform/backend/.venv/bin/python -m app.virtual.movers run
 Restart=always
 RestartSec=30
 MemoryMax=200M

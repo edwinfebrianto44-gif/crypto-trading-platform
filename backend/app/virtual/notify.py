@@ -25,6 +25,7 @@ from app.core.resilience.backoff import TransientError
 from app.core.timefmt import WIB, format_date_wib, format_wib
 from app.notifier.telegram import TelegramClient, TelegramPermanentError
 from app.virtual.donchian import ASSETS, SLEEVE_IDR, STATE_DIR
+from app.virtual.movers import price
 
 POLL_S = 20
 MINUS = "\N{MINUS SIGN}"
@@ -47,10 +48,10 @@ ACCOUNTS = (
     Account("daily", "📅 <b>AKUN 2 · HARIAN</b>", "keputusan sekali sehari, 07:00 WIB", "donchian.sqlite3"),
     Account("realtime", "⚡ <b>AKUN 3 · REALTIME</b>", "harga dicek tiap menit", "donchian-realtime.sqlite3"),
     Account(
-        "active",
-        "🤖 <b>AKUN 4 · TRADING AKTIF</b>",
-        "target +5%, stop-loss -3%, paling lama 96 jam",
-        "active.sqlite3",
+        "movers",
+        "🚀 <b>AKUN 4 · KOIN CEPAT</b>",
+        "10 koin paling bergerak di Indodax, target +5%, stop-loss -3%, paling lama 24 jam",
+        "movers.sqlite3",
     ),
 )
 
@@ -116,7 +117,7 @@ def trades(account: Account, db: sqlite3.Connection) -> list[Message]:
                 lines.append(f"{word}: <b>{rupiah(result, sign=True)}</b> (setelah biaya)")
             lines.append(note or "Alasan: harga turun di bawah titik terendah 10 hari")
         lines += [
-            f"Harga: {rupiah(Decimal(mid))} · {format_wib(_at(fill_ms), with_utc=False)}",
+            f"Harga: Rp{price(mid)} · {format_wib(_at(fill_ms), with_utc=False)}",
             _value_line(db)[0],
             LABEL,
         ]
@@ -180,12 +181,12 @@ class Notifier:
                 overview = summary(databases, now, "started")
                 return [
                     Message(
-                        (*overview.keys, "started:active", *(k for m in messages for k in m.keys)),
+                        (*overview.keys, "started:movers", *(k for m in messages for k in m.keys)),
                         overview.text,
                     )
                 ]
-            if any(a.key == "active" for a, _ in databases) and not self._is_sent("started:active"):
-                messages.append(summary(databases, now, "started:active"))
+            if any(a.key == "movers" for a, _ in databases) and not self._is_sent("started:movers"):
+                messages.append(summary(databases, now, "started:movers"))
             local = now.astimezone(WIB)
             if databases and SUMMARY_FROM <= local.time() < SUMMARY_UNTIL:
                 messages.append(summary(databases, now, f"summary:{local.date()}"))

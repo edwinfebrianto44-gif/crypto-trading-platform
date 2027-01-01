@@ -1,5 +1,8 @@
 # Akun virtual kedua: Donchian 20/10
 
+> Sejak 1 Januari 2027 akun 4 memakai koin cepat dengan harga Indodax: lihat [KOIN_VOLATIL.md](KOIN_VOLATIL.md). Penjelasan akun 4 di
+> bawah ini berlaku untuk mesin sebelumnya.
+
 Uang virtual Rp500.000 (Rp100.000 per aset: BTC, ETH, BNB, XRP, SOL), dimulai dari kas pada 31 Des 2026. Akun ini
 terpisah dari uji `ptv-20261214`: proses, database, dan kodenya sendiri. Hasilnya tidak masuk laporan uji itu.
 

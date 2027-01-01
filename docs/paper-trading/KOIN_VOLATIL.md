@@ -39,3 +39,20 @@ Kandidat: Sharpe tertinggi 2022–2023 dengan ≥ 40 transaksi, biaya utama. Lay
 Sharpe ≥ 1,0; ≥ 60% kuartal untung; expectancy > 0 dengan biaya +0,3%. Ini kriteria A yang sudah dipakai sebelumnya.
 
 Keterbatasan: harga Binance, bukan Indodax. Drawdown dihitung saat transaksi ditutup. Tidak semua koin itu ada di Indodax.
+
+## Akun 4 memakai koin cepat sejak 1 Januari 2027
+
+Atas permintaan pemilik akun, agar jual beli koin cepat bisa dipantau di Telegram. Dimulai **sebelum** hasil uji di atas ada, jadi
+aturannya belum terbukti untung dan tidak dipilih dari hasil uji. Hanya uang virtual; live trading tetap mati.
+
+- Kode: `backend/app/virtual/movers.py`, layanan `crypto-virtual-active`, data `~/.local/state/crypto-intel/movers.sqlite3`.
+- Harga, candle, dan order book diambil dari Indodax (publik, tanpa kunci). Transaksi dihitung dengan menelusuri order book, jadi
+  spread dan kedalamannya nyata. Biaya: 0,2111% per sisi dan PPh jual 0,21%.
+- Tiap jam dipantau 10 koin dengan rentang harga 24 jam terbesar, volume ≥ Rp1 miliar, spread ≤ 0,8%. Tanpa lima koin besar,
+  stablecoin, dan emas.
+- Beli bila candle 1 jam terakhir menembus harga tertinggi 48 jam dengan volume > 1,5x biasanya dan di atas EMA 200, atau RSI turun
+  melewati 35 saat harga di atas EMA 1200. Lima tempat, masing-masing mulai Rp100.000.
+- Jual bila harga beli tertinggi (bid) menyentuh +5% atau -3%, atau sesudah 24 jam. Dicek tiap menit, jadi gerakan di antaranya bisa
+  terlewat dan stop bisa terjual di bawah -3%.
+- Mesin lama (`active.py`, lima koin besar) dihentikan tanpa pernah bertransaksi; datanya tetap di `active.sqlite3`. Pengamat LLM
+  memakai salinan modelnya sendiri, jadi tidak terpengaruh.
