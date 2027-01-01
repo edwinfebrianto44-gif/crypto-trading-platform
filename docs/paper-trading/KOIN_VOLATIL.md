@@ -40,6 +40,37 @@ Sharpe ≥ 1,0; ≥ 60% kuartal untung; expectancy > 0 dengan biaya +0,3%. Ini k
 
 Keterbatasan: harga Binance, bukan Indodax. Drawdown dihitung saat transaksi ditutup. Tidak semua koin itu ada di Indodax.
 
+## Hasil (1 Januari 2027)
+
+426 koin pernah terpilih, 1,05 juta baris koin-jam. **Tidak ada kombinasi yang untung**, baik pada 2022–2023 maupun 2024–2026.
+
+Kandidat menurut aturan di atas: beli saat turun, 25/10/168 jam (Sharpe 2022–2023 tertinggi, itu pun -1,73).
+
+| Ukuran, 2024–2026 | Kandidat | Syarat | |
+|---|---|---|---|
+| Transaksi | 1.139 | ≥ 100 | lolos |
+| Expectancy (95%) | -1,94% (-2,94..-0,94) | batas bawah > 0 | gagal |
+| Profit factor | 0,70 | ≥ 1,2 | gagal |
+| Drawdown | 99,6% | ≤ 20% | gagal |
+| Sharpe | -2,23 | ≥ 1,0 | gagal |
+| Kuartal untung | 23% | ≥ 60% | gagal |
+| Expectancy, biaya +0,3% | -2,24% | > 0 | gagal |
+
+Rata-rata per transaksi untuk aturan yang dipakai akun 4 (target 5%, stop 3%, 24 jam), 2024–2026:
+
+| Aturan | Transaksi | Menang | Biaya utama | Biaya seperti BTC | Tanpa biaya |
+|---|---|---|---|---|---|
+| breakout 48 jam + volume | 3.815 | 33% | -1,65% | -1,05% | -0,23% |
+| beli saat turun, tren naik | 2.673 | 33% | -1,63% | -1,04% | -0,21% |
+
+- **Penyebabnya bukan hanya biaya.** Tanpa biaya pun semua 24 kombinasi rugi. Koin yang sedang paling liar cenderung turun:
+  median -13% per bulan, dan memegang ke-20 koin dengan penggantian tiap bulan kehilangan 94% pada 2024–2026.
+- 41% pilihan koin pada 2022–2023 adalah koin yang kini sudah dihapus dari Binance.
+- Model peluang bisa membedakan sedikit (AUC 0,58–0,62), tetapi tidak cukup untuk menutup penurunan dan biaya.
+
+**Keputusan:** tidak layak menurut kriteria, dan tidak boleh dipakai dengan uang sungguhan. Akun 4 tetap berjalan hanya untuk
+dilihat, dengan perkiraan rugi.
+
 ## Akun 4 memakai koin cepat sejak 1 Januari 2027
 
 Atas permintaan pemilik akun, agar jual beli koin cepat bisa dipantau di Telegram. Dimulai **sebelum** hasil uji di atas ada, jadi
