@@ -1,7 +1,8 @@
 """Virtual account 4 since 1 January 2027: fast-moving coins at the real Indodax prices.
 
-- Every hour it watches the 10 coins that moved most in 24 hours, among the rupiah markets with enough volume
-  and a small spread. The five large coins, stablecoins and gold are left out.
+- Every hour it screens all rupiah markets and analyses every coin with enough volume and a small spread,
+  since 2 January 2027 without a limit on their number and with the five large coins. Stablecoins and gold
+  are left out.
 - It buys at the start of an hour when the last closed 1h candle broke the 48-hour high with extra volume, or
   dipped (RSI below 35) inside a rising trend. Five places, each with its own Rp100,000.
 - Every minute it compares the best bid, the price a seller really gets, with the target, stop and time limit.
@@ -32,15 +33,17 @@ from app.virtual.donchian import MINUTE_MS, SLEEVE_IDR, STATE_DIR, VALUE_EVERY_M
 DB_NAME = "movers.sqlite3"
 BASE = "https://indodax.com/"
 HOUR_MS = 3_600_000
-SLOTS, WATCHED = 5, 10
+SLOTS = 5
 MIN_VOLUME_IDR = Decimal(1_000_000_000)
 MAX_SPREAD = Decimal("0.008")
 TARGET, STOP, MAX_HOURS = Decimal("0.05"), Decimal("0.03"), 24
 FEE, TAX = Decimal("0.002111"), Decimal("0.0021")  # taker 0.2 % + exchange 0.0111 %; tax on a sale
 HISTORY, TREND, PAGE = 3000, 1200, 600  # hourly candles
+# The public API allows 180 requests a minute and one coin takes five: with more coins, wait between them.
+UNPACED_COINS, PAUSE_S = 30, 2.0
 ENTRY_MINUTES = 10  # a signal older than this is not followed
 EXCLUDED = {
-    *("btc", "eth", "bnb", "xrp", "sol", "usdt", "usdc", "usde", "usds", "dai", "tusd", "busd", "fdusd"),
+    *("usdt", "usdc", "usde", "usds", "dai", "tusd", "busd", "fdusd"),
     *("pyusd", "usd1", "idrt", "idrx", "bidr", "eurc", "xaut", "paxg"),
 }
 _SCHEMA = """
@@ -199,13 +202,13 @@ def sell(quantity: Decimal, bids: Levels, asks: Levels) -> Fill:
 
 
 def choose(tickers: dict[str, Ticker], closed: set[str]) -> list[str]:
-    """The coins that moved most in 24 hours and can still be traded at a fair price."""
+    """Every coin that can be traded at a fair price, the one that moved most in 24 hours first."""
     fit = [
         a
         for a, t in tickers.items()
         if a not in EXCLUDED and a not in closed and t.volume_idr >= MIN_VOLUME_IDR and t.spread <= MAX_SPREAD
     ]
-    return sorted(fit, key=lambda a: tickers[a].high / tickers[a].low, reverse=True)[:WATCHED]
+    return sorted(fit, key=lambda a: tickers[a].high / tickers[a].low, reverse=True)
 
 
 def _average(values: Sequence[float], weight: float) -> list[float]:
@@ -338,6 +341,8 @@ class Movers:
         for asset in coins if free else []:
             if asset in busy:
                 continue
+            if len(coins) > UNPACED_COINS:
+                time.sleep(PAUSE_S)
             try:
                 hours = self._market.hours(asset, hour - HISTORY * HOUR_MS, now)
             except (DataError, httpx.HTTPError) as exc:

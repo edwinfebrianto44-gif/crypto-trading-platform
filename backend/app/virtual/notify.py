@@ -50,7 +50,7 @@ ACCOUNTS = (
     Account(
         "movers",
         "🚀 <b>AKUN 4 · KOIN CEPAT</b>",
-        "10 koin paling bergerak di Indodax, target +5%, stop-loss -3%, paling lama 24 jam",
+        "semua koin Indodax yang cukup ramai, target +5%, stop-loss -3%, paling lama 24 jam",
         "movers.sqlite3",
     ),
 )

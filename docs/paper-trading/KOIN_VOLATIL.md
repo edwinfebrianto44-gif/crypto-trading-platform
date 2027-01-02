@@ -79,11 +79,14 @@ aturannya belum terbukti untung dan tidak dipilih dari hasil uji. Hanya uang vir
 - Kode: `backend/app/virtual/movers.py`, layanan `crypto-virtual-active`, data `~/.local/state/crypto-intel/movers.sqlite3`.
 - Harga, candle, dan order book diambil dari Indodax (publik, tanpa kunci). Transaksi dihitung dengan menelusuri order book, jadi
   spread dan kedalamannya nyata. Biaya: 0,2111% per sisi dan PPh jual 0,21%.
-- Tiap jam dipantau 10 koin dengan rentang harga 24 jam terbesar, volume ≥ Rp1 miliar, spread ≤ 0,8%. Tanpa lima koin besar,
+- Sampai 2 Januari 2027, tiap jam dipantau 10 koin dengan rentang harga 24 jam terbesar, volume ≥ Rp1 miliar, spread ≤ 0,8%. Tanpa lima koin besar,
   stablecoin, dan emas.
 - Beli bila candle 1 jam terakhir menembus harga tertinggi 48 jam dengan volume > 1,5x biasanya dan di atas EMA 200, atau RSI turun
   melewati 35 saat harga di atas EMA 1200. Lima tempat, masing-masing mulai Rp100.000.
 - Jual bila harga beli tertinggi (bid) menyentuh +5% atau -3%, atau sesudah 24 jam. Dicek tiap menit, jadi gerakan di antaranya bisa
   terlewat dan stop bisa terjual di bawah -3%.
+- **Sejak 2 Januari 2027**, atas permintaan pemilik akun: semua koin rupiah yang lolos syarat volume dan spread di atas dianalisis
+  tiap jam, tanpa batas jumlah dan termasuk lima koin besar. Stablecoin dan emas tetap tidak ikut. Aturan beli dan jual tidak
+  berubah. Ini memperluas pantauan dan belum diuji; hasil sebelum dan sesudah tanggal ini jangan digabung saat dinilai.
 - Mesin lama (`active.py`, lima koin besar) dihentikan tanpa pernah bertransaksi; datanya tetap di `active.sqlite3`. Pengamat LLM
   memakai salinan modelnya sendiri, jadi tidak terpengaruh.

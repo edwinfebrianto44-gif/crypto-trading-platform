@@ -50,7 +50,7 @@ class Market:
         return set()
 
     def tickers(self) -> dict[str, Ticker]:
-        return {"abc": ticker(str(self.bid)), "btc": ticker("900000000")}
+        return {"abc": ticker(str(self.bid)), "usdt": ticker("16000")}
 
     def hours(self, asset: str, start_ms: int, end_ms: int) -> list[Hour]:
         return candles(self.last, end=self.end)
@@ -66,16 +66,19 @@ def start(folder: Path) -> tuple[Movers, Market, list[float]]:
     return Movers(open_db(folder / "m.sqlite3"), market, now=lambda: clock[0]), market, clock  # type: ignore[arg-type]
 
 
-def test_chooses_moving_coins_that_can_be_traded() -> None:
+def test_chooses_every_coin_that_can_be_traded() -> None:
     tickers = {
         "calm": ticker("100", high="102"),
         "wild": ticker("100", high="180"),
         "thin": ticker("100", high="300", volume=1000),
         "wide": ticker("100", high="300", spread="0.05"),
         "halted": ticker("100", high="300"),
-        "btc": ticker("100", high="300"),
+        "btc": ticker("100", high="110"),
+        "usdt": ticker("100", high="300"),
     }
-    assert choose(tickers, {"halted"}) == ["wild", "calm"]
+    assert choose(tickers, {"halted"}) == ["wild", "btc", "calm"]
+    many = {f"c{i}": ticker("100") for i in range(25)}
+    assert len(choose(many, set())) == 25
 
 
 def test_fills_walk_the_book_and_include_every_cost() -> None:
