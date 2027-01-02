@@ -76,7 +76,7 @@ dilihat, dengan perkiraan rugi.
 Atas permintaan pemilik akun, agar jual beli koin cepat bisa dipantau di Telegram. Dimulai **sebelum** hasil uji di atas ada, jadi
 aturannya belum terbukti untung dan tidak dipilih dari hasil uji. Hanya uang virtual; live trading tetap mati.
 
-- Kode: `backend/app/virtual/movers.py`, layanan `crypto-virtual-active`, data `~/.local/state/crypto-intel/movers.sqlite3`.
+- Kode: `backend/app/virtual/movers.py`, layanan `crypto-virtual-active`, data `~/.local/state/crypto-intel/fast.sqlite3`.
 - Harga, candle, dan order book diambil dari Indodax (publik, tanpa kunci). Transaksi dihitung dengan menelusuri order book, jadi
   spread dan kedalamannya nyata. Biaya: 0,2111% per sisi dan PPh jual 0,21%.
 - Sampai 2 Januari 2027, tiap jam dipantau 10 koin dengan rentang harga 24 jam terbesar, volume ≥ Rp1 miliar, spread ≤ 0,8%. Tanpa lima koin besar,
@@ -88,5 +88,14 @@ aturannya belum terbukti untung dan tidak dipilih dari hasil uji. Hanya uang vir
 - **Sejak 2 Januari 2027**, atas permintaan pemilik akun: semua koin rupiah yang lolos syarat volume dan spread di atas dianalisis
   tiap jam, tanpa batas jumlah dan termasuk lima koin besar. Stablecoin dan emas tetap tidak ikut. Aturan beli dan jual tidak
   berubah. Ini memperluas pantauan dan belum diuji; hasil sebelum dan sesudah tanggal ini jangan digabung saat dinilai.
+- **Versi kedua, juga sejak 2 Januari 2027** (menggantikan dua butir di atas soal lima tempat dan lima koin besar), meniru rencana
+  akun sungguhan pemilik:
+  - Mulai dari Rp100.000, ditambah Rp100.000 tiap awal bulan (WIB). Biaya deposit tidak dihitung.
+  - Lima koin besar kembali tidak ikut. Jumlah koin yang dianalisis tetap tanpa batas.
+  - Modal menjadi satu saldo, tidak dibagi tetap. Porsi = 2% saldo dibagi kerugian pada stop yang wajar, yaitu yang terbesar antara 3% dan
+    rata-rata rentang harga per jam, ditambah biaya dan spread. Biasanya sekitar setengah saldo per koin; koin yang lebih liar atau
+    lebih mahal biayanya mendapat porsi lebih kecil. Porsi di bawah Rp20.000 dilewati.
+  - Angka 2% adalah pilihan untuk membatasi risiko, bukan hasil uji, dan tidak membuat aturan belinya untung.
+  - Data versi pertama (Rp500.000, tiga kali beli-jual, nilai akhir Rp497.381) disimpan di `movers.sqlite3` dan tidak digabung.
 - Mesin lama (`active.py`, lima koin besar) dihentikan tanpa pernah bertransaksi; datanya tetap di `active.sqlite3`. Pengamat LLM
   memakai salinan modelnya sendiri, jadi tidak terpengaruh.

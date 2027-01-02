@@ -1,10 +1,11 @@
-"""Virtual account 4 since 1 January 2027: fast-moving coins at the real Indodax prices.
+"""Virtual account 4: fast-moving coins at the real Indodax prices, with the money planned for a real account.
 
-- Every hour it screens all rupiah markets and analyses every coin with enough volume and a small spread,
-  since 2 January 2027 without a limit on their number and with the five large coins. Stablecoins and gold
-  are left out.
+- It starts with Rp100,000 and gets Rp100,000 more at the start of every month (WIB). All money is one pool.
+- Every hour it screens all rupiah markets and analyses every coin with enough volume and a small spread. The
+  five large coins, stablecoins and gold are left out.
 - It buys at the start of an hour when the last closed 1h candle broke the 48-hour high with extra volume, or
-  dipped (RSI below 35) inside a rising trend. Five places, each with its own Rp100,000.
+  dipped (RSI below 35) inside a rising trend. The amount follows the risk: a usual stop, costs included,
+  loses about 2 % of the account, so a wilder or more expensive coin gets less money.
 - Every minute it compares the best bid, the price a seller really gets, with the target, stop and time limit.
 - A fill walks the public order book, so the spread and depth are the real ones, plus Indodax fee and tax.
 
@@ -21,6 +22,7 @@ import time
 from collections.abc import Callable, Sequence
 from contextlib import closing
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import ROUND_DOWN, Decimal
 from itertools import pairwise
 from pathlib import Path
@@ -28,12 +30,15 @@ from typing import Any
 
 import httpx
 
-from app.virtual.donchian import MINUTE_MS, SLEEVE_IDR, STATE_DIR, VALUE_EVERY_MS, DataError
+from app.core.timefmt import WIB
+from app.virtual.donchian import MINUTE_MS, STATE_DIR, VALUE_EVERY_MS, DataError
 
-DB_NAME = "movers.sqlite3"
+DB_NAME = "fast.sqlite3"  # movers.sqlite3 holds the first version, Rp500,000 in five equal places
 BASE = "https://indodax.com/"
 HOUR_MS = 3_600_000
-SLOTS = 5
+MONTHLY_IDR = Decimal(100_000)
+RISK = Decimal("0.02")  # of the account, lost at a usual stop
+MIN_BUY_IDR = Decimal(20_000)  # the exchange refuses orders below Rp10,000, also when selling after a fall
 MIN_VOLUME_IDR = Decimal(1_000_000_000)
 MAX_SPREAD = Decimal("0.008")
 TARGET, STOP, MAX_HOURS = Decimal("0.05"), Decimal("0.03"), 24
@@ -43,13 +48,14 @@ HISTORY, TREND, PAGE = 3000, 1200, 600  # hourly candles
 UNPACED_COINS, PAUSE_S = 30, 2.0
 ENTRY_MINUTES = 10  # a signal older than this is not followed
 EXCLUDED = {
-    *("usdt", "usdc", "usde", "usds", "dai", "tusd", "busd", "fdusd"),
+    *("btc", "eth", "bnb", "xrp", "sol", "usdt", "usdc", "usde", "usds", "dai", "tusd", "busd", "fdusd"),
     *("pyusd", "usd1", "idrt", "idrx", "bidr", "eurc", "xaut", "paxg"),
 }
 _SCHEMA = """
-CREATE TABLE IF NOT EXISTS slots (
-    slot INTEGER PRIMARY KEY, cash TEXT NOT NULL, asset TEXT UNIQUE, quantity TEXT NOT NULL DEFAULT '0',
-    entry_ms INTEGER, target TEXT, stop TEXT);
+CREATE TABLE IF NOT EXISTS deposits (month TEXT PRIMARY KEY, ts_ms INTEGER NOT NULL, amount TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS positions (
+    asset TEXT PRIMARY KEY, quantity TEXT NOT NULL, entry_ms INTEGER NOT NULL, target TEXT NOT NULL,
+    stop TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS watch (asset TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS fills (
     asset TEXT NOT NULL, day_ms INTEGER NOT NULL, fill_ms INTEGER NOT NULL, side TEXT NOT NULL,
@@ -60,9 +66,9 @@ CREATE TABLE IF NOT EXISTS notes (asset TEXT NOT NULL, fill_ms INTEGER NOT NULL,
 CREATE TABLE IF NOT EXISTS equity (ts_ms INTEGER PRIMARY KEY, liquidation TEXT NOT NULL);
 -- The notifier reads the same view of every account.
 CREATE VIEW IF NOT EXISTS sleeves AS
-    SELECT upper(asset) AS asset, cash, quantity FROM slots WHERE asset IS NOT NULL
+    SELECT upper(asset) AS asset, '0' AS cash, quantity FROM positions
     UNION ALL SELECT upper(asset), '0', '0' FROM watch
-    WHERE asset NOT IN (SELECT asset FROM slots WHERE asset IS NOT NULL);
+    WHERE asset NOT IN (SELECT asset FROM positions);
 """
 Levels = Sequence[tuple[Decimal, Decimal]]
 
@@ -94,6 +100,7 @@ class Signal:
     asset: str
     reason: str
     strength: float
+    swing: float  # average range of an hour in the last 24 hours, as a fraction of the price
 
 
 class Indodax:
@@ -211,6 +218,12 @@ def choose(tickers: dict[str, Ticker], closed: set[str]) -> list[str]:
     return sorted(fit, key=lambda a: tickers[a].high / tickers[a].low, reverse=True)
 
 
+def stake(total: Decimal, cash: Decimal, swing: float, spread: Decimal) -> Decimal:
+    """Rupiah for one purchase: the distance to a usual stop plus all costs decides how much is risked."""
+    loss = max(STOP, Decimal(str(swing))) + 2 * FEE + TAX + spread
+    return min(cash, total * RISK / loss).quantize(Decimal("0.01"), ROUND_DOWN)
+
+
 def _average(values: Sequence[float], weight: float) -> list[float]:
     result, current = [], values[0]
     for value in values:
@@ -251,13 +264,16 @@ def signal(asset: str, hours: Sequence[Hour]) -> Signal | None:
     usual = sum(h.volume for h in hours[-49:-1]) / 48
     ratio = hours[-1].volume / usual if usual else 0.0
     top, top_before = max(h.high for h in hours[-49:-1]), max(h.high for h in hours[-50:-2])
+    swing = sum((h.high - h.low) / h.close for h in hours[-24:]) / 24
     day = f"24 jam {change:+.1f}%".replace(".", ",")
     if close > top and before <= top_before and ratio > 1.5 and close > _average(closes, 2 / 201)[-1]:
         times = f"{ratio:.1f}".replace(".", ",")
-        return Signal(asset, f"menembus harga tertinggi 48 jam, volume {times}x biasanya ({day})", ratio)
+        return Signal(
+            asset, f"menembus harga tertinggi 48 jam, volume {times}x biasanya ({day})", ratio, swing
+        )
     rsi = _rsi(closes)
     if len(hours) >= TREND and rsi[-1] < 35 <= rsi[-2] and close > _average(closes, 2 / (TREND + 1))[-1]:
-        return Signal(asset, f"turun sesaat dalam tren naik, RSI {rsi[-1]:.0f} ({day})", ratio)
+        return Signal(asset, f"turun sesaat dalam tren naik, RSI {rsi[-1]:.0f} ({day})", ratio, swing)
     return None
 
 
@@ -265,9 +281,6 @@ def open_db(path: Path) -> sqlite3.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(path, isolation_level=None, timeout=30)
     db.executescript(_SCHEMA)
-    db.executemany(
-        "INSERT OR IGNORE INTO slots (slot, cash) VALUES (?, ?)", [(i, str(SLEEVE_IDR)) for i in range(SLOTS)]
-    )
     return db
 
 
@@ -282,6 +295,7 @@ class Movers:
     def step(self) -> list[str]:
         now = int(self._now() * 1000)
         tickers = self._market.tickers()
+        self._deposit(now)
         done, problems = self._exits(now, tickers)
         hour = now // HOUR_MS * HOUR_MS
         # The first minute is left to the exchange to finish the candle.
@@ -296,10 +310,34 @@ class Movers:
             print(f"dilewati: {problem}", file=sys.stderr, flush=True)
         return done
 
+    def _deposit(self, now: int) -> None:
+        month = datetime.fromtimestamp(now / 1000, WIB).strftime("%Y-%m")
+        added = self._db.execute(
+            "INSERT OR IGNORE INTO deposits VALUES (?, ?, ?)", (month, now, str(MONTHLY_IDR))
+        )
+        if added.rowcount:
+            self._valued = 0
+
+    def cash(self) -> Decimal:
+        deposits = self._db.execute("SELECT amount FROM deposits").fetchall()
+        fills = self._db.execute("SELECT side, cash FROM fills").fetchall()
+        return sum((Decimal(a) for (a,) in deposits), Decimal(0)) + sum(
+            (Decimal(c) if side == "sell" else -Decimal(c) for side, c in fills), Decimal(0)
+        )
+
+    def total(self, tickers: dict[str, Ticker]) -> Decimal | None:
+        """What the account would hold after selling everything at the best bids."""
+        total = self.cash()
+        for asset, quantity in self._db.execute("SELECT asset, quantity FROM positions").fetchall():
+            if asset not in tickers:
+                return None
+            total += Decimal(quantity) * tickers[asset].bid * (1 - FEE - TAX)
+        return total
+
     def _exits(self, now: int, tickers: dict[str, Ticker]) -> tuple[list[str], list[str]]:
         done, problems = [], []
-        for slot, asset, quantity, entry_ms, target, stop in self._db.execute(
-            "SELECT slot, asset, quantity, entry_ms, target, stop FROM slots WHERE asset IS NOT NULL"
+        for asset, quantity, entry_ms, target, stop in self._db.execute(
+            "SELECT asset, quantity, entry_ms, target, stop FROM positions"
         ).fetchall():
             ticker = tickers.get(asset)
             if ticker is None:
@@ -320,7 +358,7 @@ class Movers:
                 continue
             hours, minutes = divmod((now - entry_ms) // MINUTE_MS, 60)
             note = f"Alasan: {reason}\nDipegang: {hours} jam {minutes} menit · {_costs(fill)}"
-            self._store(asset, now, "sell", fill, note, slot, (str(fill.cash), None, "0", None, None, None))
+            self._store(asset, now, "sell", fill, note)
             done.append(f"jual {asset}")
         return done, problems
 
@@ -332,13 +370,15 @@ class Movers:
         self._db.execute("COMMIT")
         if now - hour > ENTRY_MINUTES * MINUTE_MS:
             return [], []
-        free = [s for (s,) in self._db.execute("SELECT slot FROM slots WHERE asset IS NULL ORDER BY slot")]
-        busy = {a for (a,) in self._db.execute("SELECT asset FROM slots WHERE asset IS NOT NULL")}
+        total = self.total(tickers)
+        if total is None or self.cash() < MIN_BUY_IDR:
+            return [], []
+        busy = {a for (a,) in self._db.execute("SELECT asset FROM positions")}
         busy |= {
             a.lower() for (a,) in self._db.execute("SELECT asset FROM fills WHERE fill_ms >= ?", (hour,))
         }
         signals, done, problems = [], [], []
-        for asset in coins if free else []:
+        for asset in coins:
             if asset in busy:
                 continue
             if len(coins) > UNPACED_COINS:
@@ -351,16 +391,15 @@ class Movers:
             if found := signal(asset, continuous(hours, hour - HOUR_MS)):
                 signals.append(found)
         for found in sorted(signals, key=lambda s: -s.strength):
-            if not free:
-                break
             try:
                 bids, asks = self._market.book(found.asset)
-                if asks[0][0] / bids[0][0] - 1 > MAX_SPREAD:
+                spread = asks[0][0] / bids[0][0] - 1
+                if spread > MAX_SPREAD:
                     raise DataError("selisih harga beli dan jual terlalu besar")
-                cash = Decimal(
-                    self._db.execute("SELECT cash FROM slots WHERE slot = ?", (free[0],)).fetchone()[0]
-                )
-                fill = buy(cash, bids, asks)
+                amount = stake(total, self.cash(), found.swing, spread)
+                if amount < MIN_BUY_IDR:
+                    raise DataError(f"porsi Rp{price(amount)} terlalu kecil")
+                fill = buy(amount, bids, asks)
             except (DataError, httpx.HTTPError) as exc:
                 problems.append(f"beli {found.asset}: {exc}")
                 continue
@@ -369,25 +408,33 @@ class Movers:
             note = (
                 f"Alasan: {found.reason}\nTarget: Rp{price(target)} (+{TARGET * 100:.0f}%) · "
                 f"Stop-loss: Rp{price(stop)} (-{STOP * 100:.0f}%) · paling lama {MAX_HOURS} jam\n"
-                f"{_costs(fill)}"
+                f"Porsi: {amount / total * 100:.0f}% saldo, diatur menurut risiko koin\n{_costs(fill)}"
             )
-            held = ("0", found.asset, str(fill.quantity), now, str(target), str(stop))
-            self._store(found.asset, now, "buy", fill, note, free.pop(0), held)
+            self._store(found.asset, now, "buy", fill, note, (target, stop))
             done.append(f"beli {found.asset}")
         return done, problems
 
     def _store(
-        self, asset: str, now: int, side: str, fill: Fill, note: str, slot: int, after: tuple[Any, ...]
+        self,
+        asset: str,
+        now: int,
+        side: str,
+        fill: Fill,
+        note: str,
+        levels: tuple[Decimal, Decimal] | None = None,
     ) -> None:
+        """Record the fill; with target and stop a position opens, without them it closes."""
         name = asset.upper()
         amounts = (fill.quantity, fill.mid, fill.gross, fill.fee, fill.tax, fill.slippage, fill.cash)
         self._db.execute("BEGIN IMMEDIATE")
         try:
-            self._db.execute(
-                "UPDATE slots SET cash = ?, asset = ?, quantity = ?, entry_ms = ?, target = ?, stop = ?"
-                " WHERE slot = ?",
-                (*after, slot),
-            )
+            if levels:
+                self._db.execute(
+                    "INSERT INTO positions VALUES (?, ?, ?, ?, ?)",
+                    (asset, str(fill.quantity), now, *map(str, levels)),
+                )
+            else:
+                self._db.execute("DELETE FROM positions WHERE asset = ?", (asset,))
             self._db.execute(
                 "INSERT INTO fills VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (name, now, now, side, *map(str, amounts)),
@@ -399,15 +446,9 @@ class Movers:
         self._db.execute("COMMIT")
 
     def _value(self, now: int, tickers: dict[str, Ticker]) -> None:
-        """What the account would hold after selling everything at the best bids."""
-        total = Decimal(0)
-        for cash, asset, quantity in self._db.execute("SELECT cash, asset, quantity FROM slots").fetchall():
-            if asset is None:
-                total += Decimal(cash)
-            elif asset in tickers:
-                total += Decimal(quantity) * tickers[asset].bid * (1 - FEE - TAX)
-            else:
-                return
+        total = self.total(tickers)
+        if total is None:
+            return
         self._db.execute("INSERT OR REPLACE INTO equity VALUES (?, ?)", (now, str(_cents(total))))
         self._valued = now
 
@@ -438,7 +479,7 @@ def status(db: sqlite3.Connection) -> str:
     lines = ["Akun 4 · koin cepat, harga Indodax (SIMULASI, bukan uang sungguhan)"]
     if latest := db.execute("SELECT liquidation FROM equity ORDER BY ts_ms DESC LIMIT 1").fetchone():
         lines.append(f"Nilai Rp{price(latest[0])}")
-    for asset, target, stop in db.execute("SELECT asset, target, stop FROM slots WHERE asset IS NOT NULL"):
+    for asset, target, stop in db.execute("SELECT asset, target, stop FROM positions"):
         lines.append(f"{asset.upper()}: dipegang, target Rp{price(target)}, stop Rp{price(stop)}")
     watched = [a.upper() for (a,) in db.execute("SELECT asset FROM watch ORDER BY rowid")]
     lines.append(f"Dipantau: {', '.join(watched) or 'belum ada'}")

@@ -22,6 +22,7 @@ from app.virtual.movers import (
     price,
     sell,
     signal,
+    stake,
 )
 from app.virtual.notify import ACCOUNTS, trades
 
@@ -76,7 +77,7 @@ def test_chooses_every_coin_that_can_be_traded() -> None:
         "btc": ticker("100", high="110"),
         "usdt": ticker("100", high="300"),
     }
-    assert choose(tickers, {"halted"}) == ["wild", "btc", "calm"]
+    assert choose(tickers, {"halted"}) == ["wild", "calm"]
     many = {f"c{i}": ticker("100") for i in range(25)}
     assert len(choose(many, set())) == 25
 
@@ -131,7 +132,7 @@ def test_buy_and_sell_with_telegram_text(tmp_path: Path, bid: str, minutes: int,
     assert engine.step() == []  # no book: the position stays and the sale is tried again
     market.broken = False
     assert engine.step() == ["jual abc"]
-    account = next(a for a in ACCOUNTS if a.key == "movers")
+    account = next(a for a in ACCOUNTS if a.key == "fast")
     first, second = [m.text for m in trades(account, engine._db)]
     assert "AKUN 4" in first
     assert "BELI ABC" in first
@@ -141,19 +142,41 @@ def test_buy_and_sell_with_telegram_text(tmp_path: Path, bid: str, minutes: int,
     assert f"Dipegang: {minutes // 60} jam {minutes % 60} menit" in second
     spent, got = (D(c) for (c,) in engine._db.execute("SELECT cash FROM fills ORDER BY fill_ms"))
     value = D(engine._db.execute("SELECT liquidation FROM equity ORDER BY ts_ms DESC").fetchone()[0])
-    assert value == 500_000 - spent + got
+    assert value == 100_000 - spent + got
+    assert 50_000 < spent < 56_000  # a 3 % stop and the costs lose 2 % of the account
+    assert "Porsi: 5" in first
+    assert "dari modal Rp100.000" in second
 
 
-def test_old_signals_and_full_slots_are_skipped(tmp_path: Path) -> None:
+def test_old_signals_and_an_empty_pool_are_skipped(tmp_path: Path) -> None:
     engine, _, clock = start(tmp_path)
     clock[0] = START / 1000 + 15 * 60
     assert engine.step() == []
     assert [a for (a,) in engine._db.execute("SELECT asset FROM sleeves")] == ["ABC"]
     engine._hour, clock[0] = -1, START / 1000 + MINUTE_MS / 1000
-    engine._db.execute(
-        "UPDATE slots SET asset = 'x' || slot, quantity = '1', entry_ms = 1, target = '9', stop = '1'"
-    )
-    assert "beli abc" not in engine.step()
+    engine._db.execute("UPDATE deposits SET amount = '19999'")
+    assert engine.step() == []
+
+
+def test_the_amount_follows_the_risk() -> None:
+    usual = stake(D(100_000), D(100_000), 0.01, D("0.002"))
+    assert usual * (D("0.03") + D("0.006322") + D("0.002")) == pytest.approx(D(2000), abs=D("0.01"))
+    assert stake(D(100_000), D(100_000), 0.06, D("0.002")) < usual  # wilder
+    assert stake(D(100_000), D(100_000), 0.01, D("0.008")) < usual  # more expensive to trade
+    assert stake(D(100_000), D(30_000), 0.01, D("0.002")) == 30_000
+
+
+def test_money_arrives_once_a_month(tmp_path: Path) -> None:
+    engine, market, clock = start(tmp_path)
+    market.last = 100.5  # no signal
+    engine.step()
+    clock[0] += 60
+    engine.step()
+    assert engine.cash() == 100_000
+    clock[0] += 31 * 86_400
+    engine.step()
+    assert engine.cash() == 200_000
+    assert D(engine._db.execute("SELECT max(liquidation) FROM equity").fetchone()[0]) == 200_000
 
 
 def test_prices_below_one_rupiah_stay_readable() -> None:

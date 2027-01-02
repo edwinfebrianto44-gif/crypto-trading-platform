@@ -48,10 +48,10 @@ ACCOUNTS = (
     Account("daily", "📅 <b>AKUN 2 · HARIAN</b>", "keputusan sekali sehari, 07:00 WIB", "donchian.sqlite3"),
     Account("realtime", "⚡ <b>AKUN 3 · REALTIME</b>", "harga dicek tiap menit", "donchian-realtime.sqlite3"),
     Account(
-        "movers",
+        "fast",
         "🚀 <b>AKUN 4 · KOIN CEPAT</b>",
-        "semua koin Indodax yang cukup ramai, target +5%, stop-loss -3%, paling lama 24 jam",
-        "movers.sqlite3",
+        "koin Indodax yang cepat, modal Rp100.000 per bulan, target +5%, stop-loss -3%, maks. 24 jam",
+        "fast.sqlite3",
     ),
 )
 
@@ -85,9 +85,14 @@ def _value_line(db: sqlite3.Connection) -> tuple[str, datetime | None]:
     row = db.execute("SELECT ts_ms, liquidation FROM equity ORDER BY ts_ms DESC LIMIT 1").fetchone()
     if row is None:
         return "Saldo: belum ada data", None
-    value, initial = Decimal(row[1]), SLEEVE_IDR * len(ASSETS)
+    value, initial, paid_in = Decimal(row[1]), SLEEVE_IDR * len(ASSETS), ""
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name = 'deposits'").fetchone():
+        deposits = db.execute("SELECT amount FROM deposits").fetchall()
+        initial = sum((Decimal(a) for (a,) in deposits), Decimal(0))
+        paid_in = f" dari modal {rupiah(initial)}"
     change = value - initial
-    line = f"Saldo: <b>{rupiah(value)}</b> ({percent(change / initial * 100)}, {rupiah(change, sign=True)})"
+    result = f"{percent(change / initial * 100)}, {rupiah(change, sign=True)}"
+    line = f"Saldo: <b>{rupiah(value)}</b> ({result}){paid_in}"
     return line, _at(row[0])
 
 
@@ -181,12 +186,12 @@ class Notifier:
                 overview = summary(databases, now, "started")
                 return [
                     Message(
-                        (*overview.keys, "started:movers", *(k for m in messages for k in m.keys)),
+                        (*overview.keys, "started:fast", *(k for m in messages for k in m.keys)),
                         overview.text,
                     )
                 ]
-            if any(a.key == "movers" for a, _ in databases) and not self._is_sent("started:movers"):
-                messages.append(summary(databases, now, "started:movers"))
+            if any(a.key == "fast" for a, _ in databases) and not self._is_sent("started:fast"):
+                messages.append(summary(databases, now, "started:fast"))
             local = now.astimezone(WIB)
             if databases and SUMMARY_FROM <= local.time() < SUMMARY_UNTIL:
                 messages.append(summary(databases, now, f"summary:{local.date()}"))
